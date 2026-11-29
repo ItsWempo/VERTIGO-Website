@@ -1,6 +1,11 @@
 package repository
 
-import "context"
+import (
+	"context"
+	"strconv"
+)
+
+const dailyRewardBatchSize = 500
 
 const dailyRewardDue = "(last_daily_reward IS NULL OR last_daily_reward < UTC_DATE())"
 const dailyRewardNoticeDue = `(last_daily_reward_notice IS NULL OR last_daily_reward_notice < UTC_DATE())
@@ -11,11 +16,18 @@ const dailyRewardUpdate = `UPDATE users
 	WHERE ` + dailyRewardDue
 
 func (r *UserRepository) AwardDailyRewards(ctx context.Context, tickets, vertices int) (int64, error) {
-	result, err := r.db.ExecContext(ctx, dailyRewardUpdate+" ORDER BY id", tickets, vertices)
-	if err != nil {
-		return 0, err
+	var awarded int64
+	for {
+		result, err := r.db.ExecContext(ctx, dailyRewardUpdate+" LIMIT "+strconv.Itoa(dailyRewardBatchSize), tickets, vertices)
+		if err != nil {
+			return awarded, err
+		}
+		batch, err := result.RowsAffected()
+		awarded += batch
+		if err != nil || batch < dailyRewardBatchSize {
+			return awarded, err
+		}
 	}
-	return result.RowsAffected()
 }
 
 func (r *UserRepository) DailyRewardNoticePending(ctx context.Context, userID int) (bool, error) {
