@@ -2,10 +2,12 @@ package handlers
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"vertexia-frontend/backend/database"
@@ -14,11 +16,15 @@ import (
 	"vertexia-frontend/backend/service"
 )
 
-func setAvatarNoCache(c fiber.Ctx) {
+func setAvatarRevalidate(c fiber.Ctx, modified time.Time) {
 	c.Set("Content-Type", "image/png")
-	c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	c.Set("Pragma", "no-cache")
-	c.Set("Expires", "0")
+	c.Set("Cache-Control", "no-cache")
+	c.Set("Last-Modified", modified.UTC().Format(http.TimeFormat))
+}
+
+func avatarNotModified(c fiber.Ctx, modified time.Time) bool {
+	since, err := http.ParseTime(c.Get("If-Modified-Since"))
+	return err == nil && !modified.Truncate(time.Second).After(since)
 }
 
 func refreshAvatarRendersAsync(userID int) {
@@ -45,15 +51,6 @@ func serveAvatar(c fiber.Ctx, isHeadshot bool) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid user ID")
 	}
 
-	if service.User != nil {
-		exists, err := service.User.UserExists(userID)
-		if err != nil || !exists {
-			return c.Status(fiber.StatusNotFound).SendString("User not found")
-		}
-	} else {
-		return c.Status(fiber.StatusInternalServerError).SendString("Database offline")
-	}
-
 	cachePathFull := service.AvatarFullPath(userID)
 	cachePathHead := service.AvatarHeadPath(userID)
 
@@ -63,10 +60,23 @@ func serveAvatar(c fiber.Ctx, isHeadshot bool) error {
 	}
 
 	if fi, err := os.Stat(targetCache); err == nil && fi.Size() > 0 {
+		if avatarNotModified(c, fi.ModTime()) {
+			setAvatarRevalidate(c, fi.ModTime())
+			return c.SendStatus(fiber.StatusNotModified)
+		}
 		if imgBytes, err := os.ReadFile(targetCache); err == nil && len(imgBytes) > 0 {
-			setAvatarNoCache(c)
+			setAvatarRevalidate(c, fi.ModTime())
 			return c.Send(imgBytes)
 		}
+	}
+
+	if service.User != nil {
+		exists, err := service.User.UserExists(userID)
+		if err != nil || !exists {
+			return c.Status(fiber.StatusNotFound).SendString("User not found")
+		}
+	} else {
+		return c.Status(fiber.StatusInternalServerError).SendString("Database offline")
 	}
 
 	imgBytesFull, err := renderer.RenderUser(database.DB, userID)
@@ -84,7 +94,7 @@ func serveAvatar(c fiber.Ctx, isHeadshot bool) error {
 	_ = os.WriteFile(cachePathFull, imgBytesFull, 0644)
 	_ = os.WriteFile(cachePathHead, imgBytesHead, 0644)
 
-	setAvatarNoCache(c)
+	setAvatarRevalidate(c, time.Now())
 	if isHeadshot {
 		return c.Send(imgBytesHead)
 	}
