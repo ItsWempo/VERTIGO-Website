@@ -28,6 +28,7 @@ func TestCollectionsTemplate(t *testing.T) {
 			data := fiber.Map{
 				"ActiveTab": tc.tab,
 				"AssetV":    "1",
+				"Assets":    []models.Asset{{ID: 43, Name: "Test image", Type: "image"}},
 				"Items":     []models.ShopItem{{ID: 42, Name: "Test hat", Type: "hat"}},
 			}
 			if err := engine.Render(&out, "pages/assets", data); err != nil {
@@ -53,8 +54,10 @@ func TestCollectionsTemplate(t *testing.T) {
 			if strings.Count(rendered, `aria-current="page"`) != 1 {
 				t.Error("expected exactly one active tab")
 			}
-			if tc.tab == "items" && !strings.Contains(rendered, `<a class="shp-card" href="/shop/item/42"`) {
-				t.Error("expected the item card to link to its shop page")
+			for _, editor := range []string{"/create/assets/43/edit", "/create/items/42/edit"} {
+				if !strings.Contains(rendered, `<a class="shp-card" href="`+editor+`"`) {
+					t.Errorf("missing editor link %s", editor)
+				}
 			}
 		})
 	}

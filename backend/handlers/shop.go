@@ -26,10 +26,21 @@ const (
 	shopItemMaxImageBytes     = 8 << 20
 	shopItemMaxModelBytes     = 25 << 20
 	shopItemMaxModelTriangles = 8192
-	shopItemMaxPrice          = 1000000
 )
 
 var shopItemImageExtensions = map[string]bool{".png": true, ".jpg": true, ".jpeg": true}
+
+func parseShopItemPrice(raw string, previous int) (int, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, nil
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || (value != previous && (value < 0 || value > models.MaxShopItemPrice)) {
+		return 0, errors.New("prices must be whole numbers between 0 and 1000000")
+	}
+	return value, nil
+}
 
 func extractShopFilter(c fiber.Ctx) *models.ShopFilter {
 	search := strings.TrimSpace(c.Query("q"))
@@ -297,12 +308,22 @@ func ShopPurchaseAPI(c fiber.Ctx) error {
 		currency = models.BoughtViaTickets
 	}
 
-	crate, err := service.Shop.PurchaseItem(user.ID, itemID, currency)
+	var expectedPrice []int
+	if raw := c.FormValue("expected_price"); raw != "" {
+		price, err := strconv.Atoi(raw)
+		if err != nil || price < 0 {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid expected price"})
+		}
+		expectedPrice = append(expectedPrice, price)
+	}
+	crate, err := service.Shop.PurchaseItem(user.ID, itemID, currency, expectedPrice...)
 	if err != nil {
 		msg := err.Error()
 		lower := strings.ToLower(msg)
 		status := fiber.StatusBadRequest
 		switch {
+		case errors.Is(err, models.ErrShopPriceChanged):
+			status = fiber.StatusConflict
 		case strings.Contains(lower, "already owned"):
 			status = fiber.StatusConflict
 		case strings.Contains(lower, "out of stock"):
@@ -448,23 +469,11 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		return fail("Your account must be at least 3 days old to create hats, tools or faces", fiber.StatusForbidden)
 	}
 
-	parsePrice := func(field string) (int, error) {
-		raw := strings.TrimSpace(c.FormValue(field))
-		if raw == "" {
-			return 0, nil
-		}
-		value, err := strconv.Atoi(raw)
-		if err != nil || value < 0 || value > shopItemMaxPrice {
-			return 0, errors.New("prices must be whole numbers between 0 and 1000000")
-		}
-		return value, nil
-	}
-
-	bucks, err := parsePrice("bucks")
+	bucks, err := parseShopItemPrice(c.FormValue("bucks"), 0)
 	if err != nil {
 		return fail(err.Error(), fiber.StatusBadRequest)
 	}
-	bits, err := parsePrice("bits")
+	bits, err := parseShopItemPrice(c.FormValue("bits"), 0)
 	if err != nil {
 		return fail(err.Error(), fiber.StatusBadRequest)
 	}

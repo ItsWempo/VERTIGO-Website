@@ -297,39 +297,20 @@ func (r *ShopRepository) Create(cid int, name, description, itemType string, buc
 		special = "true"
 	}
 
-	tx, err := r.db.Begin()
-	if err != nil {
-		return 0, err
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			_ = tx.Rollback()
-		}
-	}()
-
-	var maxID int
-	if err := tx.QueryRow(`SELECT COALESCE(MAX(id), 0) FROM shopitem FOR UPDATE`).Scan(&maxID); err != nil {
-		return 0, err
-	}
-
 	var transformArg any
 	if transform != "" {
 		transformArg = transform
 	}
 	now := time.Now()
-	_, err = tx.Exec(
-		`INSERT INTO shopitem (id, cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform) VALUES (?, ?, 'user', ?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, 'false', ?)`,
-		maxID+1, cid, name, description, itemType, bucks, bits, special, stock, now, now, stock, transformArg,
+	result, err := r.db.Exec(
+		`INSERT INTO shopitem (cid, creator_type, name, description, type, bucks, bits, special, stock, deleted, ugc, approval_state, onsale, createdat, updatedat, original_stock, rap, offsale, transform) VALUES (?, 'user', ?, ?, ?, ?, ?, ?, ?, 0, 'true', 'pending', 'false', ?, ?, ?, 0, 'false', ?)`,
+		cid, name, description, itemType, bucks, bits, special, stock, now, now, stock, transformArg,
 	)
 	if err != nil {
 		return 0, err
 	}
-	if err := tx.Commit(); err != nil {
-		return 0, err
-	}
-	committed = true
-	return maxID + 1, nil
+	itemID, err := result.LastInsertId()
+	return int(itemID), err
 }
 
 func (r *ShopRepository) GetByCreator(cid int) ([]*models.ShopItem, error) {
@@ -435,12 +416,7 @@ func (r *ShopRepository) DeletePending(id, cid int) error {
 	return err
 }
 
-func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
-	if r.db == nil {
-		return nil, errors.New("database connection is offline")
-	}
-
-	query := `
+const shopItemLookup = `
 		SELECT s.id, s.cid, s.creator_type, COALESCE(u.username, 'VERTEXIA') AS creator_name,
 		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
 		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
@@ -449,7 +425,12 @@ func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
 		WHERE s.id = ? AND s.deleted = 0`
 
-	row := r.db.QueryRow(query, id)
+func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
+	if r.db == nil {
+		return nil, errors.New("database connection is offline")
+	}
+
+	row := r.db.QueryRow(shopItemLookup, id)
 	item, err := r.scanShopItem(row)
 	if err != nil {
 		fallbackQuery := `
@@ -466,6 +447,32 @@ func (r *ShopRepository) GetItemByID(id int) (*models.ShopItem, error) {
 	}
 
 	return item, nil
+}
+
+func (r *ShopRepository) GetCreatorItem(id, creatorID int) (*models.ShopItem, error) {
+	if r.db == nil {
+		return nil, errors.New("database connection is offline")
+	}
+
+	item, err := r.scanShopItem(r.db.QueryRow(shopItemLookup+` AND s.cid = ? AND s.creator_type = 'user'`, id, creatorID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return item, err
+}
+
+func (r *ShopRepository) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int) (bool, error) {
+	result, err := r.db.Exec(
+		`UPDATE shopitem SET name = ?, description = ?, bucks = ?, bits = ?, updatedat = ?
+		 WHERE id = ? AND cid = ? AND creator_type = 'user' AND deleted = 0
+		   AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ? AND bucks = ? AND bits = ?`,
+		name, description, bucks, bits, time.Now(), item.ID, item.CID, item.Name, item.Description, item.Bucks, item.Bits,
+	)
+	if err != nil {
+		return false, err
+	}
+	count, err := result.RowsAffected()
+	return count == 1, err
 }
 
 func (r *ShopRepository) GetRelatedItems(item *models.ShopItem, limit int) ([]*models.ShopItem, error) {
@@ -605,7 +612,7 @@ func (r *ShopRepository) GrantItem(userID, itemID int, bv string, aid int, price
 	return nil
 }
 
-func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string) (*models.Crate, error) {
+func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string, expectedPrice ...int) (*models.Crate, error) {
 	if r.db == nil {
 		return nil, errors.New("database connection is offline")
 	}
@@ -673,6 +680,22 @@ func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string) (*mod
 	}
 
 	isFree := bucksPrice == 0 && bitsPrice == 0
+	if len(expectedPrice) > 0 {
+		var currentPrice int
+		switch currency {
+		case models.BoughtViaVertices:
+			currentPrice = bucksPrice
+		case models.BoughtViaTickets:
+			currentPrice = bitsPrice
+		default:
+			if !isFree {
+				return nil, models.ErrShopPriceChanged
+			}
+		}
+		if expectedPrice[0] != currentPrice {
+			return nil, models.ErrShopPriceChanged
+		}
+	}
 	hasBucksPrice := bucksPrice > 0
 	hasBitsPrice := bitsPrice > 0
 	var bv string

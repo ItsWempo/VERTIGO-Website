@@ -1,6 +1,6 @@
 <div class="shp-grid" id="itemGrid">
                     {{range .Items}}
-                    <a class="shp-card" href="/shop/item/{{.ID}}" data-id="{{.ID}}" data-type="{{.Type}}" title="View shop item">
+                    <a class="shp-card" href="/create/items/{{.ID}}/edit" title="Edit item">
                         <div class="avtitmimg">
                             <img src="/avatar/shop/{{.Type}}/{{.ID}}" alt="{{.Name}}" loading="lazy" class="avtldimg" onerror="this.src='/static/useful/temp/pfp.png';">
                             <span class="avtitmbdg avtitmbdg-{{.ApprovalState}}">{{.ApprovalLabel}}</span>

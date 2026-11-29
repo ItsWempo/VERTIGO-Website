@@ -103,6 +103,7 @@ window.updateItemTabIndicator = function() {
                                     <span class="shpitm-serial">Your serial #{{.OwnCopy.Serial}} of {{.Item.OriginalStock}}</span>
                                 {{end}}
                                 <div class="shpitm-actions" id="shpitmActions"
+                                     data-vertices-price="{{.Item.Bucks}}" data-tickets-price="{{.Item.Bits}}"
                                     data-item-id="{{.Item.ID}}"
                                     data-item-type="{{.Item.Type}}"
                                     data-is-special="{{.Item.IsSpecial}}"

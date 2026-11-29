@@ -116,6 +116,7 @@ var (
 	gameUpdateLimiter     = newUploadLimiter(gameUpdateUploadMax, gameUpdateUploadTTL)
 	shopCreateLimiter     = newUploadLimiter(shopCreateUploadMax, shopCreateUploadTTL)
 	assetUploadLimiter    = newUploadLimiter(assetUploadMax, assetUploadTTL)
+	creationEditLimiter   = newUploadLimiter(gameUpdateUploadMax, gameUpdateUploadTTL)
 	createPreviewLimiter  = newUploadLimiter(createPreviewMax, createPreviewTTL)
 	clanCreateLimiter     = newUploadLimiter(clanCreateMax, clanCreateTTL)
 	clanUpdateLimiter     = newUploadLimiter(clanUpdateMax, clanUpdateTTL)
@@ -166,6 +167,10 @@ func ShopCreateLimiter() fiber.Handler {
 
 func AssetUploadLimiter() fiber.Handler {
 	return assetUploadLimiter
+}
+
+func CreationEditLimiter() fiber.Handler {
+	return creationEditLimiter
 }
 
 func CreatePreviewLimiter() fiber.Handler {

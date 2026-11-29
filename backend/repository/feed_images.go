@@ -32,15 +32,16 @@ func (r *FeedRepository) CreatePost(userID int, content, feedType string, images
 	}
 	defer tx.Rollback()
 
-	query := "INSERT INTO " + table + " (id, " + authorColumn + ", status) " +
-		"VALUES (LAST_INSERT_ID((SELECT COALESCE(MAX(x.id), 0) + 1 FROM (SELECT id FROM " + table + ") x)), ?, ?)"
-	if _, err := tx.Exec(query, userID, content); err != nil {
+	query := "INSERT INTO " + table + " (" + authorColumn + ", status) VALUES (?, ?)"
+	result, err := tx.Exec(query, userID, content)
+	if err != nil {
 		return nil, err
 	}
-	post := &models.FeedPost{UserID: userID, Content: content}
-	if err := tx.QueryRow("SELECT LAST_INSERT_ID()").Scan(&post.ID); err != nil {
+	postID, err := result.LastInsertId()
+	if err != nil {
 		return nil, err
 	}
+	post := &models.FeedPost{ID: int(postID), UserID: userID, Content: content}
 
 	for _, image := range images {
 		imageID, err := savePostImage(tx, userID, image)

@@ -164,9 +164,13 @@ func TestFeedImagesMySQL(t *testing.T) {
 	if _, err := repo.CreatePost(1, "Failed upload", "worldwide", []models.ForumImageUpload{image, invalid}); err == nil {
 		t.Fatal("invalid image was stored")
 	}
+	var failedPosts int
+	if err := db.QueryRow("SELECT COUNT(*) FROM feed WHERE status = 'Failed upload'").Scan(&failedPosts); err != nil || failedPosts != 0 {
+		t.Fatalf("failed upload left %d posts: %v", failedPosts, err)
+	}
 	next, err := repo.CreatePost(1, "Text only", "worldwide", nil)
-	if err != nil || next.ID != worldID+1 {
-		t.Fatalf("failed upload did not roll back: %+v, %v", next, err)
+	if err != nil || next.ID <= worldID {
+		t.Fatalf("create post after failed upload: %+v, %v", next, err)
 	}
 	post, err := repo.GetFeedPostByID(next.ID, 1)
 	if err != nil || post == nil || len(post.Images) != 0 {

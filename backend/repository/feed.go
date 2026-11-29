@@ -225,15 +225,13 @@ func (r *FeedRepository) CreateComment(feedID, userID int, parentID *int, feedTy
 	if parentID != nil && *parentID > 0 {
 		parentVal = sql.NullInt64{Int64: int64(*parentID), Valid: true}
 	}
-	query := `INSERT INTO feed_comments (id, feed_id, user_id, parent_id, feed_type, comment) 
-	          VALUES ((SELECT COALESCE(MAX(x.id), 0) + 1 FROM (SELECT id FROM feed_comments) x), ?, ?, ?, ?, ?)`
-	_, err := r.db.Exec(query, feedID, userID, parentVal, feedType, comment)
+	result, err := r.db.Exec(`INSERT INTO feed_comments (feed_id, user_id, parent_id, feed_type, comment)
+		VALUES (?, ?, ?, ?, ?)`, feedID, userID, parentVal, feedType, comment)
 	if err != nil {
 		return 0, err
 	}
-	var commentID int
-	err = r.db.QueryRow("SELECT MAX(id) FROM feed_comments WHERE user_id = ?", userID).Scan(&commentID)
-	return commentID, err
+	commentID, err := result.LastInsertId()
+	return int(commentID), err
 }
 
 func (r *FeedRepository) GetCommentsByFeedID(feedID int, feedType string, currentUserID int) ([]*models.FeedComment, error) {

@@ -9,6 +9,7 @@ import (
 )
 
 const MaxShopTransformBytes = 2048
+const MaxShopItemPrice = 1000000
 const MaxShopSpecialStock = 2147483647
 const MaxShopResalePrice = 2147483647
 
@@ -154,6 +155,7 @@ type SpecialListing struct {
 }
 
 var (
+	ErrShopPriceChanged         = errors.New("the price has changed. Refresh the page to see the current price")
 	ErrSpecialUnavailable       = errors.New("special items are temporarily unavailable")
 	ErrSpecialNotResellable     = errors.New("resale is unavailable for this item")
 	ErrSpecialNotOwner          = errors.New("you do not own this serial")

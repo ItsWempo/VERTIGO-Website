@@ -37,7 +37,6 @@
         document.querySelectorAll('[data-collection-create]').forEach(function(link) {
             link.hidden = link.dataset.collectionCreate !== tab;
         });
-        if (tab !== 'assets' && window.assetAudio) window.assetAudio.pause();
         updateCollectionTabIndicator();
         window.history.replaceState(window.history.state, '', selected.href);
         return false;

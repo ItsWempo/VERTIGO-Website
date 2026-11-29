@@ -50,21 +50,15 @@ func (s *ShopService) CreateItem(creator *models.User, name, description, catego
 
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
-	if name == "" {
-		return 0, "", errors.New("item name is required")
-	}
-	if len(name) > 60 {
-		return 0, "", errors.New("item name is too long")
-	}
-	if len(description) > 500 {
-		return 0, "", errors.New("item description is too long")
+	if err := ValidateCreationText("item", name, description); err != nil {
+		return 0, "", err
 	}
 
 	normType, _ := models.NormalizeShopCategory(category)
 	if normType == "all" {
 		return 0, "", errors.New("invalid item category")
 	}
-	if bucks < 0 || bucks > 1000000 || bits < 0 || bits > 1000000 {
+	if bucks < 0 || bucks > models.MaxShopItemPrice || bits < 0 || bits > models.MaxShopItemPrice {
 		return 0, "", errors.New("prices must be between 0 and 1000000")
 	}
 
@@ -108,6 +102,14 @@ func (s *ShopService) GetUserItems(uid int) ([]*models.ShopItem, error) {
 		return nil, nil
 	}
 	return s.shopRepo.GetByCreator(uid)
+}
+
+func (s *ShopService) GetCreatorItem(id, creatorID int) (*models.ShopItem, error) {
+	return s.shopRepo.GetCreatorItem(id, creatorID)
+}
+
+func (s *ShopService) UpdateDetails(item *models.ShopItem, name, description string, bucks, bits int) (bool, error) {
+	return s.shopRepo.UpdateDetails(item, name, description, bucks, bits)
 }
 
 func (s *ShopService) GetApprovalQueue(category string, page, limit int) ([]*models.ShopItem, int, error) {
@@ -196,7 +198,7 @@ func (s *ShopService) GetSalesCount(itemID int) int {
 	return s.shopRepo.GetSalesCount(itemID)
 }
 
-func (s *ShopService) PurchaseItem(userID, itemID int, currency string) (*models.Crate, error) {
+func (s *ShopService) PurchaseItem(userID, itemID int, currency string, expectedPrice ...int) (*models.Crate, error) {
 	if s.shopRepo == nil {
 		return nil, errors.New("shop repository uninitialized")
 	}
@@ -213,7 +215,7 @@ func (s *ShopService) PurchaseItem(userID, itemID int, currency string) (*models
 	if currency != "" && currency != models.BoughtViaFree && currency != models.BoughtViaVertices && currency != models.BoughtViaTickets && currency != "free" {
 		return nil, errors.New("invalid currency")
 	}
-	return s.shopRepo.PurchaseItem(userID, itemID, currency)
+	return s.shopRepo.PurchaseItem(userID, itemID, currency, expectedPrice...)
 }
 
 func (s *ShopService) GrantItem(userID, itemID int, bv string, aid int, price int) error {

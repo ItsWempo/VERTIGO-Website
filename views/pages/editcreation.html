@@ -1,0 +1,99 @@
+{{if .Partial}}<title>{{.Title}}</title>{{end}}
+<link rel="stylesheet" href="/static/css/forms.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/inputs.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/set.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/avt.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/create.css?v={{.AssetV}}">
+{{$csrf := .CSRF}}
+{{with .Edit}}
+<main class="wrap" aria-labelledby="creationEditTitle" hx-history="false">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar creation-edit-bar">
+            <span class="title">Edit {{.Kind}}</span>
+            <div class="barbtns">
+                {{if .ViewPath}}<a class="button barbtn" href="{{.ViewPath}}">View in Shop</a>{{end}}
+                <a class="button barbtn" href="{{.BackPath}}">My Assets</a>
+            </div>
+        </header>
+        <div class="pane">
+            <div class="frmlay">
+                <div class="frmmain creation-edit-main">
+                    <div class="crtform">
+                        <section class="crtforml">
+                            <div class="setcrd">
+                                <h1 class="setttl" id="creationEditTitle">Edit {{.SavedName}}</h1>
+                                <form class="crtformel" method="post" action="{{.Path}}" hx-boost="false">
+                                    <input type="hidden" name="csrf" value="{{$csrf}}">
+                                    <input type="hidden" name="revision" value="{{.Revision}}">
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditName">Name</label>
+                                        <div class="setinbox">
+                                            <input type="text" class="setin" id="creationEditName" name="name" value="{{.Name}}"
+                                                maxlength="{{.NameLimit}}" required
+                                                oninput="document.getElementById('creationPreviewName').textContent = this.value.trim() || this.defaultValue">
+                                        </div>
+                                    </div>
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditDescription">Description</label>
+                                        <div class="setareabox">
+                                            <textarea class="setarea" id="creationEditDescription" name="description" maxlength="{{.DescriptionLimit}}">{{.Description}}</textarea>
+                                        </div>
+                                    </div>
+                                    {{if .ViewPath}}
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditVertices">Price in Vertices</label>
+                                        <div class="setinbox">
+                                            <input type="number" class="setin crtprice" id="creationEditVertices" name="bucks" value="{{.Bucks}}" min="0" max="{{.BucksMax}}" step="1" inputmode="numeric">
+                                            <img class="crtpriceico" src="/static/useful/icons/verticec.png" alt="">
+                                        </div>
+                                    </div>
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditTickets">Price in Tickets</label>
+                                        <div class="setinbox">
+                                            <input type="number" class="setin crtprice" id="creationEditTickets" name="bits" value="{{.Bits}}" min="0" max="{{.BitsMax}}" step="1" inputmode="numeric" aria-describedby="creationEditPriceNote">
+                                            <img class="crtpriceico" src="/static/useful/icons/ticketc.png" alt="">
+                                        </div>
+                                        <small class="shpitm-price-note" id="creationEditPriceNote">Set both prices to 0 to make the item free.</small>
+                                    </div>
+                                    {{end}}
+                                    {{if .Error}}<span class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
+                                    {{if .Saved}}<span class="frminsuc visible" role="status">Changes saved.</span>{{end}}
+                                    <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Save Changes</span></button>
+                                </form>
+                            </div>
+                        </section>
+                        <aside class="crtformr" aria-labelledby="creationPreviewTitle">
+                            <div class="setcrd">
+                                <h2 class="setttl" id="creationPreviewTitle">Preview</h2>
+                                <div class="avtitm">
+                                    <div class="avtitmimg{{if .IsSound}} avtitmico{{end}}">
+                                        {{if .IsSound}}
+                                        <i class="fa-solid fa-music" aria-hidden="true"></i>
+                                        {{else}}
+                                        <img src="{{.PreviewURL}}" alt="" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
+                                        {{end}}
+                                        <span class="avtitmbdg avtitmbdg-{{.ApprovalState}}">{{.Status}}</span>
+                                    </div>
+                                    {{if and .IsSound (not .SoundUnavailable)}}
+                                    <audio controls preload="none" src="{{.PreviewURL}}" aria-label="Preview sound"></audio>
+                                    {{end}}
+                                    <div class="avtitmmeta">
+                                        <span class="avtitmnm" id="creationPreviewName">{{.Name}}</span>
+                                        <span class="avtitmcr">{{.TypeName}}</span>
+                                    </div>
+                                </div>
+                                <dl class="crtassetmeta">
+                                    <div class="crtassetrow"><dt>ID</dt><dd>{{.ID}}</dd></div>
+                                    <div class="crtassetrow"><dt>Created</dt><dd><time datetime="{{.CreatedAt.Format "2006-01-02"}}">{{.CreatedAt.Format "Jan 02, 2006"}}</time></dd></div>
+                                </dl>
+                                {{with .ReviewNote}}<p class="setinf creation-review-note">{{.}}</p>{{end}}
+                            </div>
+                        </aside>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{{end}}

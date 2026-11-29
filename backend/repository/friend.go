@@ -172,8 +172,7 @@ func (r *FriendRepository) SendRequest(senderID, targetID int) (bool, error) {
 		}
 		return false, tx.Commit()
 	}
-	query := "INSERT INTO friends (id, uid, fid, state) VALUES ((SELECT COALESCE(MAX(x.id), 0) + 1 FROM (SELECT id FROM friends) x), ?, ?, 'pending')"
-	if _, err := tx.Exec(query, senderID, targetID); err != nil {
+	if _, err := tx.Exec("INSERT INTO friends (uid, fid, state) VALUES (?, ?, 'pending')", senderID, targetID); err != nil {
 		return false, err
 	}
 	if err := tx.Commit(); err != nil {

@@ -1,0 +1,177 @@
+package handlers
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/service"
+)
+
+const creationEditConflict = "This was edited after you opened it. Review the latest details and try again."
+
+type creationEdit struct {
+	Kind, Path, BackPath, ViewPath                     string
+	Name, Description, Bucks, Bits                     string
+	SavedName, TypeName, ApprovalState, Status         string
+	PreviewURL, Revision, Error                        string
+	ReviewNote                                         *string
+	CreatedAt                                          time.Time
+	ID, NameLimit, DescriptionLimit, BucksMax, BitsMax int
+	IsSound, SoundUnavailable, Saved                   bool
+}
+
+func AssetEdit(c fiber.Ctx) error {
+	return editCreation(c, false)
+}
+
+func ShopItemEdit(c fiber.Ctx) error {
+	return editCreation(c, true)
+}
+
+func editCreation(c fiber.Ctx, isItem bool) error {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
+	id, err := strconv.Atoi(c.Params("id"))
+	if err != nil || id < 1 {
+		return serveErrorPage(c, fiber.StatusNotFound)
+	}
+
+	page := creationEdit{
+		ID: id, Kind: "Asset", Path: fmt.Sprintf("/create/assets/%d/edit", id), BackPath: "/create/assets",
+		NameLimit: service.CreationNameLimit, DescriptionLimit: service.CreationDescriptionLimit,
+	}
+	if isItem {
+		page.Kind = "Item"
+		page.Path = fmt.Sprintf("/create/items/%d/edit", id)
+		page.BackPath += "?tab=items"
+		page.ViewPath = fmt.Sprintf("/shop/item/%d", id)
+	}
+
+	userID := activeUserID(c)
+	if userID == 0 {
+		login := "/login?next=" + url.QueryEscape(page.Path)
+		if c.Get("HX-Request") == "true" {
+			c.Set("HX-Redirect", login)
+			return c.SendStatus(fiber.StatusNoContent)
+		}
+		return c.Redirect().Status(fiber.StatusSeeOther).To(login)
+	}
+
+	var asset *models.Asset
+	var item *models.ShopItem
+	if isItem {
+		if service.Shop == nil {
+			return serveErrorPage(c, fiber.StatusNotFound)
+		}
+		item, err = service.Shop.GetCreatorItem(id, userID)
+		if err != nil {
+			return internalErrorPage(c, err)
+		}
+		if item == nil {
+			return serveErrorPage(c, fiber.StatusNotFound)
+		}
+		page.Name, page.Description = item.Name, item.Description
+		page.Bucks, page.Bits = strconv.Itoa(item.Bucks), strconv.Itoa(item.Bits)
+		page.BucksMax = max(item.Bucks, models.MaxShopItemPrice)
+		page.BitsMax = max(item.Bits, models.MaxShopItemPrice)
+		page.TypeName, page.CreatedAt = item.TypeName, item.CreatedAt
+		page.ApprovalState, page.Status = item.ApprovalState, item.ApprovalLabel()
+		page.PreviewURL = fmt.Sprintf("/avatar/shop/%s/%d", item.Type, id)
+	} else {
+		if service.Asset == nil {
+			return serveErrorPage(c, fiber.StatusNotFound)
+		}
+		asset, err = service.Asset.GetByID(id)
+		if err != nil {
+			return internalErrorPage(c, err)
+		}
+		if asset == nil || asset.UID != userID {
+			return serveErrorPage(c, fiber.StatusNotFound)
+		}
+		page.Name, page.Description = asset.Name, asset.Description
+		page.TypeName, page.CreatedAt = asset.TypeName(), asset.CreatedAt
+		page.ApprovalState, page.Status, page.ReviewNote = asset.ApprovalState, asset.ApprovalLabel(), asset.ReviewNote
+		page.IsSound = asset.Type == models.AssetTypeSound
+		page.SoundUnavailable = page.IsSound && asset.ApprovalState == models.AssetApprovalRejected
+		preview := "file"
+		if asset.Type == models.AssetTypeMesh {
+			preview = "render"
+		}
+		page.PreviewURL = fmt.Sprintf("/api/v1/assets/%d/%s", id, preview)
+	}
+	page.SavedName = page.Name
+	page.Revision = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q %q %s %s", page.Name, page.Description, page.Bucks, page.Bits)))
+
+	if c.Method() != fiber.MethodPost {
+		page.Saved = c.Query("saved") == "1"
+		return renderCreationEdit(c, page)
+	}
+	if !csrfValid(c) {
+		page.Error = "Refresh the page and try again."
+		return renderCreationEdit(c.Status(fiber.StatusForbidden), page)
+	}
+	if c.FormValue("revision") != page.Revision {
+		page.Error = creationEditConflict
+		return renderCreationEdit(c.Status(fiber.StatusConflict), page)
+	}
+
+	original := page
+	page.Name = strings.TrimSpace(c.FormValue("name"))
+	page.Description = strings.TrimSpace(c.FormValue("description"))
+	fail := func(message string, status int) error {
+		page.Error = message
+		return renderCreationEdit(c.Status(status), page)
+	}
+
+	var bucks, bits int
+	if item != nil {
+		page.Bucks, page.Bits = c.FormValue("bucks"), c.FormValue("bits")
+		bucks, err = parseShopItemPrice(page.Bucks, item.Bucks)
+		if err != nil {
+			return fail(err.Error(), fiber.StatusBadRequest)
+		}
+		bits, err = parseShopItemPrice(page.Bits, item.Bits)
+		if err != nil {
+			return fail(err.Error(), fiber.StatusBadRequest)
+		}
+	}
+	textChanged := page.Name != original.Name || page.Description != original.Description
+	if textChanged {
+		if err = service.ValidateCreationText(strings.ToLower(page.Kind), page.Name, page.Description); err != nil {
+			return fail(err.Error(), fiber.StatusBadRequest)
+		}
+		if err = service.CheckSubmissionText(c.Context(), page.Name, page.Description); err != nil {
+			return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
+		}
+	}
+	saved := true
+	switch {
+	case item != nil && (textChanged || bucks != item.Bucks || bits != item.Bits):
+		saved, err = service.Shop.UpdateDetails(item, page.Name, page.Description, bucks, bits)
+	case asset != nil && textChanged:
+		saved, err = service.Asset.UpdateDetails(asset, page.Name, page.Description)
+	}
+	if err != nil {
+		return internalErrorPage(c, err)
+	}
+	if !saved {
+		return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?changed=1")
+	}
+	return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=1")
+}
+
+func renderCreationEdit(c fiber.Ctx, page creationEdit) error {
+	if c.Query("changed") == "1" && page.Error == "" && !page.Saved {
+		page.Error = creationEditConflict
+	}
+	return Render(c, "pages/editcreation", fiber.Map{
+		"Title":   "Edit " + page.SavedName + " - VERTEXIA",
+		"Partial": c.Get("HX-Request") == "true",
+		"Edit":    page,
+	})
+}

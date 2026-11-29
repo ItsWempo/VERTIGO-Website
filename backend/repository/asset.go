@@ -113,6 +113,19 @@ func (r *AssetRepository) GetByUserID(uid int) ([]*models.Asset, error) {
 	return list, nil
 }
 
+func (r *AssetRepository) UpdateDetails(asset *models.Asset, name, description string) (bool, error) {
+	result, err := r.db.Exec(
+		`UPDATE assets SET name = ?, description = ?
+		 WHERE id = ? AND uid = ? AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ?`,
+		name, description, asset.ID, asset.UID, asset.Name, asset.Description,
+	)
+	if err != nil {
+		return false, err
+	}
+	count, err := result.RowsAffected()
+	return count == 1, err
+}
+
 func (r *AssetRepository) GetQueue(assetType string, limit, offset int) ([]*models.Asset, int, error) {
 	if r.db == nil {
 		return nil, 0, errors.New("database connection is offline")

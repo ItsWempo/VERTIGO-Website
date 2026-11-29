@@ -28,11 +28,11 @@ CREATE TABLE forum_images (
 	FOREIGN KEY (reply_id) REFERENCES forum_replies (id) ON DELETE CASCADE
 );
 CREATE TABLE feed (
-	id INT PRIMARY KEY, user_id INT, status TEXT NOT NULL, removed VARCHAR(5) DEFAULT 'false',
+	id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, status TEXT NOT NULL, removed VARCHAR(5) DEFAULT 'false',
 	edited VARCHAR(5) DEFAULT 'false', edit_date TIMESTAMP NULL, creation_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE ffeed (
-	id INT PRIMARY KEY, userid INT, status TEXT NOT NULL, removed VARCHAR(5) DEFAULT 'false',
+	id INT AUTO_INCREMENT PRIMARY KEY, userid INT, status TEXT NOT NULL, removed VARCHAR(5) DEFAULT 'false',
 	edited VARCHAR(5) DEFAULT 'false', editdate TIMESTAMP NULL, creationdate TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE feed_images (

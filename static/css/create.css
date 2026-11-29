@@ -601,3 +601,101 @@
         height: 60vh;
     }
 }
+
+.creation-edit-bar .title {
+    display: block;
+}
+
+.creation-edit-bar .barbtns {
+    margin-left: auto;
+}
+
+.creation-edit-bar .barbtn {
+    text-decoration: none;
+}
+
+.creation-edit-main {
+    padding-top: 24px;
+}
+
+.creation-edit-main .setcrd {
+    margin-bottom: 0 !important;
+}
+
+.creation-edit-main h1 {
+    overflow-wrap: anywhere;
+    margin-bottom: 16px !important;
+}
+
+.creation-edit-main :is(.setinbox, .setareabox):focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: var(--focus-ring);
+}
+
+.creation-edit-main .avtitmimg img {
+    object-fit: contain;
+}
+
+.creation-edit-main audio {
+    width: 100%;
+}
+
+.creation-edit-main .crtassetmeta {
+    margin-bottom: 0;
+}
+
+.creation-edit-main dd {
+    margin-left: 0;
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.creation-edit-main .creation-review-note {
+    margin: 12px 0 0 !important;
+    overflow-wrap: anywhere;
+}
+
+.creation-edit-main .frminerr.visible {
+    max-height: none;
+}
+
+.creation-edit-bar a:focus-visible,
+.creation-edit-main button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+@media (max-width: 996px) {
+    .creation-edit-bar .title {
+        font-size: 20px;
+        line-height: 1.15;
+    }
+
+    html .creation-edit-bar .barbtn {
+        font-size: 14px !important;
+        padding-inline: 10px !important;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 768px) {
+    .creation-edit-main {
+        padding: 16px;
+    }
+
+    .creation-edit-main .setcrd {
+        padding: 16px !important;
+    }
+
+    .creation-edit-main :is(.setin, .setarea) {
+        font-size: 16px !important;
+    }
+
+    .creation-edit-main button {
+        min-height: 44px;
+    }
+
+    .creation-edit-main aside .avtitm {
+        max-width: 280px;
+    }
+}

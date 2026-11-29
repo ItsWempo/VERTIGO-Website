@@ -60,12 +60,15 @@
         var itemId = box.getAttribute('data-item-id');
         if (!itemId) return;
         currency = currency || '';
+        const expectedPrice = currency === 'vertices' ? box.dataset.verticesPrice
+            : currency === 'tickets' ? box.dataset.ticketsPrice : '0';
         var doPurchase = function() {
             if (msg) { msg.textContent = 'Purchasing...'; msg.className = 'shpitm-wearmsg'; }
             var btns = box.querySelectorAll('button');
             btns.forEach(function(b){ b.disabled = true; b.style.opacity = '0.6'; });
             var fd = new FormData();
             if (currency) fd.append('currency', currency);
+            fd.append('expected_price', expectedPrice);
             fetch('/api/v1/shop/purchase/' + encodeURIComponent(itemId), {method:'POST', body: fd, headers:{'HX-Request':'true'}})
                 .then(function(res){ return res.json().then(function(j){ return {ok:res.ok, status:res.status, body:j}; }); })
                 .then(async function(out){
@@ -102,33 +105,14 @@
                 });
         };
         if (currency === 'vertices' || currency === 'tickets') {
-            var priceEl = null;
-            var priceVal = 0;
-            try {
-                var vals = document.querySelectorAll('.shpitm-pricevals .shp-price-val span');
-            } catch(e){}
             if (window.showModal) {
                 var isVerts = currency === 'vertices';
                 var curName = isVerts ? 'Vertices' : 'Tickets';
                 var curIcon = isVerts ? '/static/useful/icons/verticec.png' : '/static/useful/icons/ticketc.png';
-                var priceText = '';
-                try {
-                    var allVals = document.querySelectorAll('.shpitm-pricevals .shp-price-val');
-                    allVals.forEach(function(row){
-                        var img = row.querySelector('img');
-                        if (!img) return;
-                        var src = img.getAttribute('src') || '';
-                        var want = isVerts ? 'verticec' : 'ticketc';
-                        if (src.indexOf(want) !== -1) {
-                            var sp = row.querySelector('span:last-child');
-                            if (sp) priceText = sp.textContent.trim();
-                        }
-                    });
-                } catch(e){}
                 window.showModal({
                     title: 'Confirm Purchase',
                     body: '<div style="display:flex;flex-direction:column;gap:12px;">'
-                        + '<p style="font-family:Ubuntu,sans-serif;font-size:14px;color:#3D3D3D;margin:0;">Are you sure you want to buy this item for <strong style="display:inline-flex;align-items:center;gap:4px;"><img src="'+curIcon+'" style="width:14px;height:14px;"> '+esc(priceText)+' '+curName+'</strong>?</p>'
+                        + '<p style="font-family:Ubuntu,sans-serif;font-size:14px;color:#3D3D3D;margin:0;">Are you sure you want to buy this item for <strong style="display:inline-flex;align-items:center;gap:4px;"><img src="'+curIcon+'" style="width:14px;height:14px;"> '+esc(expectedPrice)+' '+curName+'</strong>?</p>'
                         + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">'
                         + '<button type="button" class="primary hpyerr hpyinl hpysm" onclick="window.closeModal()"><span>Cancel</span></button>'
                         + '<button type="button" class="primary hpysuc hpyinl hpysm" id="confirmPurchaseBtn"><span>Confirm</span></button>'

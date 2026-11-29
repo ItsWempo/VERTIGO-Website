@@ -1,6 +1,6 @@
 <div class="shp-grid" id="assetGrid">
                     {{range .Assets}}
-                    <div class="shp-card" data-id="{{.ID}}" data-type="{{.Type}}" tabindex="0" role="button" title="Click to expand" onclick="window.expandAsset(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.expandAsset(this);}">
+                    <a class="shp-card" href="/create/assets/{{.ID}}/edit" title="Edit asset">
                         <div class="avtitmimg{{if eq .Type "sound"}} avtitmico{{end}}">
                             {{if eq .Type "image"}}
                             <img src="/api/v1/assets/{{.ID}}/file" alt="{{.Name}}" loading="lazy" class="avtldimg" onerror="this.src='/static/useful/temp/pfp.png';">
@@ -18,7 +18,7 @@
                         {{if .ReviewNote}}
                         <span class="avtitmnote">{{.ReviewNote}}</span>
                         {{end}}
-                    </div>
+                    </a>
                     {{else}}
                     <div class="feedemt" style="grid-column: 1 / -1;">You haven't uploaded any assets yet.</div>
                     {{end}}

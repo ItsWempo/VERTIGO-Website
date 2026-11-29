@@ -27,14 +27,8 @@ func (s *AssetService) CreateAsset(uid int, name, description, assetType, filePa
 
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
-	if name == "" {
-		return 0, errors.New("asset name is required")
-	}
-	if len(name) > 60 {
-		return 0, errors.New("asset name is too long")
-	}
-	if len(description) > 500 {
-		return 0, errors.New("asset description is too long")
+	if err := ValidateCreationText("asset", name, description); err != nil {
+		return 0, err
 	}
 
 	normalizedType, _ := models.NormalizeAssetType(assetType)
@@ -59,6 +53,10 @@ func (s *AssetService) GetByID(id int) (*models.Asset, error) {
 		return nil, errors.New("invalid asset ID")
 	}
 	return s.assetRepo.GetByID(id)
+}
+
+func (s *AssetService) UpdateDetails(asset *models.Asset, name, description string) (bool, error) {
+	return s.assetRepo.UpdateDetails(asset, name, description)
 }
 
 func (s *AssetService) GetQueue(assetType string, page, limit int) ([]*models.Asset, int, error) {

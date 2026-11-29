@@ -588,7 +588,7 @@ func (r *UserRepository) ChangeUsername(userID int, oldUsername, newUsername str
 		tx.Rollback()
 		return err
 	}
-	if _, err := tx.Exec("INSERT INTO oldusernames (id, uid, ousername) VALUES ((SELECT COALESCE(MAX(x.id), 0) + 1 FROM (SELECT id FROM oldusernames) x), ?, ?)", uID, oldUsername); err != nil {
+	if _, err := tx.Exec("INSERT INTO oldusernames (uid, ousername) VALUES (?, ?)", uID, oldUsername); err != nil {
 		tx.Rollback()
 		return err
 	}
