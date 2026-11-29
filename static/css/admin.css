@@ -322,6 +322,25 @@
     color: var(--ink) !important;
 }
 
+.frnact.adm-promotion {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.frnact.adm-promotion .adm-select {
+    min-width: 0 !important;
+    width: 100%;
+}
+
+.prfact.adm-promotion {
+    flex-wrap: wrap;
+}
+
+.adm-promotion .adm-select:focus-visible {
+    outline: 2px solid var(--accent) !important;
+    outline-offset: 2px;
+}
+
 .adm-panel {
     background: var(--surface-raised) !important;
     border: var(--bd-hair) !important;

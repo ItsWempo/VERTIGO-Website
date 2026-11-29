@@ -13,6 +13,7 @@ const (
 	ActionScrubPronouns    = "scrub_pronouns"
 	ActionResetAvatar      = "reset_avatar"
 	ActionDeleteOutfit     = "delete_outfit"
+	ActionGrantAdmin       = "grant_admin"
 	ActionApproveAsset     = "approve_asset"
 	ActionRejectAsset      = "reject_asset"
 
@@ -57,6 +58,8 @@ func (m *ModHistory) ActionLabel() string {
 		return "Reset Avatar"
 	case ActionDeleteOutfit:
 		return "Delete Outfit"
+	case ActionGrantAdmin:
+		return "Grant Admin Access"
 	case ActionApproveAsset:
 		return "Approve Asset"
 	case ActionRejectAsset:

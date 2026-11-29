@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -389,6 +390,10 @@ func (s *UserService) SetCertifiedCreator(admin *models.User, targetID int, cert
 
 func (s *UserService) SetContributorBadge(admin *models.User, targetID int, granted bool) error {
 	return s.setBadge(admin, targetID, s.userRepo.SetContributorBadge, granted)
+}
+
+func (s *UserService) PromoteToAdmin(ctx context.Context, ownerID, targetID, rolePower int) error {
+	return s.userRepo.PromoteToAdmin(ctx, ownerID, targetID, rolePower)
 }
 
 func (s *UserService) GetForumActivityCounts(userID int) (threads, replies int, err error) {

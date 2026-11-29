@@ -689,10 +689,13 @@ window.renderAdminUserTable = function(data) {
     }
 
     let html = '';
+    const csrf = window.escapeHTML(grid.dataset.csrf || '');
     data.users.forEach(u => {
         const roleClass = u.role_name === 'head manager' ? 'head-manager' : (u.role_name === 'vertexia-team' ? 'vertexia-team' : u.role_name);
         const safeUsername = window.escapeHTML(u.username);
         const safeDisplayName = window.escapeHTML(u.display_name);
+        const options = u.promotion_roles?.map(role =>
+            `<option value="${Number(role.power)}">${window.escapeHTML(role.label)}</option>`).join('');
 
         html += `
             <div class="frncrd">
@@ -714,6 +717,19 @@ window.renderAdminUserTable = function(data) {
                         <span>View User</span>
                     </button>
                 </div>
+                ${options && csrf ? `
+                    <form class="frnact adm-promotion" method="post" action="/admin/users/${u.id}/promote" hx-boost="false"
+                        data-username="${safeUsername}" onsubmit="return confirm('Promote @' + this.dataset.username + ' to ' + this.elements.role.selectedOptions[0].textContent + '?')">
+                        <input type="hidden" name="csrf" value="${csrf}">
+                        <select name="role" class="adm-select" aria-label="Role for @${safeUsername}" required>
+                            <option value="" selected disabled>Select role</option>
+                            ${options}
+                        </select>
+                        <button type="submit" class="primary hpywrn hpyinl hpysm" aria-label="Promote @${safeUsername}">
+                            <span>Promote</span>
+                        </button>
+                    </form>
+                ` : ''}
             </div>
         `;
     });

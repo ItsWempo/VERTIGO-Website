@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"time"
@@ -119,6 +120,13 @@ func (r *ModHistoryRepository) Create(uid, adminID int, actionType, reason, note
 	if r.db == nil {
 		return 0, errors.New("database connection is offline")
 	}
+
+	return insertModHistory(context.Background(), r.db, uid, adminID, actionType, reason, note, status)
+}
+
+func insertModHistory(ctx context.Context, db interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, uid, adminID int, actionType, reason, note, status string) (int, error) {
 	if status == "" {
 		status = models.StatusActive
 	}
@@ -128,7 +136,7 @@ func (r *ModHistoryRepository) Create(uid, adminID int, actionType, reason, note
 		noteArg = note
 	}
 
-	res, err := r.db.Exec(
+	res, err := db.ExecContext(ctx,
 		`INSERT INTO modhist (uid, admin_id, action_type, reason, note, status, creation_date) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		uid, adminID, actionType, reason, noteArg, status, time.Now(),
 	)

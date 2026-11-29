@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"strconv"
@@ -12,6 +13,8 @@ import (
 )
 
 var ErrRegistrationIPLimit = errors.New("registration IP limit reached")
+var ErrAdminPromotionForbidden = errors.New("you cannot grant this admin role")
+var ErrAdminPromotionLowerRole = errors.New("this user already has a higher role")
 
 const maxRegistrationsPerIP = 3
 
@@ -697,6 +700,53 @@ func (r *UserRepository) SetContributorBadge(userID int, granted bool) error {
 	}
 	_, err := r.db.Exec("UPDATE users SET contributor_badge = ? WHERE id = ?", granted, userID)
 	return err
+}
+
+func (r *UserRepository) PromoteToAdmin(ctx context.Context, ownerID, targetID, rolePower int) error {
+	if ownerID <= 0 || ownerID == targetID {
+		return ErrAdminPromotionForbidden
+	}
+	if r.db == nil {
+		return errors.New("database connection is offline")
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var ownerPower int
+	err = tx.QueryRowContext(ctx, "SELECT power FROM users WHERE id = ? FOR UPDATE", ownerID).Scan(&ownerPower)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrAdminPromotionForbidden
+	}
+	if err != nil {
+		return err
+	}
+	if !models.CanGrantAdminRole(ownerPower, rolePower) {
+		return ErrAdminPromotionForbidden
+	}
+
+	var targetPower int
+	if err := tx.QueryRowContext(ctx, "SELECT power FROM users WHERE id = ? FOR UPDATE", targetID).Scan(&targetPower); err != nil {
+		return err
+	}
+	if targetPower > rolePower {
+		return ErrAdminPromotionLowerRole
+	}
+	if targetPower == rolePower {
+		return nil
+	}
+
+	if _, err := tx.ExecContext(ctx, "UPDATE users SET power = ? WHERE id = ?", rolePower, targetID); err != nil {
+		return err
+	}
+	newRole := (&models.User{Power: rolePower}).RoleDisplayName()
+	if _, err := insertModHistory(ctx, tx, targetID, ownerID, models.ActionGrantAdmin, "Promoted to "+newRole, "", models.StatusActive); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *UserRepository) UpdateSocials(userID int, socialsJSON string) error {

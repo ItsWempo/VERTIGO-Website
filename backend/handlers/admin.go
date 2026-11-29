@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"runtime"
 	"runtime/debug"
@@ -14,29 +16,36 @@ import (
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/database"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/repository"
 	"vertexia-frontend/backend/service"
 )
 
 var startTime = time.Now()
 
 type AdminUserView struct {
-	ID               int    `json:"id"`
-	Username         string `json:"username"`
-	DisplayName      string `json:"display_name"`
-	Mail             string `json:"mail"`
-	Unikey           string `json:"unikey"`
-	Power            int    `json:"power"`
-	RoleName         string `json:"role_name"`
-	RoleDisplay      string `json:"role_display"`
-	Bits             string `json:"bits"`
-	Bucks            string `json:"bucks"`
-	LastOnline       string `json:"last_online"`
-	CreationDate     string `json:"creation_date"`
-	Views            int    `json:"views"`
-	Pronouns         string `json:"pronouns"`
-	Description      string `json:"description"`
-	CertifiedCreator bool   `json:"certified_creator"`
-	ContributorBadge bool   `json:"contributor_badge"`
+	ID               int               `json:"id"`
+	Username         string            `json:"username"`
+	DisplayName      string            `json:"display_name"`
+	Mail             string            `json:"mail"`
+	Unikey           string            `json:"unikey"`
+	Power            int               `json:"power"`
+	RoleName         string            `json:"role_name"`
+	RoleDisplay      string            `json:"role_display"`
+	Bits             string            `json:"bits"`
+	Bucks            string            `json:"bucks"`
+	LastOnline       string            `json:"last_online"`
+	CreationDate     string            `json:"creation_date"`
+	Views            int               `json:"views"`
+	Pronouns         string            `json:"pronouns"`
+	Description      string            `json:"description"`
+	CertifiedCreator bool              `json:"certified_creator"`
+	ContributorBadge bool              `json:"contributor_badge"`
+	PromotionRoles   []AdminRoleOption `json:"promotion_roles,omitempty"`
+}
+
+type AdminRoleOption struct {
+	Power int    `json:"power"`
+	Label string `json:"label"`
 }
 
 type ModHistoryView struct {
@@ -277,6 +286,13 @@ func formatUserForAdmin(u *models.User, adminPower int) AdminUserView {
 		Description:      u.Description,
 		CertifiedCreator: u.CertifiedCreator,
 		ContributorBadge: u.ContributorBadge,
+	}
+
+	for power := max(models.PowerTrainee, u.Power+1); power <= models.PowerOwner; power++ {
+		if models.CanGrantAdminRole(adminPower, power) {
+			role := &models.User{Power: power}
+			view.PromotionRoles = append(view.PromotionRoles, AdminRoleOption{Power: power, Label: role.RoleDisplayName()})
+		}
 	}
 
 	if adminPower >= models.PowerModerator {
@@ -588,7 +604,8 @@ func AdminUserViewPage(c fiber.Ctx) error {
 	for i, entry := range modHistory {
 		historyViews[i] = ModHistoryView{
 			ModHistory: entry,
-			CanRetract: canModerate && entry.Status == models.StatusActive && (adminUser.Power >= entry.AdminPower || adminUser.ID == entry.AdminID),
+			CanRetract: canModerate && entry.ActionType != models.ActionGrantAdmin && entry.Status == models.StatusActive &&
+				(adminUser.Power >= entry.AdminPower || adminUser.ID == entry.AdminID),
 		}
 	}
 
@@ -742,6 +759,43 @@ func respondAdminUserAction(c fiber.Ctx, targetID int) error {
 
 func adminModerationError(c fiber.Ctx, msg string) error {
 	return c.Status(fiber.StatusBadRequest).SendString(msg)
+}
+
+func AdminPromoteUserPost(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
+	owner, err := getAdminUser(c)
+	if errors.Is(err, fiber.ErrForbidden) {
+		return serveErrorPage(c, fiber.StatusForbidden)
+	}
+	if err != nil {
+		return adminAuthError(c, err)
+	}
+	if !owner.HasPower(models.PowerOwner) || !csrfValid(c) {
+		return serveErrorPage(c, fiber.StatusForbidden)
+	}
+
+	targetID, err := strconv.Atoi(c.Params("id"))
+	if err != nil || targetID <= 0 {
+		return c.Status(fiber.StatusBadRequest).SendString("Invalid user ID")
+	}
+
+	rolePower, err := strconv.Atoi(c.FormValue("role"))
+	if err != nil || rolePower < models.PowerTrainee || rolePower > models.PowerOwner {
+		return c.Status(fiber.StatusBadRequest).SendString("Select a valid admin role")
+	}
+
+	err = service.User.PromoteToAdmin(c.Context(), owner.ID, targetID, rolePower)
+	switch {
+	case errors.Is(err, repository.ErrAdminPromotionForbidden):
+		return serveErrorPage(c, fiber.StatusForbidden)
+	case errors.Is(err, repository.ErrAdminPromotionLowerRole):
+		return c.Status(fiber.StatusConflict).SendString("This user already has a higher role.")
+	case errors.Is(err, sql.ErrNoRows):
+		return serveErrorPage(c, fiber.StatusNotFound)
+	case err != nil:
+		return internalErrorPage(c, err)
+	}
+	return c.Redirect().Status(fiber.StatusSeeOther).To(fmt.Sprintf("/admin/users/%d", targetID))
 }
 
 func AdminScrubPost(c fiber.Ctx) error {

@@ -268,6 +268,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Get("/admin/forum-images/:id", handlers.AdminForumImageGet)
 	app.Post("/admin/forum-images/:id", handlers.AdminForumImageReviewPost)
 	app.Get("/admin/users/:id", handlers.AdminUserViewPage)
+	app.Post("/admin/users/:id/promote", handlers.SettingsActionLimiter(), handlers.AdminPromoteUserPost)
 	app.Post("/admin/users/:id/scrub/:action", handlers.AdminScrubPost)
 	app.Post("/admin/users/:id/modhist/:mid/retract", handlers.AdminModhistRetractPost)
 	app.Post("/admin/users/:id/resetavatar", handlers.AdminResetAvatarPost)

@@ -15,7 +15,7 @@
                 <input type="text" class="input" placeholder="search">
             </div>
             <div class="barbtns">
-                <button hx-get="/admin" hx-target="body" hx-push-url="true" class="button barbtn">Back to Admin</button>
+                <button hx-get="/admin?tab=users" hx-target="body" hx-push-url="true" class="button barbtn">Back to Users</button>
             </div>
         </div>
         <div class="pane" id="adminUserDetails" hx-history="false">
@@ -36,6 +36,17 @@
                         </div>
                     </div>
                 </div>
+                {{if .TargetUser.PromotionRoles}}
+                <form class="prfact adm-promotion" method="post" action="/admin/users/{{.TargetUser.ID}}/promote" hx-boost="false"
+                    data-username="{{.TargetUser.Username}}" onsubmit="return confirm('Promote @' + this.dataset.username + ' to ' + this.elements.role.selectedOptions[0].textContent + '?')">
+                    <input type="hidden" name="csrf" value="{{.CSRF}}">
+                    <select name="role" class="adm-select" aria-label="Role for @{{.TargetUser.Username}}" required>
+                        <option value="" selected disabled>Select role</option>
+                        {{range .TargetUser.PromotionRoles}}<option value="{{.Power}}">{{.Label}}</option>{{end}}
+                    </select>
+                    <button type="submit" class="primary hpywrn hpyinl hpysm"><span>Promote</span></button>
+                </form>
+                {{end}}
             </div>
 
             <div class="prfbody">

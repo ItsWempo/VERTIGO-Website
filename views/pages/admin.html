@@ -231,7 +231,7 @@
                                     </div>
 
                                     <div id="admUserListContainer">
-                                        <div class="frngrd" id="admUsersGrid">
+                                        <div class="frngrd" id="admUsersGrid" data-csrf="{{.CSRF}}">
                                             {{range .Users}}
                                             <div class="frncrd">
                                                 <div class="frntop">
@@ -252,6 +252,19 @@
                                                         <span>View User</span>
                                                     </button>
                                                 </div>
+                                                {{if .PromotionRoles}}
+                                                <form class="frnact adm-promotion" method="post" action="/admin/users/{{.ID}}/promote" hx-boost="false"
+                                                    data-username="{{.Username}}" onsubmit="return confirm('Promote @' + this.dataset.username + ' to ' + this.elements.role.selectedOptions[0].textContent + '?')">
+                                                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                                                    <select name="role" class="adm-select" aria-label="Role for @{{.Username}}" required>
+                                                        <option value="" selected disabled>Select role</option>
+                                                        {{range .PromotionRoles}}<option value="{{.Power}}">{{.Label}}</option>{{end}}
+                                                    </select>
+                                                    <button type="submit" class="primary hpywrn hpyinl hpysm" aria-label="Promote @{{.Username}}">
+                                                        <span>Promote</span>
+                                                    </button>
+                                                </form>
+                                                {{end}}
                                             </div>
                                             {{else}}
                                             <div class="frnemt adm-emt">No users found</div>

@@ -101,6 +101,10 @@ func (u *User) HasPower(required int) bool {
 	return u.Power >= required
 }
 
+func CanGrantAdminRole(actorPower, rolePower int) bool {
+	return actorPower >= PowerOwner && rolePower >= PowerTrainee && rolePower <= PowerOwner && rolePower < actorPower
+}
+
 func (u *User) Name() string {
 	if strings.TrimSpace(u.DisplayName) != "" {
 		return u.DisplayName
