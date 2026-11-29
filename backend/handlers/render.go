@@ -10,6 +10,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/service"
 )
 
@@ -146,6 +147,7 @@ func Render(c fiber.Ctx, view string, data fiber.Map, layouts ...string) error {
 
 	username := GetActiveUser(c)
 	data["AssetV"] = assetVersion
+	data["RateLimitsDisabled"] = config.RateLimitsDisabled()
 	if username != "" {
 		data["Username"] = username
 		data["IsLoggedIn"] = true

@@ -7,6 +7,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
+	"vertexia-frontend/backend/config"
 )
 
 const (
@@ -87,8 +88,13 @@ func uploadLimitKey(c fiber.Ctx) string {
 	return "upload:ip:" + c.IP()
 }
 
+func skipRateLimit(fiber.Ctx) bool {
+	return config.RateLimitsDisabled()
+}
+
 func newUploadLimiter(max int, expiration time.Duration) fiber.Handler {
 	return limiter.New(limiter.Config{
+		Next:         skipRateLimit,
 		Max:          max,
 		Expiration:   expiration,
 		KeyGenerator: uploadLimitKey,
@@ -98,6 +104,7 @@ func newUploadLimiter(max int, expiration time.Duration) fiber.Handler {
 
 func newIPLimiter(max int, expiration time.Duration) fiber.Handler {
 	return limiter.New(limiter.Config{
+		Next:         skipRateLimit,
 		Max:          max,
 		Expiration:   expiration,
 		LimitReached: RateLimitReached,

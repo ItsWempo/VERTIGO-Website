@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 )
 
@@ -320,6 +321,9 @@ func (r *UserRepository) IsOldUsernameExceptUser(username string, userID int) (b
 }
 
 func (r *UserRepository) GetUsernameChangesLeft(userID int) (int, error) {
+	if config.RateLimitsDisabled() {
+		return -1, nil
+	}
 	if r.db == nil {
 		return 0, nil
 	}
@@ -346,21 +350,23 @@ func (r *UserRepository) CreateUser(u *models.User, torsoColor, legColor, ipHash
 	}
 	defer tx.Rollback()
 
-	rows, err := tx.Query("SELECT id FROM registration_ips WHERE ip_hash = ? FOR UPDATE", ipHash)
-	if err != nil {
-		return err
-	}
-	count := 0
-	for rows.Next() {
-		count++
-	}
-	if err := rows.Err(); err != nil {
+	if !config.RateLimitsDisabled() {
+		rows, err := tx.Query("SELECT id FROM registration_ips WHERE ip_hash = ? FOR UPDATE", ipHash)
+		if err != nil {
+			return err
+		}
+		count := 0
+		for rows.Next() {
+			count++
+		}
+		err = rows.Err()
 		rows.Close()
-		return err
-	}
-	rows.Close()
-	if count >= maxRegistrationsPerIP {
-		return ErrRegistrationIPLimit
+		if err != nil {
+			return err
+		}
+		if count >= maxRegistrationsPerIP {
+			return ErrRegistrationIPLimit
+		}
 	}
 
 	query := "INSERT INTO users (username, displayname, mail, password, description, unikey, power, primary_clan, namecolor, custom_css, vermail, vermc, casom, bits, bucks, last_online, creation_date, views, feed_captchas, pronouns, socials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -525,11 +531,13 @@ func (r *UserRepository) ChangeDisplayName(userID int, newDisplayName, oldDispla
 	if err != nil {
 		return err
 	}
-	var count int
-	_ = tx.QueryRow("SELECT COUNT(*) FROM olddisplaynames WHERE uid = ? AND creation_date > NOW() - INTERVAL 7 DAY", userID).Scan(&count)
-	if count >= 3 {
-		tx.Rollback()
-		return errors.New("You can only change your display name 3 times every 7 days")
+	if !config.RateLimitsDisabled() {
+		var count int
+		_ = tx.QueryRow("SELECT COUNT(*) FROM olddisplaynames WHERE uid = ? AND creation_date > NOW() - INTERVAL 7 DAY", userID).Scan(&count)
+		if count >= 3 {
+			tx.Rollback()
+			return errors.New("You can only change your display name 3 times every 7 days")
+		}
 	}
 	if _, err := tx.Exec("UPDATE users SET displayname = ? WHERE id = ?", newDisplayName, userID); err != nil {
 		tx.Rollback()
@@ -568,11 +576,13 @@ func (r *UserRepository) ChangeUsername(userID int, oldUsername, newUsername str
 		tx.Rollback()
 		return errors.New("Username is already taken")
 	}
-	var rateLimitCount int
-	_ = tx.QueryRow("SELECT COUNT(*) FROM oldusernames WHERE uid = ? AND creation_date > NOW() - INTERVAL 3 DAY", uID).Scan(&rateLimitCount)
-	if rateLimitCount >= 2 {
-		tx.Rollback()
-		return errors.New("You can only change your username 2 times every 3 days")
+	if !config.RateLimitsDisabled() {
+		var rateLimitCount int
+		_ = tx.QueryRow("SELECT COUNT(*) FROM oldusernames WHERE uid = ? AND creation_date > NOW() - INTERVAL 3 DAY", uID).Scan(&rateLimitCount)
+		if rateLimitCount >= 2 {
+			tx.Rollback()
+			return errors.New("You can only change your username 2 times every 3 days")
+		}
 	}
 	if _, err := tx.Exec("UPDATE users SET username = ?, bucks = bucks - ? WHERE id = ?", newUsername, cost, uID); err != nil {
 		tx.Rollback()

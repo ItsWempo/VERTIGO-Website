@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"net"
 	"os"
 	"strconv"
@@ -24,6 +25,8 @@ type Config struct {
 	ServerReadTimeout      time.Duration
 	ServerWriteTimeout     time.Duration
 	ServerIdleTimeout      time.Duration
+	DisableRateLimits      bool
+	SitewideLimitEnabled   bool
 	LimiterMax             int
 	LimiterExpiration      time.Duration
 	SessionSecure          bool
@@ -66,6 +69,10 @@ type Config struct {
 }
 
 var Global *Config
+
+func RateLimitsDisabled() bool {
+	return Global != nil && Global.DisableRateLimits
+}
 
 func parseLiveTimerDuration(val string) time.Duration {
 	val = strings.TrimSpace(val)
@@ -184,6 +191,22 @@ func Load() (*Config, error) {
 	}
 	if serverIdleTimeout <= 0 {
 		serverIdleTimeout = 60 * time.Second
+	}
+	rateLimitsEnabled := false
+	if raw := strings.TrimSpace(os.Getenv("RATE_LIMITS_ENABLED")); raw != "" {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return nil, fmt.Errorf("invalid RATE_LIMITS_ENABLED value: %w", err)
+		}
+		rateLimitsEnabled = enabled
+	}
+	sitewideRateLimitEnabled := false
+	if raw := strings.TrimSpace(os.Getenv("SITEWIDE_RATE_LIMIT_ENABLED")); raw != "" {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return nil, fmt.Errorf("invalid SITEWIDE_RATE_LIMIT_ENABLED value: %w", err)
+		}
+		sitewideRateLimitEnabled = enabled
 	}
 	limiterMax, _ := strconv.Atoi(os.Getenv("LIMITER_MAX"))
 	limiterExpiration, _ := time.ParseDuration(os.Getenv("LIMITER_EXPIRATION"))
@@ -319,6 +342,8 @@ func Load() (*Config, error) {
 		ServerReadTimeout:      serverReadTimeout,
 		ServerWriteTimeout:     serverWriteTimeout,
 		ServerIdleTimeout:      serverIdleTimeout,
+		DisableRateLimits:      !rateLimitsEnabled,
+		SitewideLimitEnabled:   sitewideRateLimitEnabled,
 		LimiterMax:             limiterMax,
 		LimiterExpiration:      limiterExpiration,
 		SessionSecure:          sessionSecure,

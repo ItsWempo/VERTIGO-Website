@@ -12,6 +12,7 @@ import (
 
 	"github.com/gofiber/contrib/v3/websocket"
 	"github.com/gofiber/fiber/v3"
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/service"
 )
@@ -571,6 +572,7 @@ func FeedWS(c *websocket.Conn) {
 	windowStart := time.Now()
 	messagesInWindow := 0
 	violations := 0
+	rateLimitsEnabled := !config.RateLimitsDisabled()
 
 	for {
 		mt, msg, err := c.ReadMessage()
@@ -578,25 +580,28 @@ func FeedWS(c *websocket.Conn) {
 			break
 		}
 		if mt == websocket.TextMessage {
-			if time.Since(windowStart) >= time.Second {
-				windowStart = time.Now()
-				messagesInWindow = 0
-			}
-			messagesInWindow++
 			var clientMsg WSClientMessage
 			decodeErr := json.Unmarshal(msg, &clientMsg)
-			if messagesInWindow > feedWSMaxPerSecond {
-				violations++
-				rateErr := errors.New("You're sending messages too fast. Please slow down.")
-				if decodeErr == nil && clientMsg.Type == "comment" {
-					sendFeedReplyResult(client, clientMsg.RequestID, rateErr)
-				} else {
-					sendFeedError(client, rateErr)
+			if rateLimitsEnabled {
+				now := time.Now()
+				if now.Sub(windowStart) >= time.Second {
+					windowStart = now
+					messagesInWindow = 0
 				}
-				if violations >= feedWSMaxViolations {
-					break
+				messagesInWindow++
+				if messagesInWindow > feedWSMaxPerSecond {
+					violations++
+					rateErr := errors.New("You're sending messages too fast. Please slow down.")
+					if decodeErr == nil && clientMsg.Type == "comment" {
+						sendFeedReplyResult(client, clientMsg.RequestID, rateErr)
+					} else {
+						sendFeedError(client, rateErr)
+					}
+					if violations >= feedWSMaxViolations {
+						break
+					}
+					continue
 				}
-				continue
 			}
 
 			if decodeErr == nil {

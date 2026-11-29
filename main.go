@@ -91,22 +91,24 @@ func main() {
 
 	app.Use(handlers.RequestBodyLimit())
 
-	limiterMax := cfg.LimiterMax
-	if limiterMax <= 0 {
-		limiterMax = 1000
+	if !cfg.DisableRateLimits && cfg.SitewideLimitEnabled {
+		limiterMax := cfg.LimiterMax
+		if limiterMax <= 0 {
+			limiterMax = 1000
+		}
+		limiterExpiration := cfg.LimiterExpiration
+		if limiterExpiration <= 0 {
+			limiterExpiration = time.Minute
+		}
+		app.Use(limiter.New(limiter.Config{
+			Max:          limiterMax,
+			Expiration:   limiterExpiration,
+			LimitReached: handlers.RateLimitReached,
+			Next: func(c fiber.Ctx) bool {
+				return strings.HasPrefix(c.Path(), "/ws/")
+			},
+		}))
 	}
-	limiterExpiration := cfg.LimiterExpiration
-	if limiterExpiration <= 0 {
-		limiterExpiration = time.Minute
-	}
-	app.Use(limiter.New(limiter.Config{
-		Max:          limiterMax,
-		Expiration:   limiterExpiration,
-		LimitReached: handlers.RateLimitReached,
-		Next: func(c fiber.Ctx) bool {
-			return strings.HasPrefix(c.Path(), "/ws/")
-		},
-	}))
 
 	app.Use(favicon.New(favicon.Config{
 		File: "./static/branding/favicon.ico",

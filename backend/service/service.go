@@ -58,7 +58,10 @@ func Init(db *sql.DB) {
 	commentRepo := repository.NewCommentRepository(db)
 	assetRepo := repository.NewAssetRepository(db)
 	bannerRepo := repository.NewBannerRepository(db)
-	Cooldown = NewCooldownService(5 * time.Second)
+	Cooldown = nil
+	if !config.RateLimitsDisabled() {
+		Cooldown = NewCooldownService(5 * time.Second)
+	}
 	Auth = NewAuthService(userRepo)
 	User = NewUserService(userRepo, Cooldown)
 	Feed = NewFeedService(feedRepo, userRepo, Cooldown)

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 )
 
@@ -152,8 +153,8 @@ func (r *ReportRepository) Submit(ctx context.Context, reporterID int, kind stri
 	var pending, recent bool
 	err = tx.QueryRowContext(ctx, `SELECT
 		EXISTS(SELECT 1 FROM reports WHERE reporter_id = ? AND target_type = ? AND target_id = ? AND status = 'pending'),
-		EXISTS(SELECT 1 FROM reports WHERE reporter_id = ? AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE)`,
-		reporter, kind, targetID, reporter).Scan(&pending, &recent)
+		(? AND EXISTS(SELECT 1 FROM reports WHERE reporter_id = ? AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE))`,
+		reporter, kind, targetID, !config.RateLimitsDisabled(), reporter).Scan(&pending, &recent)
 	if err != nil || pending {
 		return err
 	}

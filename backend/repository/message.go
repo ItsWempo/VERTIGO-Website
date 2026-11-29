@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
 )
 
@@ -234,18 +235,24 @@ func insertChatMessage(ctx context.Context, tx *sql.Tx, table string, threadID i
 		WHERE thread_id = ? AND sender_id = ? AND client_key = ?)`, threadID, sender, key).Scan(&exists); err != nil || exists {
 		return false, err
 	}
-	var limited bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM message_send_limits
-		WHERE user_id = ? AND last_sent_at > TIMESTAMPADD(MICROSECOND, ?, UTC_TIMESTAMP(6)))`,
-		sender, -MessageSendInterval.Microseconds()).Scan(&limited); err != nil {
-		return false, err
-	}
-	if limited {
-		return false, ErrMessageRateLimit
+	rateLimitsEnabled := !config.RateLimitsDisabled()
+	if rateLimitsEnabled {
+		var limited bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM message_send_limits
+			WHERE user_id = ? AND last_sent_at > TIMESTAMPADD(MICROSECOND, ?, UTC_TIMESTAMP(6)))`,
+			sender, -MessageSendInterval.Microseconds()).Scan(&limited); err != nil {
+			return false, err
+		}
+		if limited {
+			return false, ErrMessageRateLimit
+		}
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO `+table+` (thread_id, sender_id, client_key, body, created_at)
 		VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))`, threadID, sender, key, body); err != nil {
 		return false, err
+	}
+	if !rateLimitsEnabled {
+		return true, nil
 	}
 	_, err := tx.ExecContext(ctx, `INSERT INTO message_send_limits (user_id, last_sent_at) VALUES (?, UTC_TIMESTAMP(6))
 		ON DUPLICATE KEY UPDATE last_sent_at = VALUES(last_sent_at)`, sender)
