@@ -171,7 +171,7 @@ func ForumThreadCreatePost(c fiber.Ctx) error {
 			return clanActionError(c, err, "/forum")
 		}
 		if wantsAssetJSON(c) {
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+			return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).JSON(fiber.Map{"error": err.Error()})
 		}
 		return c.Redirect().To(boardPath + "?error=" + url.QueryEscape(err.Error()))
 	}
@@ -272,18 +272,18 @@ func ForumReplyCreatePost(c fiber.Ctx) error {
 		return clanActionError(c, err, path)
 	}
 	params := url.Values{}
+	anchor := "#reply-" + strconv.Itoa(replyID)
+	if author, position, err := service.Forum.ReplyLocation(id, replyID); err == nil {
+		params.Set("page", strconv.Itoa(position/forumPageSize+1))
+		publishNotification("forum_reply", user.ID, path+"?"+params.Encode()+anchor, author)
+	}
 	if hasNewImages(images) {
 		params.Set("images", "pending")
-	}
-	thread, err := service.Forum.GetThread(id)
-	if err == nil {
-		_, pages := forumPage("1", thread.RepliesCount)
-		params.Set("page", strconv.Itoa(pages))
 	}
 	if len(params) > 0 {
 		path += "?" + params.Encode()
 	}
-	path += "#reply-" + strconv.Itoa(replyID)
+	path += anchor
 	return clanActionSucceed(c, path, fiber.Map{"id": replyID, "path": path})
 }
 

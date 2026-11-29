@@ -9,11 +9,44 @@ import (
 	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
+	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/service"
 	filtersvc "vertexia-frontend/backend/service/filter"
 )
 
-const filterTestMaxContent = 4000
+const filterTestMaxContent = filtersvc.MaxContentRunes
+
+func submissionErrorStatus(err error, fallback int) int {
+	switch {
+	case errors.Is(err, service.ErrTextBlocked):
+		return fiber.StatusUnprocessableEntity
+	case errors.Is(err, service.ErrTextCheckUnavailable):
+		return fiber.StatusServiceUnavailable
+	default:
+		return fallback
+	}
+}
+
+func FilterSettingsPost(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	admin, err := getAdminUser(c)
+	if err != nil {
+		return adminAPIError(c, err)
+	}
+	if !admin.HasPower(models.PowerHeadManager) || !csrfValid(c) {
+		return adminAPIError(c, fiber.ErrForbidden)
+	}
+	value := c.FormValue("enabled")
+	if value != "true" && value != "false" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Choose whether the site-wide filter is enabled."})
+	}
+	enabled := value == "true"
+	if err := service.SetSubmissionFilterEnabled(c.Context(), enabled); err != nil {
+		log.Printf("Save submission filter setting: %v", err)
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"error": "Could not save the filter setting. Try again."})
+	}
+	return c.JSON(fiber.Map{"enabled": enabled})
+}
 
 func FilterTestAPI(c fiber.Ctx) error {
 	if _, err := getAdminUser(c); err != nil {
@@ -21,7 +54,7 @@ func FilterTestAPI(c fiber.Ctx) error {
 	}
 	if service.Filter == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-			"error": "Filter API is not configured. Set TYPESAFE_API_KEY and restart the server.",
+			"error": "Filter API unavailable. Check FILTER_ENABLED and TYPESAFE_API_KEY.",
 		})
 	}
 

@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
@@ -23,17 +24,31 @@ const (
 	argon2MaxThreads uint8  = 16
 )
 
+const maxPasswordBytes = 1024
+
+var argon2Slots = make(chan struct{}, max(2, runtime.NumCPU()))
+
+func acquireArgon2() func() {
+	argon2Slots <- struct{}{}
+	return func() { <-argon2Slots }
+}
+
 var (
 	ErrPasswordMismatch    = errors.New("password does not match")
 	ErrUnsupportedPassword = errors.New("password hash is not argon2id")
 )
 
 func HashPassword(password string) (string, error) {
+	if len(password) > maxPasswordBytes {
+		return "", errors.New("password is too long")
+	}
 	salt := make([]byte, argon2SaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
+	release := acquireArgon2()
 	key := argon2.IDKey([]byte(password), salt, argon2Time, argon2Memory, argon2Threads, argon2KeyLen)
+	release()
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version, argon2Memory, argon2Time, argon2Threads,
 		base64.RawStdEncoding.EncodeToString(salt),
@@ -41,6 +56,9 @@ func HashPassword(password string) (string, error) {
 }
 
 func VerifyPassword(encoded, password string) error {
+	if len(password) > maxPasswordBytes {
+		return ErrPasswordMismatch
+	}
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[0] != "" || parts[1] != "argon2id" {
 		return ErrUnsupportedPassword
@@ -70,7 +88,9 @@ func VerifyPassword(encoded, password string) error {
 		return ErrUnsupportedPassword
 	}
 
+	release := acquireArgon2()
 	got := argon2.IDKey([]byte(password), salt, time, memory, threads, uint32(len(want)))
+	release()
 	if subtle.ConstantTimeCompare(got, want) != 1 {
 		return ErrPasswordMismatch
 	}

@@ -266,7 +266,7 @@ func TestCheckValidatesContent(t *testing.T) {
 	if _, err := service.Check(context.Background(), "   "); !errors.Is(err, ErrEmptyContent) {
 		t.Fatalf("empty content error = %v, want %v", err, ErrEmptyContent)
 	}
-	if _, err := service.Check(context.Background(), strings.Repeat("a", maxContentRunes+1)); !errors.Is(err, ErrContentTooLong) {
+	if _, err := service.Check(context.Background(), strings.Repeat("a", MaxContentRunes+1)); !errors.Is(err, ErrContentTooLong) {
 		t.Fatalf("long content error = %v, want %v", err, ErrContentTooLong)
 	}
 }

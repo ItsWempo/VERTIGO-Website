@@ -1716,7 +1716,42 @@ const runAdminFilter = async () => {
     }
 };
 
+const saveAdminFilterSetting = async (event) => {
+    const toggle = event.currentTarget;
+    const status = document.getElementById('filterSettingsStatus');
+    if (!status) return;
+    const enabled = toggle.checked;
+    toggle.disabled = true;
+    status.classList.remove('err');
+    status.textContent = 'Saving…';
+    try {
+        const response = await fetch('/api/v1/admin/filter/settings', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' },
+            body: new URLSearchParams({ enabled: String(enabled), csrf: toggle.dataset.csrf })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || typeof data.enabled !== 'boolean') {
+            throw new Error(data.error || 'Could not save the filter setting. Try again.');
+        }
+        toggle.checked = data.enabled;
+        status.textContent = data.enabled ? 'Site-wide filtering enabled.' : 'Site-wide filtering disabled.';
+    } catch (error) {
+        toggle.checked = !enabled;
+        status.classList.add('err');
+        status.textContent = error.message;
+    } finally {
+        toggle.disabled = false;
+        window.updateAdminViewportHeight();
+    }
+};
+
 const initAdminFilter = () => {
+    const toggle = document.getElementById('filterEnabled');
+    if (toggle && !toggle.disabled && toggle.dataset.filterBound !== '1') {
+        toggle.dataset.filterBound = '1';
+        toggle.addEventListener('change', saveAdminFilterSetting);
+    }
     const textarea = document.getElementById('filterContent');
     const button = document.getElementById('filterRun');
     if (!textarea || !button || button.dataset.filterBound === '1') return;

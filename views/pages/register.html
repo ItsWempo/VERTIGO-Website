@@ -46,10 +46,21 @@
                                 <i class="fa-solid fa-key"></i>
                             </div>
                         </div>
-                        <label class="frmchkgrp">
-                            <input type="checkbox" required>
-                            <span>I agree to the <a href="/tos" hx-get="/tos" hx-target="body" hx-push-url="true">Terms of Service</a></span>
-                        </label>
+                        <div class="frmgrp">
+                            <label class="frmchkgrp">
+                                <input type="checkbox" name="age_confirmed" value="1" required{{if .AgeConfirmed}} checked{{end}}{{if eq .ErrorField "age_confirmed"}} aria-invalid="true" aria-describedby="registrationAgeError"{{end}}>
+                                <span>I am at least 14 years old.</span>
+                            </label>
+                            {{if eq .ErrorField "age_confirmed"}}<span id="registrationAgeError" class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
+                        </div>
+                        <div class="frmgrp">
+                            <label class="frmchkgrp">
+                                <input type="checkbox" name="terms_accepted" value="1" required{{if .TermsAccepted}} checked{{end}}{{if eq .ErrorField "terms_accepted"}} aria-invalid="true" aria-describedby="registrationTermsError"{{end}}>
+                                <span>I agree to the <a href="/tos" target="_blank" rel="noopener">Terms of Service</a>.</span>
+                            </label>
+                            {{if eq .ErrorField "terms_accepted"}}<span id="registrationTermsError" class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
+                            <a class="frmsbarlnk" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+                        </div>
                         <div style="margin-bottom: 20px;">
                             <altcha-widget challengeurl="/api/v1/altcha" hidelogo="true"></altcha-widget>
                         </div>
@@ -73,7 +84,7 @@
         </div>
     </div>
 </div>
-{{if .Error}}
+{{if and .Error (ne .ErrorField "age_confirmed") (ne .ErrorField "terms_accepted")}}
 <script>
     (function() {
         var err = "{{.Error}}";

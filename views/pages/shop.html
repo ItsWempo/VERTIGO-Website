@@ -7,17 +7,17 @@
 <link rel="stylesheet" href="/static/css/create.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/admin.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/shop.css?v={{.AssetV}}">
-<div class="wrap">
+<div class="wrap shp-wrap">
     <div class="cont">
         <div class="studs"></div>
-        <div class="bar">
+        <div class="bar shp-bar">
             <span class="title">Shop</span>
             <div class="pill">
-                <img src="/static/useful/icons/search.png" class="icon" alt="Search">
-                <input type="text" class="input" placeholder="search items" id="shopBarSearch" value="{{.Filter.Search}}" autocomplete="off">
+                <img src="/static/useful/icons/search.png" class="icon" alt="">
+                <input type="search" class="input" placeholder="search items" aria-label="Search items in the header" id="shopBarSearch" value="{{.Filter.Search}}" autocomplete="off">
             </div>
             <div class="barbtns">
-                <a href="/create?type=shop" hx-get="/create?type=shop" hx-target="body" hx-push-url="true" class="button barbtn" style="text-decoration: none;">Create</a>
+                <a href="/create?type=shop" hx-get="/create?type=shop" hx-target="body" hx-push-url="true" class="button barbtn shp-bar-create" style="text-decoration: none;">Create</a>
                 <button hx-get="/" hx-target="body" hx-push-url="true" class="button barbtn">Go back</button>
             </div>
         </div>
@@ -25,18 +25,26 @@
             <div class="shp-lay">
                 <div class="shp-hdr-block">
                     <h1 class="shp-heading">Avatar Store</h1>
-                    <span class="shp-subheading">be sigma and buy some items, i wanted to put something betteer here but i forgot</span>
                 </div>
 
                 <div class="shp-body">
+                    <div class="shp-main-top">
+                        <div class="setinbox shp-main-search">
+                            <input type="search" id="shopSearchInput" class="setin shp-fltrin" placeholder="Search items..." aria-label="Search items" value="{{.Filter.Search}}" autocomplete="off">
+                        </div>
+                        <a href="/create?type=shop" hx-get="/create?type=shop" hx-target="body" hx-push-url="true" class="crttypebtn shp-create-tabbtn">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Create
+                        </a>
+                    </div>
+
                     <div class="shp-sidebar">
                         <div class="shp-fltrcard" id="shpCatCard">
-                            <button type="button" class="shp-fltrhdr" onclick="window.toggleShopCategoryCard()" title="Toggle categories">
-                                <i class="fa-solid fa-shapes shp-fltrhdr-ico"></i>
+                            <button type="button" class="shp-fltrhdr" onclick="window.toggleShopSidebar()" aria-label="Categories" aria-controls="shpCatBody" aria-expanded="true">
+                                <i class="fa-solid fa-shapes shp-fltrhdr-ico" aria-hidden="true"></i>
                                 <span class="shp-fltrhdr-txt">Categories</span>
                             </button>
                             <div class="shp-fltrbody" id="shpCatBody">
-                                <div class="shp-cat-list">
+                                <div class="shp-cat-list" role="group" aria-label="Categories">
                                     <button type="button" class="shp-cat-item{{if eq .ActiveCat "all"}} active{{end}}" data-cat="all" onclick="window.switchShopCategoryTab('all', event)">
                                         <i class="fa-solid fa-shapes"></i>
                                         <span>All Items</span>
@@ -76,18 +84,7 @@
                         {{template "components/shop/filter" .}}
                     </div>
 
-                    <div class="shp-main">
-                        <div class="shp-main-top">
-                            <div class="setinbox shp-main-search">
-                                <input type="text" id="shopSearchInput" class="setin shp-fltrin" placeholder="Search items..." value="{{.Filter.Search}}" autocomplete="off">
-                            </div>
-                            <a href="/create?type=shop" hx-get="/create?type=shop" hx-target="body" hx-push-url="true" class="crttypebtn shp-create-tabbtn">
-                                <i class="fa-solid fa-plus"></i> Create
-                            </a>
-                        </div>
-
-                        {{template "components/shop/grid" .}}
-                    </div>
+                    {{template "components/shop/grid" .}}
                 </div>
             </div>
         </div>
@@ -95,4 +92,4 @@
 </div>
 
 <script src="/static/js/elements/modal.js?v={{.AssetV}}"></script>
-<script src="/static/js/shop/shop.js?v={{.AssetV}}"></script>
+<script type="module" src="/static/js/shop/shop.js?v={{.AssetV}}"></script>

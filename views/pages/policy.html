@@ -1,0 +1,21 @@
+{{if .Partial}}<title>{{.Title}}</title>{{end}}
+<link rel="stylesheet" href="/static/css/forms.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/policy.css?v={{.AssetV}}">
+<main class="wrap" aria-labelledby="policyTitle">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar policy-bar">
+            <h1 class="title" id="policyTitle">{{.Heading}}</h1>
+            <div class="barbtns">
+                <a class="button barbtn" href="{{.RelatedPath}}">{{.RelatedTitle}}</a>
+            </div>
+        </header>
+        <div class="pane">
+            <div class="frmlay">
+                <article class="frmmain" aria-labelledby="policyTitle">
+                    <div class="policy-copy">{{.Content}}</div>
+                </article>
+            </div>
+        </div>
+    </div>
+</main>

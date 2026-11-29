@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -759,38 +760,8 @@ func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string) (*mod
 		}
 	}
 
-	if originalStock > 0 {
-		res, err := tx.Exec(`UPDATE shopitem SET stock = stock - 1 WHERE id = ? AND stock > 0`, itemID)
-		if err != nil {
-			return nil, err
-		}
-		if n, err := res.RowsAffected(); err != nil || n != 1 {
-			return nil, errors.New("item is out of stock")
-		}
-	}
-
-	res, err := tx.Exec(`INSERT INTO crate (iid, uid, bv, aid, price, date) VALUES (?, ?, ?, 0, ?, NOW())`, itemID, userID, bv, price)
+	crate, err := addShopCopy(context.Background(), tx, userID, itemID, bv, price, stock, originalStock, special == "true")
 	if err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
-			return nil, errors.New("already owned")
-		}
-		return nil, err
-	}
-	lastID, err := res.LastInsertId()
-	if err != nil {
-		return nil, err
-	}
-	serial := 0
-	if special == "true" {
-		serial = originalStock - stock + 1
-		if _, err := tx.Exec(`INSERT INTO shop_special_copies (crate_id, item_id, serial) VALUES (?, ?, ?)`, lastID, itemID, serial); err != nil {
-			return nil, err
-		}
-	}
-
-	crate := &models.Crate{Serial: serial}
-	if err := tx.QueryRow(`SELECT id, iid, uid, bv, aid, price, date FROM crate WHERE id = ?`, lastID).
-		Scan(&crate.ID, &crate.IID, &crate.UID, &crate.BV, &crate.AID, &crate.Price, &crate.Date); err != nil {
 		return nil, err
 	}
 
@@ -798,5 +769,46 @@ func (r *ShopRepository) PurchaseItem(userID, itemID int, currency string) (*mod
 		return nil, err
 	}
 	committed = true
+	return crate, nil
+}
+
+var (
+	errShopOutOfStock = errors.New("item is out of stock")
+	errShopOwned      = errors.New("already owned")
+)
+
+func addShopCopy(ctx context.Context, tx *sql.Tx, userID, itemID int, via string, price, stock, originalStock int, special bool) (*models.Crate, error) {
+	if originalStock > 0 {
+		res, err := tx.ExecContext(ctx, `UPDATE shopitem SET stock = stock - 1 WHERE id = ? AND stock > 0`, itemID)
+		if err != nil {
+			return nil, err
+		}
+		if n, err := res.RowsAffected(); err != nil || n != 1 {
+			return nil, errShopOutOfStock
+		}
+	}
+
+	res, err := tx.ExecContext(ctx, `INSERT INTO crate (iid, uid, bv, aid, price, date) VALUES (?, ?, ?, 0, ?, NOW())`, itemID, userID, via, price)
+	if err != nil {
+		if duplicateKey(err) {
+			return nil, errShopOwned
+		}
+		return nil, err
+	}
+	lastID, err := res.LastInsertId()
+	if err != nil {
+		return nil, err
+	}
+	crate := &models.Crate{}
+	if special {
+		crate.Serial = originalStock - stock + 1
+		if _, err := tx.ExecContext(ctx, `INSERT INTO shop_special_copies (crate_id, item_id, serial) VALUES (?, ?, ?)`, lastID, itemID, crate.Serial); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT id, iid, uid, bv, aid, price, date FROM crate WHERE id = ?`, lastID).
+		Scan(&crate.ID, &crate.IID, &crate.UID, &crate.BV, &crate.AID, &crate.Price, &crate.Date); err != nil {
+		return nil, err
+	}
 	return crate, nil
 }

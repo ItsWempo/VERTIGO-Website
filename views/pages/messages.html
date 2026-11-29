@@ -1,0 +1,168 @@
+<link rel="stylesheet" href="/static/css/forms.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/inputs.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/dash.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/frn.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/messages.css?v={{.AssetV}}">
+
+<main class="wrap msg-wrap" hx-history="false">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar">
+            <h1 class="title msg-title">Messages</h1>
+        </header>
+        <div class="pane msg-pane">
+            {{if .MessagesAvailable}}
+            <div class="msg-layout" data-messages data-user="{{.UserID}}" data-peer="{{.MessagePeer}}" data-group="{{.MessageGroup}}" data-archived="{{.MessageArchived}}" data-limit="{{.MessageLimit}}" data-group-limit="{{.MessageGroupLimit}}" data-group-name-limit="{{.MessageGroupNameLimit}}" data-csrf="{{.CSRF}}" hx-boost="false">
+                <aside class="frncrd msg-sidebar" aria-label="Messages sidebar">
+                    <div class="msg-tools">
+                        <div class="msg-tabs" role="group" aria-label="Message lists">
+                            <button class="shp-cat-item active" type="button" data-msg-tab="chats" aria-pressed="true">
+                                <i class="fa-solid fa-comment" aria-hidden="true"></i> Chats
+                            </button>
+                            <button class="shp-cat-item" type="button" data-msg-tab="friends" aria-pressed="false">
+                                <i class="fa-solid fa-user-group" aria-hidden="true"></i> Friends
+                            </button>
+                            <button class="shp-cat-item" type="button" data-msg-tab="archived" aria-pressed="false" hidden>
+                                Archived
+                            </button>
+                        </div>
+                        <div class="setinbox msg-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input class="setin" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off" data-msg-search>
+                            <button class="shp-cat-item msg-new-group" type="button" aria-label="New group" title="New group" aria-haspopup="dialog" aria-controls="msg-new-group-dialog" data-msg-new-group>
+                                <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <nav class="msg-list" aria-label="Chats" data-msg-list></nav>
+                    <p class="frnemt msg-list-state" role="status" data-msg-list-state>Loading chats…</p>
+                    <button type="button" class="primary hpyprim hpyinl hpysm msg-friends-link" data-msg-browse hidden><span>View friends</span></button>
+                </aside>
+
+                <section class="frncrd msg-chat" aria-label="Conversation">
+                    <div class="msg-idle" data-msg-idle>
+                        <img src="/static/useful/icons/messages.png" alt="" width="42" height="42">
+                        <p>Choose a chat or start one with a friend.</p>
+                    </div>
+                    <div class="msg-thread" data-msg-thread hidden>
+                        <header class="msg-chat-header">
+                            <button type="button" class="shp-cat-item msg-back" data-msg-back aria-label="Back to chats">
+                                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            <a class="frntop msg-profile" data-msg-profile hidden>
+                                <span class="frnavt"><img alt="" width="40" height="40"></span>
+                                <span class="frndtl">
+                                    <strong class="frndn" data-msg-name></strong>
+                                    <span class="frnun" data-msg-username></span>
+                                </span>
+                            </a>
+                            <div class="frntop msg-group-header" data-msg-group-header hidden>
+                                <span class="frnavt msg-group-icon"><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
+                                <span class="frndtl"><strong class="frndn" data-msg-group-title></strong></span>
+                                <button class="shp-cat-item msg-members-button" type="button" data-msg-members-button></button>
+                            </div>
+                            <div class="frntop msg-group-header" data-msg-archive-header hidden>
+                                <span class="frnavt msg-group-icon"><i class="fa-solid fa-box-archive" aria-hidden="true"></i></span>
+                                <span class="frndtl"><strong class="frndn" data-msg-archive-title></strong></span>
+                            </div>
+                        </header>
+                        <div class="msg-history">
+                            <div class="msg-scroll" tabindex="0" aria-label="Message history" data-msg-scroll>
+                                <button type="button" class="shp-cat-item msg-older" data-msg-older hidden>Load older messages</button>
+                                <ol class="msg-log" role="log" aria-label="Messages" data-msg-log></ol>
+                            </div>
+                            <p class="msg-history-state frnemt" role="status" data-msg-history-state hidden></p>
+                            <button type="button" class="primary hpyprim hpyinl hpysm msg-jump" data-msg-jump hidden><span>New messages</span></button>
+                        </div>
+                        <form class="msg-composer" data-msg-composer hidden>
+                            <p class="msg-send-error" role="status" data-msg-error hidden></p>
+                            <div class="feedinbox msg-input">
+                                <textarea class="feedin" rows="1" placeholder="Write a message…" aria-label="Message" data-msg-input required></textarea>
+                                <button type="submit" class="feedsnd" aria-label="Send" title="Send" data-msg-send disabled>
+                                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </form>
+                        <p class="msg-readonly" data-msg-readonly hidden>You can only message friends.</p>
+                    </div>
+                </section>
+
+                <dialog class="msg-dialog" id="msg-new-group-dialog" aria-labelledby="msg-new-group-title" data-msg-group-dialog>
+                    <form class="msg-dialog-form" data-msg-group-form>
+                        <h2 id="msg-new-group-title">New group</h2>
+                        <label for="msg-group-name">Group name</label>
+                        <div class="setinbox"><input class="setin" type="text" id="msg-group-name" name="name" required autofocus data-msg-group-name></div>
+                        <div class="msg-dialog-label">
+                            <label for="msg-group-search">Friends</label>
+                            <span data-msg-group-count></span>
+                        </div>
+                        <div class="setinbox msg-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input class="setin" type="search" id="msg-group-search" placeholder="Search friends" autocomplete="off" data-msg-group-search>
+                        </div>
+                        <div class="msg-dialog-list" data-msg-group-friends></div>
+                        <p class="msg-send-error" role="status" data-msg-group-error hidden></p>
+                        <div class="msg-dialog-actions">
+                            <button class="shp-cat-item" type="button" data-msg-group-cancel>Cancel</button>
+                            <button class="primary hpyprim hpyinl hpysm" type="submit" data-msg-group-create disabled><span>Create group</span></button>
+                        </div>
+                    </form>
+                </dialog>
+                <dialog class="msg-dialog" aria-labelledby="msg-members-title" data-msg-members-dialog>
+                    <div class="msg-dialog-form">
+                        <h2 id="msg-members-title">Group members</h2>
+                        <div class="msg-dialog-list" data-msg-members-list></div>
+                        <p class="msg-send-error" role="status" data-msg-members-error hidden></p>
+                        <div class="msg-dialog-actions">
+                            <button class="shp-cat-item msg-leave-group" type="button" data-msg-leave-group>Leave group</button>
+                            <button class="primary hpyprim hpyinl hpysm" type="button" data-msg-members-close><span>Done</span></button>
+                        </div>
+                    </div>
+                </dialog>
+                <template data-msg-row>
+                    <a class="msg-row">
+                        <span class="frntop msg-row-content">
+                            <span class="frnavt"><img alt="" width="40" height="40" loading="lazy"></span>
+                            <span class="frnavt msg-group-icon" hidden><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
+                            <span class="frnavt msg-group-icon" data-msg-archive-icon hidden><i class="fa-solid fa-box-archive" aria-hidden="true"></i></span>
+                            <span class="frndtl">
+                                <span class="msg-row-top">
+                                    <strong class="frndn"></strong>
+                                    <time class="msg-row-time" hidden></time>
+                                </span>
+                                <span class="msg-row-bottom">
+                                    <span class="frnun"></span>
+                                    <span class="msg-unread" role="img" aria-label="Unread" hidden></span>
+                                </span>
+                            </span>
+                        </span>
+                    </a>
+                </template>
+                <template data-msg-bubble>
+                    <li class="msg-entry">
+                        <div class="msg-message">
+                            <a class="frnavt msg-sender-avatar" hidden><img alt="" width="32" height="32" loading="lazy"></a>
+                            <div class="msg-bubble">
+                                <div class="msg-sender-name" hidden></div>
+                                <div class="msg-body"></div>
+                                <div class="msg-bubble-meta"><time class="msg-time"></time></div>
+                            </div>
+                        </div>
+                    </li>
+                </template>
+                <template data-msg-member-row>
+                    <span class="frntop">
+                        <span class="frnavt"><img alt="" width="40" height="40" loading="lazy"></span>
+                        <span class="frndtl">
+                            <strong class="frndn"></strong>
+                            <span class="frnun"></span>
+                        </span>
+                    </span>
+                </template>
+            </div>
+            {{else}}
+            <p class="frnemt">Messages are unavailable.</p>
+            {{end}}
+        </div>
+    </div>
+</main>

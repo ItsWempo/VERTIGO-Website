@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	_ "image/jpeg"
@@ -340,8 +341,25 @@ func ShopPurchasePost(c fiber.Ctx) error {
 	return ShopPurchaseAPI(c)
 }
 
+const (
+	uploadImageMaxBytes     = 16 << 20
+	uploadImageMaxDimension = 8192
+	uploadImageMaxPixels    = 16_000_000
+)
+
 func saveShopItemImage(src io.Reader, dstPath string) error {
-	img, _, err := image.Decode(src)
+	content, err := io.ReadAll(io.LimitReader(src, uploadImageMaxBytes+1))
+	if err != nil || len(content) == 0 || len(content) > uploadImageMaxBytes {
+		return errors.New("invalid image file")
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(content))
+	if err != nil || (format != "png" && format != "jpeg") {
+		return errors.New("invalid image file")
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > uploadImageMaxDimension || cfg.Height > uploadImageMaxDimension || cfg.Width*cfg.Height > uploadImageMaxPixels {
+		return errors.New("invalid image file")
+	}
+	img, _, err := image.Decode(bytes.NewReader(content))
 	if err != nil {
 		return errors.New("invalid image file")
 	}
@@ -460,7 +478,7 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		if errors.Is(err, models.ErrSpecialUnavailable) {
 			return fail(err.Error(), fiber.StatusServiceUnavailable)
 		}
-		return fail(err.Error(), fiber.StatusBadRequest)
+		return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
 	}
 
 	var savedPaths []string

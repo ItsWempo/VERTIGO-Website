@@ -3,12 +3,12 @@ package database
 import (
 	"database/sql"
 	"fmt"
+
 	_ "github.com/go-sql-driver/mysql"
 	"vertexia-frontend/backend/config"
 )
 
 var DB *sql.DB
-
 
 func Connect(cfg *config.Config) error {
 	if !cfg.RunWithDatabase {

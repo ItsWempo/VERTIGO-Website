@@ -29,13 +29,23 @@
     {{end}}
     {{template "components/profile/follow_button" .}}
     </div>
-    <button type="button" class="primary hpywrn hpyinl hpysm"{{if .ProfileUser.HideInventory}} disabled title="Trading is disabled while this user's inventory is private."{{end}}>
+    {{if .CanTrade}}
+    <a href="/trades/new/{{.ProfileUser.ID}}" class="primary hpywrn hpyinl hpysm" style="text-decoration: none;">
+        <img src="/static/useful/icons/trade.png" class="hpyico" alt="">
+        <span>Trade</span>
+    </a>
+    {{else}}
+    <button type="button" class="primary hpywrn hpyinl hpysm" disabled title="Trading is unavailable between these accounts.">
         <img src="/static/useful/icons/trade.png" class="hpyico" alt="">
         <span>Trade</span>
     </button>
-    <button type="button" class="primary hpyprim hpyinl hpysm">
+    {{end}}
+    {{if eq .FriendStatus "friends"}}
+    <a href="/messages/{{.ProfileUser.ID}}" hx-get="/messages/{{.ProfileUser.ID}}" hx-target="body" hx-push-url="true" class="primary hpyprim hpyinl hpysm" style="text-decoration: none;">
         <img src="/static/useful/icons/messages.png" class="hpyico" alt="">
         <span>Message</span>
-    </button>
+    </a>
+    {{end}}
+    {{if .IsLoggedIn}}{{template "components/reports/flag" (printf "user/%d" .ProfileUser.ID)}}{{end}}
     {{end}}
 </div>

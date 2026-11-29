@@ -150,6 +150,9 @@ func (s *GameService) CreateGameWithWarnings(uid int, name, description, genre, 
 	if err != nil {
 		return 0, err
 	}
+	if err := moderateText(name, description, normTags, normWarnings); err != nil {
+		return 0, err
+	}
 	return s.gameRepo.CreateWithMaxPlayers(uid, name, description, normGenre, normTags, private, NormalizeMaxPlayers(maxPlayers, 100), normWarnings)
 }
 
@@ -174,6 +177,9 @@ func (s *GameService) UpdateGameWithWarnings(id int, name, description, genre, t
 	}
 	if !updateTriggerWarnings {
 		normWarnings = ""
+	}
+	if err := moderateText(name, description, normTags, normWarnings); err != nil {
+		return err
 	}
 	return s.gameRepo.UpdateWithTriggerWarnings(id, name, description, normGenre, normTags, private, maxPlayers, normWarnings, updateTriggerWarnings)
 }
@@ -232,10 +238,12 @@ func (s *GameService) DeleteGame(id int) error {
 	return s.gameRepo.Delete(id)
 }
 
-
-
 func (s *GameService) GetPopularGames(limit int) ([]*models.Game, error) {
 	return s.gameRepo.GetPopularGames(limit)
+}
+
+func (s *GameService) GetPublicGames() ([]*models.Game, error) {
+	return s.gameRepo.GetPublicGames()
 }
 
 func (s *GameService) GetTopPlayingGames(limit int) ([]*models.Game, error) {

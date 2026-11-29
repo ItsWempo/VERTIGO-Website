@@ -8,6 +8,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/template/html/v3"
+
+	"vertexia-frontend/backend/models"
 )
 
 func TestCollectionsTemplate(t *testing.T) {
@@ -23,7 +25,12 @@ func TestCollectionsTemplate(t *testing.T) {
 	} {
 		t.Run(tc.tab, func(t *testing.T) {
 			var out bytes.Buffer
-			if err := engine.Render(&out, "pages/assets", fiber.Map{"ActiveTab": tc.tab, "AssetV": "1"}); err != nil {
+			data := fiber.Map{
+				"ActiveTab": tc.tab,
+				"AssetV":    "1",
+				"Items":     []models.ShopItem{{ID: 42, Name: "Test hat", Type: "hat"}},
+			}
+			if err := engine.Render(&out, "pages/assets", data); err != nil {
 				t.Fatal(err)
 			}
 			rendered := out.String()
@@ -45,6 +52,9 @@ func TestCollectionsTemplate(t *testing.T) {
 			}
 			if strings.Count(rendered, `aria-current="page"`) != 1 {
 				t.Error("expected exactly one active tab")
+			}
+			if tc.tab == "items" && !strings.Contains(rendered, `<a class="shp-card" href="/shop/item/42"`) {
+				t.Error("expected the item card to link to its shop page")
 			}
 		})
 	}

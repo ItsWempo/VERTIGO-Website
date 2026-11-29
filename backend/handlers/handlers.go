@@ -120,6 +120,25 @@ func sendFeedError(client *WSClient, err error) {
 	_ = client.Write(websocket.TextMessage, errPayload)
 }
 
+func sendFeedReplyResult(client *WSClient, requestID int, err error) {
+	if requestID <= 0 {
+		if err != nil {
+			sendFeedError(client, err)
+		}
+		return
+	}
+	result := struct {
+		Type      string `json:"type"`
+		RequestID int    `json:"request_id"`
+		Error     string `json:"error,omitempty"`
+	}{Type: "comment_result", RequestID: requestID}
+	if err != nil {
+		result.Error = err.Error()
+	}
+	payload, _ := json.Marshal(result)
+	_ = client.Write(websocket.TextMessage, payload)
+}
+
 func broadcastToClients(data []byte) {
 	clients := getFeedClientsSnapshot()
 	for _, item := range clients {
@@ -128,12 +147,20 @@ func broadcastToClients(data []byte) {
 }
 
 func Home(c fiber.Ctx) error {
+	if legacyID := c.Query("view_feed"); legacyID != "" {
+		id, err := strconv.Atoi(legacyID)
+		if err != nil || id <= 0 {
+			return serveErrorPage(c, fiber.StatusNotFound)
+		}
+		return c.Redirect().To(fmt.Sprintf("/feed/%d?type=worldwide", id))
+	}
+
 	var count int
 	var games []*models.Game
 	if service.User != nil {
 		count, _ = service.User.GetUserCount()
 	}
-	if service.Game != nil {
+	if gamesAvailable() && service.Game != nil {
 		var err error
 		games, err = service.Game.GetPopularGames(12)
 		if err != nil {
@@ -256,9 +283,12 @@ func GetFeedSingle(c fiber.Ctx) error {
 	if service.Feed == nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Post not found"})
 	}
-	post, resolvedType := service.Feed.GetSinglePost(feedID, currentUserID, feedType)
+	post, resolvedType, commentID := service.Feed.GetSinglePost(feedID, currentUserID, feedType)
 	if post == nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Post not found"})
+	}
+	if commentID > 0 {
+		return c.Redirect().To(fmt.Sprintf("/api/v1/feed/%d?type=worldwide", post.ID))
 	}
 	single := toFeedPosts([]*models.FeedPost{post}, resolvedType)
 	if len(single) == 0 {
@@ -290,7 +320,7 @@ func FeedSinglePage(c fiber.Ctx) error {
 	if service.User != nil {
 		count, _ = service.User.GetUserCount()
 	}
-	if service.Game != nil {
+	if gamesAvailable() && service.Game != nil {
 		var gerr error
 		games, gerr = service.Game.GetPopularGames(12)
 		if gerr != nil {
@@ -345,9 +375,12 @@ func FeedSinglePage(c fiber.Ctx) error {
 		return serveErrorPage(c, fiber.StatusNotFound)
 	}
 
-	post, resolvedType := service.Feed.GetSinglePost(feedID, currentUserID, c.Query("type"))
+	post, resolvedType, commentID := service.Feed.GetSinglePost(feedID, currentUserID, c.Query("type"))
 	if post == nil {
 		return serveErrorPage(c, fiber.StatusNotFound)
+	}
+	if commentID > 0 {
+		return c.Redirect().To(fmt.Sprintf("/feed/%d#feed-comment-%d", post.ID, commentID))
 	}
 
 	var currentFeed []FeedPost
@@ -433,10 +466,11 @@ func PostFeed(c fiber.Ctx) error {
 	feedType := feedTypeOrDefault(c.FormValue("feed_type"))
 	created, err := service.Feed.PostToFeed(username, c.FormValue("content"), feedType, images...)
 	if err != nil {
-		if !jsonResponse && mediaType != "multipart/form-data" {
+		status := submissionErrorStatus(err, fiber.StatusBadRequest)
+		if status == fiber.StatusBadRequest && !jsonResponse && mediaType != "multipart/form-data" {
 			return c.Redirect().To("/")
 		}
-		return fail(fiber.StatusBadRequest, err.Error())
+		return fail(status, err.Error())
 	}
 
 	post := BroadcastFeedPost(created, feedType)
@@ -452,6 +486,8 @@ const (
 	feedWSWriteWait       = 10 * time.Second
 	feedWSMaxPerSecond    = 8
 	feedWSMaxViolations   = 10
+	feedWSMaxPerUser      = 8
+	feedWSMaxTotal        = 20000
 )
 
 func feedTypeOrDefault(raw string) string {
@@ -468,6 +504,11 @@ func FeedWS(c *websocket.Conn) {
 		_ = c.Close()
 		return
 	}
+	userID, _ := c.Locals("user_id").(int)
+	if !service.AccountAccessAllowed(userID) {
+		_ = c.Close()
+		return
+	}
 
 	c.SetReadLimit(feedWSMaxMessageBytes)
 	_ = c.SetReadDeadline(time.Now().Add(feedWSPongWait))
@@ -478,6 +519,17 @@ func FeedWS(c *websocket.Conn) {
 	client := &WSClient{conn: c}
 
 	feedHubMu.Lock()
+	userConns := 0
+	for _, name := range feedClients {
+		if name == username {
+			userConns++
+		}
+	}
+	if userConns >= feedWSMaxPerUser || len(feedClients) >= feedWSMaxTotal {
+		feedHubMu.Unlock()
+		_ = c.Close()
+		return
+	}
 	feedClients[client] = username
 	feedHubMu.Unlock()
 
@@ -506,13 +558,14 @@ func FeedWS(c *websocket.Conn) {
 	}()
 
 	type WSClientMessage struct {
-		Type     string `json:"type"`
-		Content  string `json:"content"`
-		FID      int    `json:"fid"`
-		CID      int    `json:"cid"`
-		FeedID   int    `json:"feed_id"`
-		ParentID *int   `json:"parent_id"`
-		FeedType string `json:"feed_type"`
+		Type      string `json:"type"`
+		Content   string `json:"content"`
+		FID       int    `json:"fid"`
+		CID       int    `json:"cid"`
+		FeedID    int    `json:"feed_id"`
+		ParentID  *int   `json:"parent_id"`
+		FeedType  string `json:"feed_type"`
+		RequestID int    `json:"request_id"`
 	}
 
 	windowStart := time.Now()
@@ -521,7 +574,7 @@ func FeedWS(c *websocket.Conn) {
 
 	for {
 		mt, msg, err := c.ReadMessage()
-		if err != nil {
+		if err != nil || !service.AccountAccessAllowed(userID) {
 			break
 		}
 		if mt == websocket.TextMessage {
@@ -530,17 +583,23 @@ func FeedWS(c *websocket.Conn) {
 				messagesInWindow = 0
 			}
 			messagesInWindow++
+			var clientMsg WSClientMessage
+			decodeErr := json.Unmarshal(msg, &clientMsg)
 			if messagesInWindow > feedWSMaxPerSecond {
 				violations++
-				sendFeedError(client, errors.New("You're sending messages too fast. Please slow down."))
+				rateErr := errors.New("You're sending messages too fast. Please slow down.")
+				if decodeErr == nil && clientMsg.Type == "comment" {
+					sendFeedReplyResult(client, clientMsg.RequestID, rateErr)
+				} else {
+					sendFeedError(client, rateErr)
+				}
 				if violations >= feedWSMaxViolations {
 					break
 				}
 				continue
 			}
 
-			var clientMsg WSClientMessage
-			if err := json.Unmarshal(msg, &clientMsg); err == nil {
+			if decodeErr == nil {
 				feedType := feedTypeOrDefault(clientMsg.FeedType)
 
 				switch clientMsg.Type {
@@ -567,12 +626,14 @@ func FeedWS(c *websocket.Conn) {
 				case "comment":
 					if clientMsg.FeedID > 0 && service.Feed != nil {
 						comment, err := service.Feed.PostComment(username, clientMsg.FeedID, clientMsg.ParentID, feedType, clientMsg.Content)
+						sendFeedReplyResult(client, clientMsg.RequestID, err)
 						if err != nil {
-							sendFeedError(client, err)
 							continue
 						}
 						comment.Tag = wornClanTag(comment.UserID)
 						BroadcastCommentPost(comment)
+					} else {
+						sendFeedReplyResult(client, clientMsg.RequestID, errors.New("This feed post is unavailable."))
 					}
 
 				default:

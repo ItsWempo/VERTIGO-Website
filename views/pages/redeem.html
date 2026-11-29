@@ -1,0 +1,45 @@
+{{if .Partial}}<title>{{.Title}}</title>{{end}}
+<link rel="stylesheet" href="/static/css/forms.css?v={{.AssetV}}">
+<main class="wrap" hx-history="false">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <div class="bar">
+            <span class="title">Redeem</span>
+            <div class="pill">
+                <img src="/static/useful/icons/search.png" class="icon" alt="Search">
+                <input type="text" class="input" placeholder="search" aria-label="Search">
+            </div>
+            <div class="barbtns">
+                <button hx-get="/" hx-target="body" hx-push-url="true" class="button barbtn">Go back</button>
+            </div>
+        </div>
+        <div class="pane">
+            <div class="frmlay">
+                <div class="frmmain">
+                    <h1 class="frmttl">Redeem a promo code</h1>
+                    {{with .Reward}}
+                    <div role="status" class="frmgrp">
+                        <h2 class="frmsbarttl">Code redeemed!</h2>
+                        <ul class="frmsbarlst">
+                            {{if .ItemID}}<li><a class="frmsbarlnk" href="/shop/item/{{.ItemID}}">{{.ItemName}}</a> was added to your inventory.</li>{{end}}
+                            {{if .Vertices}}<li>+{{.Vertices}} Vertices</li>{{end}}
+                            {{if .Tickets}}<li>+{{.Tickets}} Tickets</li>{{end}}
+                        </ul>
+                    </div>
+                    {{end}}
+                    <form action="/redeem" method="post" hx-boost="false">
+                        <input type="hidden" name="csrf" value="{{.CSRF}}">
+                        <div class="frmgrp">
+                            <div class="frmincnt">
+                                <i class="fa-solid fa-gift" aria-hidden="true"></i>
+                                <input type="text" name="code" class="frmin{{if .Error}} inerr{{end}}" placeholder="Promo code" aria-label="Promo code" value="{{.Code}}" maxlength="40" autocomplete="off" spellcheck="false"{{if .Error}} aria-invalid="true" aria-describedby="redeemError"{{end}} required>
+                            </div>
+                            {{with .Error}}<span id="redeemError" class="frminerr visible" role="alert">{{.}}</span>{{end}}
+                        </div>
+                        <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Redeem</span></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

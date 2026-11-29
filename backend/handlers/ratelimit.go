@@ -36,6 +36,14 @@ const (
 	studioPollTTL       = time.Minute
 	usersCardsMax       = 300
 	usersCardsTTL       = time.Minute
+	gameJoinMax         = 20
+	gameJoinTTL         = time.Minute
+	settingsUploadMax   = 20
+	settingsUploadTTL   = time.Hour
+	settingsActionMax   = 60
+	settingsActionTTL   = time.Minute
+	socialActionMax     = 60
+	socialActionTTL     = time.Minute
 )
 
 func rateLimitRetryAfter(c fiber.Ctx) int {
@@ -97,20 +105,45 @@ func newIPLimiter(max int, expiration time.Duration) fiber.Handler {
 }
 
 var (
-	gameCreateLimiter    = newUploadLimiter(gameCreateUploadMax, gameCreateUploadTTL)
-	gameUpdateLimiter    = newUploadLimiter(gameUpdateUploadMax, gameUpdateUploadTTL)
-	shopCreateLimiter    = newUploadLimiter(shopCreateUploadMax, shopCreateUploadTTL)
-	assetUploadLimiter   = newUploadLimiter(assetUploadMax, assetUploadTTL)
-	createPreviewLimiter = newUploadLimiter(createPreviewMax, createPreviewTTL)
-	clanCreateLimiter    = newUploadLimiter(clanCreateMax, clanCreateTTL)
-	clanUpdateLimiter    = newUploadLimiter(clanUpdateMax, clanUpdateTTL)
-	clanActionLimiter    = newUploadLimiter(clanActionMax, clanActionTTL)
-	authAttemptLimiter   = newIPLimiter(authAttemptMax, authAttemptTTL)
-	altchaLimiter        = newIPLimiter(altchaMax, altchaTTL)
-	externalAPILimiter   = newIPLimiter(externalAPIMax, externalAPITTL)
-	studioPollLimiter    = newIPLimiter(studioPollMax, studioPollTTL)
-	usersCardsLimiter    = newIPLimiter(usersCardsMax, usersCardsTTL)
+	gameCreateLimiter     = newUploadLimiter(gameCreateUploadMax, gameCreateUploadTTL)
+	gameUpdateLimiter     = newUploadLimiter(gameUpdateUploadMax, gameUpdateUploadTTL)
+	shopCreateLimiter     = newUploadLimiter(shopCreateUploadMax, shopCreateUploadTTL)
+	assetUploadLimiter    = newUploadLimiter(assetUploadMax, assetUploadTTL)
+	createPreviewLimiter  = newUploadLimiter(createPreviewMax, createPreviewTTL)
+	clanCreateLimiter     = newUploadLimiter(clanCreateMax, clanCreateTTL)
+	clanUpdateLimiter     = newUploadLimiter(clanUpdateMax, clanUpdateTTL)
+	clanActionLimiter     = newUploadLimiter(clanActionMax, clanActionTTL)
+	authAttemptLimiter    = newIPLimiter(authAttemptMax, authAttemptTTL)
+	altchaLimiter         = newIPLimiter(altchaMax, altchaTTL)
+	externalAPILimiter    = newIPLimiter(externalAPIMax, externalAPITTL)
+	studioPollLimiter     = newIPLimiter(studioPollMax, studioPollTTL)
+	usersCardsLimiter     = newIPLimiter(usersCardsMax, usersCardsTTL)
+	gameJoinLimiter       = newUploadLimiter(gameJoinMax, gameJoinTTL)
+	settingsUploadLimiter = newUploadLimiter(settingsUploadMax, settingsUploadTTL)
+	settingsActionLimiter = newUploadLimiter(settingsActionMax, settingsActionTTL)
+	socialActionLimiter   = newUploadLimiter(socialActionMax, socialActionTTL)
+	redeemLimiter         = newUploadLimiter(10, time.Minute)
 )
+
+func RedeemLimiter() fiber.Handler {
+	return redeemLimiter
+}
+
+func GameJoinLimiter() fiber.Handler {
+	return gameJoinLimiter
+}
+
+func SettingsUploadLimiter() fiber.Handler {
+	return settingsUploadLimiter
+}
+
+func SettingsActionLimiter() fiber.Handler {
+	return settingsActionLimiter
+}
+
+func SocialActionLimiter() fiber.Handler {
+	return socialActionLimiter
+}
 
 func GameCreateLimiter() fiber.Handler {
 	return gameCreateLimiter
@@ -194,6 +227,9 @@ func largeBodyAllowed(path string) bool {
 func RequestBodyLimit() fiber.Handler {
 	return func(c fiber.Ctx) error {
 		length := c.Request().Header.ContentLength()
+		if length < 0 {
+			length = len(c.Request().Body())
+		}
 		if length <= 0 {
 			return c.Next()
 		}

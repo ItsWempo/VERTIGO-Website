@@ -1,0 +1,34 @@
+<template id="reportFlag">{{template "components/reports/flag" ""}}</template>
+<dialog id="reportDialog" class="mcard report-dialog" aria-labelledby="reportTitle" hx-boost="false">
+    <div class="mhdr">
+        <h2 class="mtitle" id="reportTitle">Report content</h2>
+        <button type="button" class="mclose" data-report-close aria-label="Close">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+    <form class="mbody" method="post" action="/reports">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="target_type">
+        <input type="hidden" name="target_id">
+        <label for="reportReason">Reason
+            <select name="reason" id="reportReason" required autofocus>
+                <option value="" disabled selected>Select a reason</option>
+                {{range .ReportReasons}}<option value="{{.Value}}">{{.Label}}</option>{{end}}
+            </select>
+        </label>
+        <label for="reportDetails">Details (optional)
+            <textarea name="details" id="reportDetails" rows="4" maxlength="1000"></textarea>
+        </label>
+        <p class="report-status" role="alert" hidden></p>
+        <div class="report-actions">
+            <button type="button" class="primary hpyinl hpysm hpyinf" data-report-close><span>Cancel</span></button>
+            <button type="submit" class="primary hpyinl hpysm hpyprim"><span>Send report</span></button>
+        </div>
+    </form>
+    <div class="mbody report-confirmation" hidden>
+        <p class="report-status" role="status"></p>
+        <div class="report-actions">
+            <button type="button" class="primary hpyinl hpysm hpyprim" data-report-close><span>Done</span></button>
+        </div>
+    </div>
+</dialog>

@@ -1,0 +1,115 @@
+.currency-bar .title {
+    display: block;
+    margin: 0;
+    font-weight: 400;
+}
+
+.currency-layout {
+    grid-template-rows: auto;
+}
+
+.currency-layout > .shp-sidebar {
+    grid-row: auto;
+}
+
+.currency-balances,
+.currency-rate {
+    margin: 0;
+}
+
+.currency-balances > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-block: 6px;
+    border-top: var(--bd-hair);
+    color: var(--ink);
+}
+
+.currency-balances dd {
+    margin: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.currency-forms {
+    display: grid;
+    gap: 12px;
+}
+
+.currency-form .primary {
+    align-self: flex-start;
+}
+
+.currency-fields {
+    align-items: flex-start;
+    gap: 10px 16px;
+}
+
+.currency-amount {
+    max-width: 190px;
+}
+
+.currency-amount .setin {
+    padding-left: 36px !important;
+}
+
+.currency-amount .shp-price-ico {
+    position: absolute;
+    inset: 50% auto auto 9px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.currency-amount .setinbox:focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: var(--focus-ring);
+}
+
+.currency-form .primary:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+}
+
+.currency-preview {
+    width: auto;
+}
+
+.currency-preview[hidden] {
+    display: none;
+}
+
+.currency-preview .shp-price-val {
+    min-height: 44px;
+}
+
+.currency-status {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--success-line);
+    border-radius: var(--radius-md);
+    background: var(--success-soft);
+    color: var(--success-ink);
+    font-size: 14px;
+}
+
+.currency-status[role="alert"] {
+    border-color: var(--danger-line);
+    background: var(--danger-soft);
+    color: var(--danger-ink);
+}
+
+@media (max-width: 768px) {
+    .currency-bar .title {
+        font-size: 24px;
+    }
+
+    .currency-amount .setin {
+        font-size: 16px !important;
+    }
+
+    .currency-form .primary {
+        min-height: 44px;
+    }
+}

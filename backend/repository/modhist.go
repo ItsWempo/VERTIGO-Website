@@ -21,7 +21,7 @@ func (r *ModHistoryRepository) GetByUserID(userID int) ([]*models.ModHistory, er
 		return nil, nil
 	}
 
-	query := `SELECT m.id, m.uid, m.admin_id, COALESCE(u.username, 'System'), COALESCE(u.power, 0), m.action_type, m.reason, m.note, m.status, m.creation_date, m.expires_at, COALESCE(tu.username, '')
+	query := `SELECT m.id, m.uid, COALESCE(m.admin_id, 0), COALESCE(u.username, 'System'), COALESCE(u.power, 0), m.action_type, m.reason, m.note, m.status, m.creation_date, m.expires_at, COALESCE(tu.username, '')
               FROM modhist m
               LEFT JOIN users u ON m.admin_id = u.id
               LEFT JOIN users tu ON m.uid = tu.id
@@ -55,7 +55,7 @@ func (r *ModHistoryRepository) GetByID(id int) (*models.ModHistory, error) {
 		return nil, errors.New("database connection is offline")
 	}
 
-	query := `SELECT m.id, m.uid, m.admin_id, COALESCE(u.username, 'System'), COALESCE(u.power, 0), m.action_type, m.reason, m.note, m.status, m.creation_date, m.expires_at, COALESCE(tu.username, '')
+	query := `SELECT m.id, m.uid, COALESCE(m.admin_id, 0), COALESCE(u.username, 'System'), COALESCE(u.power, 0), m.action_type, m.reason, m.note, m.status, m.creation_date, m.expires_at, COALESCE(tu.username, '')
               FROM modhist m
               LEFT JOIN users u ON m.admin_id = u.id
               LEFT JOIN users tu ON m.uid = tu.id
@@ -86,7 +86,7 @@ func (r *ModHistoryRepository) GetAll(limit, offset int) ([]*models.ModHistory, 
 		return nil, 0, err
 	}
 
-	query := `SELECT m.id, m.uid, m.admin_id, COALESCE(u.username, 'System'), COALESCE(u.power, 0), m.action_type, m.reason, m.note, m.status, m.creation_date, m.expires_at, COALESCE(tu.username, '')
+	query := `SELECT m.id, m.uid, COALESCE(m.admin_id, 0), COALESCE(u.username, 'System'), COALESCE(u.power, 0), m.action_type, m.reason, m.note, m.status, m.creation_date, m.expires_at, COALESCE(tu.username, '')
               FROM modhist m
               LEFT JOIN users u ON m.admin_id = u.id
               LEFT JOIN users tu ON m.uid = tu.id

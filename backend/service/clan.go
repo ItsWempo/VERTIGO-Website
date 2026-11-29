@@ -411,6 +411,9 @@ func (s *ClanService) CreateClan(owner *models.User, input ClanInput) (*models.C
 		Tag:          tag,
 		TagColor:     tagColor,
 	}
+	if err := moderateText(name, description, tag); err != nil {
+		return nil, err
+	}
 	id, err := s.clanRepo.CreateClan(clan, owner.ID, ClanCreateCost)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
@@ -487,6 +490,9 @@ func (s *ClanService) UpdateClan(clanID, actorID int, isAdmin bool, input ClanIn
 		tagColor = clan.Color
 	}
 
+	if err := moderateText(name, description, tag); err != nil {
+		return nil, err
+	}
 	if err := s.clanRepo.UpdateClanProfile(clan.ID, name, slug, description, category, color, tag, tagColor, input.ApprovalOnly); err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
 			return nil, errors.New("that clan name is already taken")
@@ -615,6 +621,9 @@ func (s *ClanService) JoinClan(clanID, userID int, message string) (string, int,
 		message = strings.TrimSpace(message)
 		if utf8.RuneCountInString(message) > ClanJoinMessageMaxLen {
 			return "", count, fmt.Errorf("join message can't be longer than %d characters", ClanJoinMessageMaxLen)
+		}
+		if err := moderateText(message); err != nil {
+			return "", count, err
 		}
 		if err := s.clanRepo.CreateJoinRequest(clan.ID, userID, message); err != nil {
 			return "", count, err
@@ -764,6 +773,9 @@ func (s *ClanService) CreateRole(clanID, actorID int, isAdmin bool, name, color 
 		}
 	}
 
+	if err := moderateText(name); err != nil {
+		return 0, err
+	}
 	return s.clanRepo.CreateRole(&models.ClanRole{
 		ClanID:      clanID,
 		Name:        name,
@@ -807,6 +819,9 @@ func (s *ClanService) UpdateRole(clanID, actorID int, isAdmin bool, roleID int, 
 		}
 	}
 
+	if err := moderateText(name); err != nil {
+		return err
+	}
 	role.Name = name
 	role.Color = color
 	role.Permissions = permissions
@@ -913,6 +928,9 @@ func (s *ClanService) CreateWallPost(clanID, userID int, body string) (int64, er
 			return 0, fmt.Errorf("slow down for %s", s.cooldown.FormatRemaining(remaining))
 		}
 	}
+	if err := moderateText(body); err != nil {
+		return 0, err
+	}
 	return s.clanRepo.CreateWallPost(clanID, userID, body)
 }
 
@@ -979,6 +997,9 @@ func (s *ClanService) CreateAnnouncement(clanID, actorID int, isAdmin bool, titl
 		if ok, remaining := s.cooldown.Allow(fmt.Sprintf("clan-announce:%d", actorID), 15*time.Second); !ok {
 			return 0, fmt.Errorf("slow down for %s", s.cooldown.FormatRemaining(remaining))
 		}
+	}
+	if err := moderateText(title, body); err != nil {
+		return 0, err
 	}
 	return s.clanRepo.CreateAnnouncement(clanID, actorID, title, body)
 }

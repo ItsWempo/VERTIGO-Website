@@ -1,24 +1,24 @@
-<div class="sbar">
-    <a href="/currency" hx-get="/currency" hx-target="body" hx-push-url="true" class="sbtn sbtnvrt">
-        <img src="/static/useful/icons/vertice.png" class="sico" alt="Vertice">
-        <span class="navtxt" id="userVerticesCount">{{.Bucks}}</span>
+<div class="sbar" data-navbar-user="{{.UserID}}" data-daily-reward-csrf="{{.CSRF}}">
+    <a href="/currency" hx-get="/currency" hx-target="body" hx-push-url="true" class="sbtn sbtnvrt" title="Exchange Vertices">
+        <img src="/static/useful/icons/vertice.png" class="sico" alt="Vertices">
+        <span class="navtxt" id="userVerticesCount" data-currency-balance="vertices">{{.Bucks}}</span>
     </a>
 
-    <a href="/currency" hx-get="/currency" hx-target="body" hx-push-url="true" class="sbtn sbtntix">
-        <img src="/static/useful/icons/tix.png" class="sico" alt="Tix">
-        <span class="navtxt">{{.Bits}}</span>
+    <a href="/currency" hx-get="/currency" hx-target="body" hx-push-url="true" class="sbtn sbtntix" title="Exchange Tickets">
+        <img src="/static/useful/icons/tix.png" class="sico" alt="Tickets">
+        <span class="navtxt" data-currency-balance="tickets">{{.Bits}}</span>
     </a>
 
     <div class="navdiv sbardiv"></div>
 
-    <a href="/messages" hx-get="/messages" hx-target="body" hx-push-url="true" class="sbtn sbtnmsg">
+    <a href="/messages" hx-get="/messages" hx-target="body" hx-push-url="true" class="sbtn sbtnmsg"{{if .MessageLimit}} aria-current="page"{{end}}>
         <img src="/static/useful/icons/messages.png" class="sico" alt="Messages">
-        <span class="navtxt">99</span>
+        <span class="navtxt" data-message-count>{{.UnreadMessageCount}}</span>
     </a>
 
     <a href="/friends" hx-get="/friends" hx-target="body" hx-push-url="true" class="sbtn sbtnfrn">
         <img src="/static/useful/icons/friends.png" class="sico" alt="Friends">
-        <span class="navtxt">{{.PendingFriendRequestsCount}}</span>
+        <span class="navtxt" data-friend-count>{{.PendingFriendRequestsCount}}</span>
     </a>
 
     <button class="pfpbtn sbtnpfp" onclick="toggleDropdown(event)" aria-expanded="false">
@@ -35,6 +35,7 @@
         {{end}}
         <div class="droplne"></div>
         <a href="/avatar" hx-get="/avatar" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/avatar.svg" alt="" class="droptico"><span>Avatar</span></a>
+        <a href="/trades" class="dropitm"><img src="/static/useful/icons/trade.png" alt="" class="droptico"><span>Trades</span><span class="nav-trade-count" data-trade-count{{if not .PendingTradeCount}} hidden{{end}}>{{.PendingTradeCount}}</span></a>
         <a href="/create" hx-get="/create" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/hammer.svg" alt="" class="droptico"><span>Create</span></a>
         <a href="/redeem" hx-get="/redeem" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/gift.svg" alt="" class="droptico"><span>Redeem</span></a>
         <a href="/settings" hx-get="/settings" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/settings.svg" alt="" class="droptico"><span>Settings</span></a>

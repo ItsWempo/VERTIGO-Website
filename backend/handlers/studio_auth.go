@@ -40,6 +40,9 @@ func StudioAuthGet(c fiber.Ctx) error {
 	state := c.Query("state")
 	redirectURI := c.Query("redirect_uri")
 
+	if state != "" && !service.ValidStudioState(state) {
+		return c.Status(fiber.StatusBadRequest).SendString("Invalid state")
+	}
 	if redirectURI != "" && !isValidStudioRedirectURI(redirectURI) {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")
 	}
@@ -100,6 +103,9 @@ func StudioAuthAllow(c fiber.Ctx) error {
 	}
 	if state == "" {
 		state = c.Query("state")
+	}
+	if state != "" && !service.ValidStudioState(state) {
+		return c.Status(fiber.StatusBadRequest).SendString("Invalid state")
 	}
 	if redirectURI != "" && !isValidStudioRedirectURI(redirectURI) {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")
@@ -204,6 +210,9 @@ func StudioAuthPoll(c fiber.Ctx) error {
 	state := c.Query("state")
 	if state == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Missing state"})
+	}
+	if !service.ValidStudioState(state) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid state"})
 	}
 	if service.StudioAuth == nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Service unavailable"})

@@ -158,7 +158,7 @@ func isOwnerOrAdminForAsset(c fiber.Ctx, asset *models.Asset) bool {
 
 func isAuthorizedForAsset(c fiber.Ctx, asset *models.Asset) bool {
 	if config.Global != nil {
-		expectedServerKey := strings.Trim(strings.TrimSpace(config.Global.GameserverAPIKey), "\"")
+		expectedServerKey := config.Global.GameserverKey()
 		if expectedServerKey != "" {
 			providedServerKey := c.Get("X-Gameserver-Key")
 			if providedServerKey == "" {
@@ -458,7 +458,7 @@ func AssetUploadPost(c fiber.Ctx) error {
 		if relTexPath != "" {
 			os.Remove(filepath.Join(assetUploadDir, relTexPath))
 		}
-		return fail(err.Error(), fiber.StatusBadRequest)
+		return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
 	}
 
 	if assetType == models.AssetTypeMesh {
@@ -718,7 +718,7 @@ func AdminAssetReviewPost(c fiber.Ctx) error {
 
 	note := strings.TrimSpace(c.FormValue("note"))
 	if err := service.Asset.Review(assetID, state, adminUser.ID, note); err != nil {
-		return adminModerationError(c, err.Error())
+		return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).SendString(err.Error())
 	}
 
 	if service.ModHistory != nil {

@@ -91,7 +91,7 @@ func StudioGameCreatePost(c fiber.Ctx) error {
 	}
 	gameID, err := service.Game.CreateGameWithWarnings(user.ID, name, description, "", "", false, 100, "")
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).JSON(fiber.Map{"error": err.Error()})
 	}
 	return c.JSON(fiber.Map{"success": true, "id": gameID})
 }

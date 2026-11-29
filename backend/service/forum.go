@@ -119,6 +119,9 @@ func (s *ForumService) CreateThread(user *models.User, boardID int, title, body 
 		}
 	}
 
+	if err := moderateText(title, body); err != nil {
+		return nil, err
+	}
 	id, err := s.forumRepo.CreateThread(board.ID, user.ID, title, body, images...)
 	if err != nil {
 		return nil, err
@@ -165,6 +168,10 @@ func (s *ForumService) GetReplies(threadID, limit, offset int) ([]*models.ForumR
 	return s.forumRepo.GetReplies(threadID, limit, offset)
 }
 
+func (s *ForumService) ReplyLocation(threadID, replyID int) (threadAuthor, position int, err error) {
+	return s.forumRepo.ReplyLocation(threadID, replyID)
+}
+
 var ErrForumQuoteNotFound = errors.New("the post you quoted is no longer available")
 
 func (s *ForumService) CreateReply(user *models.User, threadID int, body string, images ...models.ForumImageUpload) (int, error) {
@@ -205,6 +212,9 @@ func (s *ForumService) CreateQuotedReply(user *models.User, threadID int, body s
 		if ok, remaining := s.cooldown.Allow(fmt.Sprintf("forum-reply:%d", user.ID), 10*time.Second); !ok {
 			return 0, fmt.Errorf("slow down for %s", s.cooldown.FormatRemaining(remaining))
 		}
+	}
+	if err := moderateText(body); err != nil {
+		return 0, err
 	}
 	replyID, err := s.forumRepo.CreateQuotedReply(threadID, user.ID, body, quoteID, images...)
 	if err != nil {

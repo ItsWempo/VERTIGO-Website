@@ -483,7 +483,7 @@ func GameCreatePost(c fiber.Ctx) error {
 
 	gameID, err := service.Game.CreateGameWithWarnings(user.ID, c.FormValue("name"), c.FormValue("description"), c.FormValue("genre"), c.FormValue("tags"), private, service.NormalizeMaxPlayers(maxPlayers, 100), c.FormValue("trigger_warnings"))
 	if err != nil {
-		return fail(err.Error(), fiber.StatusBadRequest)
+		return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
 	}
 
 	thumbs, err := gameUploadFiles(c, "thumbnail", gameMaxThumbnails, "Thumbnail")
@@ -633,7 +633,7 @@ func GameUpdatePost(c fiber.Ctx) error {
 	updateTriggerWarnings := hasGameFormKey(c, "trigger_warnings")
 
 	if err := service.Game.UpdateGameWithWarnings(gameID, c.FormValue("name"), c.FormValue("description"), c.FormValue("genre"), c.FormValue("tags"), private, maxPlayers, triggerWarnings, updateTriggerWarnings); err != nil {
-		return fail(err.Error(), fiber.StatusBadRequest)
+		return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
 	}
 
 	if header := openGameUpload(c, "icon"); header != nil {

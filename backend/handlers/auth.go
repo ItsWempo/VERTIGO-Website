@@ -153,7 +153,8 @@ func LoginPost(c fiber.Ctx) error {
 
 	sess := session.FromContext(c)
 	if sess != nil {
-		sess.Set("username", user.Username)
+		_ = sess.Regenerate()
+		setAuthenticatedSession(sess, user.ID, user.Username)
 	}
 
 	SetHashedCookie(c, user.ID)
@@ -202,15 +203,32 @@ func RegisterPost(c fiber.Ctx) error {
 		next = c.Query("next")
 	}
 
+	ageConfirmed := c.FormValue("age_confirmed") == "1"
+	termsAccepted := c.FormValue("terms_accepted") == "1"
+	data := fiber.Map{
+		"Title":         "Register - VERTEXIA",
+		"UserCount":     userCount,
+		"Next":          next,
+		"AgeConfirmed":  ageConfirmed,
+		"TermsAccepted": termsAccepted,
+	}
+	renderError := func(field, message string) error {
+		data["ErrorField"] = field
+		data["Error"] = message
+		return Render(c, "pages/register", data, "layouts/main")
+	}
+	if !ageConfirmed {
+		c.Status(fiber.StatusBadRequest)
+		return renderError("age_confirmed", "You must confirm that you are at least 14 years old.")
+	}
+	if !termsAccepted {
+		c.Status(fiber.StatusBadRequest)
+		return renderError("terms_accepted", "You must accept the Terms of Service to create an account.")
+	}
+
 	altchaPayload := c.FormValue("altcha")
 	if err := service.Auth.VerifyAltcha(altchaPayload); err != nil {
-		return Render(c, "pages/register", fiber.Map{
-			"Title":      "Register - VERTEXIA",
-			"Error":      err.Error(),
-			"ErrorField": "captcha",
-			"UserCount":  userCount,
-			"Next":       next,
-		}, "layouts/main")
+		return renderError("captcha", err.Error())
 	}
 
 	username := c.FormValue("username")
@@ -221,18 +239,14 @@ func RegisterPost(c fiber.Ctx) error {
 
 	user, err := service.Auth.RegisterUser(username, displayname, email, password, passwordConfirm, c.IP())
 	if err != nil {
-		return Render(c, "pages/register", fiber.Map{
-			"Title":      "Register - VERTEXIA",
-			"Error":      err.Error(),
-			"ErrorField": registerErrorField(err.Error()),
-			"UserCount":  userCount,
-			"Next":       next,
-		}, "layouts/main")
+		c.Status(submissionErrorStatus(err, fiber.StatusOK))
+		return renderError(registerErrorField(err.Error()), err.Error())
 	}
 
 	sess := session.FromContext(c)
 	if sess != nil {
-		sess.Set("username", user.Username)
+		_ = sess.Regenerate()
+		setAuthenticatedSession(sess, user.ID, user.Username)
 	}
 
 	SetHashedCookie(c, user.ID)

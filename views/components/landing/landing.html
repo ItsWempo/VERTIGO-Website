@@ -21,31 +21,7 @@
     </div>
 </div>
 
-{{if .Games}}
-<div class="crlsec">
-    <h2 class="crlttl">Games</h2>
-    <div class="crlwrp">
-        <div class="crlcnt" id="gamesCarousel">
-            {{range .Games}}
-            <a href="/play/{{.ID}}" class="gmcrd">
-                <div class="gmthmwrp">
-                    <img src="/static/uploads/games/{{.ID}}.png"
-                         onerror="this.src='/static/useful/temp/pfp.png'; this.style.filter='blur(10px)';"
-                         alt="{{.Name}}" class="gmthm">
-                </div>
-                <div class="gminf">
-                    <div class="gmnm">{{.Name}}</div>
-                    <div class="gmply">
-                        <i class="fa-solid fa-users"></i>
-                        <span>{{.Playing}}</span>
-                    </div>
-                </div>
-            </a>
-            {{end}}
-        </div>
-    </div>
-</div>
-{{end}}
+{{template "components/landing/game_carousel" .}}
 
 <div class="storyartcnt" id="storyartcnt">
     <div class="ttpcnt storyttp">

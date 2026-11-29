@@ -73,6 +73,9 @@ func (s *ShopService) CreateItem(creator *models.User, name, description, catego
 		return 0, "", err
 	}
 
+	if err := moderateText(name, description); err != nil {
+		return 0, "", err
+	}
 	id, err := s.shopRepo.Create(creator.ID, name, description, normType, bucks, bits, transform, stock)
 	if err != nil {
 		return 0, "", err

@@ -46,7 +46,9 @@ func handleFriendAction(c fiber.Ctx, action func(userID, targetID int) error, fa
 		return c.Redirect().To("/login")
 	}
 
-	_ = action(user.ID, targetID)
+	if err := action(user.ID, targetID); err == nil {
+		notifyMessageUsers(user.ID, targetID)
+	}
 
 	if c.Get("HX-Request") == "true" {
 		ref := c.Get("Referer")
@@ -57,9 +59,11 @@ func handleFriendAction(c fiber.Ctx, action func(userID, targetID int) error, fa
 				isFollowing, _ := service.User.IsFollowing(user.ID, targetID)
 				return c.Render("components/profile/actions", fiber.Map{
 					"ProfileUser":  targetUser,
+					"CanTrade":     service.Trades.CanTrade(c.Context(), user.ID, targetUser.ID),
 					"FriendStatus": friendStatus,
 					"IsFollowing":  isFollowing,
 					"IsOwnProfile": false,
+					"IsLoggedIn":   true,
 				})
 			}
 		}
@@ -129,7 +133,13 @@ func FriendsGet(c fiber.Ctx) error {
 }
 
 func FriendSendPost(c fiber.Ctx) error {
-	return handleFriendAction(c, service.Friend.SendFriendRequest, "")
+	return handleFriendAction(c, func(userID, targetID int) error {
+		created, err := service.Friend.SendFriendRequest(userID, targetID)
+		if err == nil && created {
+			publishNotification("friend_request", userID, "/friends", targetID)
+		}
+		return err
+	}, "")
 }
 
 func FriendAcceptPost(c fiber.Ctx) error {
@@ -222,9 +232,13 @@ func FollowUserPost(c fiber.Ctx) error {
 		return c.SendStatus(fiber.StatusBadRequest)
 	}
 	follow := strings.HasPrefix(c.Path(), "/follow/")
-	if err := service.User.SetFollowing(user.ID, id, follow); err != nil {
+	created, err := service.User.SetFollowing(user.ID, id, follow)
+	if err != nil {
 		recordInternalError(c, err)
 		return c.SendStatus(fiber.StatusInternalServerError)
+	}
+	if created {
+		publishNotification("follow", user.ID, "/follows/"+strconv.Itoa(id), id)
 	}
 	if c.Get("HX-Request") == "true" {
 		count, err := service.User.GetFollowersCount(id)

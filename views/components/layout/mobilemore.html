@@ -1,0 +1,26 @@
+<details class="mobmore">
+    <summary class="mobitm" aria-label="More">
+        <img src="/static/useful/icons/m/more.png" alt="">
+    </summary>
+    <div class="udrop mobmore-panel">
+        <a href="/shop" hx-get="/shop" hx-target="body" hx-push-url="true" class="dropitm">Shop</a>
+        <a href="/users" hx-get="/users" hx-target="body" hx-push-url="true" class="dropitm">Users</a>
+        <a href="/clans" hx-get="/clans" hx-target="body" hx-push-url="true" class="dropitm">Clans</a>
+        {{if .IsLoggedIn}}
+        <div class="droplne" aria-hidden="true"></div>
+        {{if .ViewerClan}}
+        <a href="/clans/{{.ViewerClan.SlugPath}}" hx-get="/clans/{{.ViewerClan.SlugPath}}" hx-target="body" hx-push-url="true" class="dropitm"><i class="fa-solid fa-tag droptico" aria-hidden="true"></i>{{.ViewerClan.TagLabel}} {{.ViewerClan.Name}}</a>
+        {{end}}
+        <a href="/avatar" hx-get="/avatar" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/avatar.svg" alt="" class="droptico">Avatar</a>
+        <a href="/trades" class="dropitm"><img src="/static/useful/icons/trade.png" alt="" class="droptico">Trades <span class="nav-trade-count" data-trade-count{{if not .PendingTradeCount}} hidden{{end}}>{{.PendingTradeCount}}</span></a>
+        <a href="/create" hx-get="/create" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/hammer.svg" alt="" class="droptico">Create</a>
+        <a href="/redeem" hx-get="/redeem" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/gift.svg" alt="" class="droptico">Redeem</a>
+        <a href="/settings" hx-get="/settings" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/settings.svg" alt="" class="droptico">Settings</a>
+        {{if .IsAdmin}}
+        <a href="/admin" hx-get="/admin" hx-target="body" hx-push-url="true" class="dropitm"><img src="/static/useful/icons/shield.svg" alt="" class="droptico">Admin</a>
+        {{end}}
+        <div class="droplne" aria-hidden="true"></div>
+        <a href="/logout" hx-boost="false" class="dropitm droplgo"><img src="/static/useful/icons/off.png" alt="" class="droptico">Log out</a>
+        {{end}}
+    </div>
+</details>

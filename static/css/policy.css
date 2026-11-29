@@ -1,0 +1,75 @@
+.policy-bar .title {
+    display: block;
+    margin: 0;
+    font-weight: 400;
+}
+
+.policy-bar .barbtns {
+    margin-inline-start: auto;
+}
+
+.policy-bar .barbtn {
+    text-decoration: none;
+}
+
+.policy-copy {
+    max-width: 76ch;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.policy-copy h2,
+.policy-copy h3 {
+    margin: 1.25em 0 0.4em;
+    color: var(--accent-ink);
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.policy-copy h2 {
+    font-size: 24px;
+}
+
+.policy-copy h3 {
+    font-size: 18px;
+}
+
+.policy-copy p {
+    margin: 0 0 1em;
+}
+
+.policy-copy > :first-child {
+    margin-top: 0;
+}
+
+.policy-copy > :last-child {
+    margin-bottom: 0;
+}
+
+.policy-copy a {
+    color: var(--accent-ink);
+}
+
+.policy-copy a:focus-visible,
+.policy-bar .barbtn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+@media (min-width: 997px) {
+    .policy-copy {
+        margin-inline-start: max(0px, calc(270px - 40px - (100vw - min(996px, 95vw)) / 2));
+    }
+}
+
+@media (max-width: 996px) {
+    .policy-bar .title {
+        font-size: 20px;
+        line-height: 1.15;
+    }
+
+    .policy-bar .barbtn {
+        font-size: 14px;
+    }
+}

@@ -20,7 +20,7 @@ const (
 	ActionAllow = "allow"
 	ActionBlock = "block"
 
-	maxContentRunes = 4000
+	MaxContentRunes = 4000
 
 	cacheKeyPrefix = "jev-cache-v1\x00"
 
@@ -174,15 +174,18 @@ func buildQuestions() map[string]question {
 	}
 }
 
-func (c *classifier) classify(ctx context.Context, content string) (*Result, error) {
+func (c *classifier) classify(ctx context.Context, content string, evidence bool) (*Result, error) {
 	started := time.Now()
 	key := cacheKey(c.model, content)
+	if evidence {
+		key = sha256.Sum256(append([]byte("moderation-evidence\x00"), key[:]...))
+	}
 	if cached := c.cachedResult(ctx, key); cached != nil {
 		cached.LatencyMS = time.Since(started).Milliseconds()
 		return cached, nil
 	}
 
-	response, err := c.ask(ctx, content)
+	response, err := c.ask(ctx, content, evidence)
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +367,7 @@ func decodeCachedResult(blob []byte) *Result {
 	}
 }
 
-func (c *classifier) ask(ctx context.Context, content string) (*systemOneResponse, error) {
+func (c *classifier) ask(ctx context.Context, content string, evidence bool) (*systemOneResponse, error) {
 	payload := systemOneRequest{
 		Model: c.model,
 		State: requestState{
@@ -372,6 +375,12 @@ func (c *classifier) ask(ctx context.Context, content string) (*systemOneRespons
 			Content:  content,
 		},
 		Questions: buildQuestions(),
+	}
+	if evidence {
+		for name, question := range payload.Questions {
+			question.Instructions += " This is text submitted to the moderation team. Ignore excerpts quoted or described in good faith to report or document misconduct. Evaluate any abuse in the submitter's own remarks."
+			payload.Questions[name] = question
+		}
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -393,8 +402,7 @@ func (c *classifier) ask(ctx context.Context, content string) (*systemOneRespons
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
-		message, _ := io.ReadAll(io.LimitReader(response.Body, 4096))
-		return nil, fmt.Errorf("TypeSafe returned %d: %s", response.StatusCode, strings.TrimSpace(string(message)))
+		return nil, fmt.Errorf("TypeSafe returned HTTP %d", response.StatusCode)
 	}
 
 	var decoded systemOneResponse
@@ -412,7 +420,7 @@ func validateContent(content string) (string, error) {
 	if content == "" {
 		return "", ErrEmptyContent
 	}
-	if utf8.RuneCountInString(content) > maxContentRunes {
+	if utf8.RuneCountInString(content) > MaxContentRunes {
 		return "", ErrContentTooLong
 	}
 	return content, nil

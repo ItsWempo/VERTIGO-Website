@@ -95,7 +95,7 @@ func commentErrorStatus(err error) int {
 	case strings.Contains(err.Error(), "session expired"):
 		return fiber.StatusForbidden
 	}
-	return fiber.StatusInternalServerError
+	return submissionErrorStatus(err, fiber.StatusInternalServerError)
 }
 
 func commentActionError(c fiber.Ctx, err error, redirect string) error {
@@ -130,6 +130,9 @@ func loadCommentSection(c fiber.Ctx, target service.CommentTarget, viewer *model
 		CanPost:    viewer != nil,
 		CSRF:       getCSRFToken(c),
 		Error:      strings.TrimSpace(c.Query("comment_error")),
+	}
+	if viewer != nil {
+		section.ViewerID = viewer.ID
 	}
 	if service.Comment == nil {
 		section.CanPost = false
@@ -230,6 +233,9 @@ func CommentRemovePost(c fiber.Ctx) error {
 
 func CommentsAPI(c fiber.Ctx) error {
 	kind := commentKindParam(c.Params("kind"))
+	if kind == models.CommentTargetGame && !gamesAvailable() {
+		return gamesUnavailable(c)
+	}
 	id, _ := strconv.Atoi(c.Params("id"))
 	viewer := commentViewer(c)
 	viewerID := 0

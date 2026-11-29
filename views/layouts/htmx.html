@@ -1,4 +1,5 @@
 {{template "components/layout/navbar" .}}
+{{if .IsLoggedIn}}{{template "components/reports/dialog" .}}{{end}}
 <div id="pageProgress" class="page-progress" aria-hidden="true"><div class="page-progress-bar"></div></div>
 {{embed}}
 {{template "components/layout/footer"}}

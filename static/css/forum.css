@@ -662,6 +662,10 @@
         gap: 14px;
     }
 
+    #forumBoardPane .fbd-sub-main {
+        width: 100%;
+    }
+
     .fbd-rules-btn,
     .fbd-tool-btn {
         flex: 1 1 0;
@@ -900,6 +904,154 @@
 .forum-thread-meta i { color: var(--accent); }
 .fbd-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; color: var(--ink); font-size: 13px; }
 .fbd-pagination a { text-decoration: none; }
+
+@media (max-width: 768px) {
+    .fbd-board-bar .pill {
+        display: none !important;
+    }
+
+    #forumBoardPane .fbd-dir,
+    #forumBoardPane .fbd-sub-stat {
+        display: none;
+    }
+
+    .fbd-board-bar .title {
+        display: block;
+    }
+
+    .fbd-board-bar .barbtns {
+        margin-left: auto;
+    }
+
+    #forumBoardPane .fbd-lay {
+        gap: 12px;
+        padding: 12px 12px 20px;
+    }
+
+    #forumBoardPane .fbd-banner {
+        height: auto;
+        min-height: 76px;
+        padding: 12px;
+    }
+
+    #forumBoardPane .fbd-name {
+        font-size: 24px;
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    #forumBoardPane .fbd-info {
+        min-height: 0;
+        padding: 10px 12px;
+    }
+
+    #forumBoardPane .fbd-desc {
+        display: block;
+        font-size: 14px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    #forumBoardPane .fbd-sub-toolbar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    #forumBoardPane .fbd-sort-group {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    #forumBoardPane :is(.fbd-sort-btn, .fbd-rules-btn) {
+        height: auto;
+        padding: 6px 8px;
+        font-size: 14px;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
+    }
+
+    .fbd-board-bar .barbtn,
+    #forumBoardPane :is(.fbd-sort-btn, .fbd-rules-btn, .cln-compose-sum, .cln-compose-act .primary, .forum-upload, .fbd-pagination a) {
+        box-sizing: border-box;
+        min-height: 44px;
+    }
+
+    #forumBoardPane .fbd-search {
+        height: 44px !important;
+    }
+
+    #forumBoardPane :is(.fbd-search, .fbd-compose) :is(.setin, .setarea) {
+        font-size: 16px !important;
+    }
+
+    #forumBoardPane .fbd-search .setin::placeholder {
+        color: var(--ink-muted) !important;
+        font-size: 16px !important;
+    }
+
+    #forumBoardPane :is(.setinbox, .setareabox):focus-within {
+        border-color: var(--accent) !important;
+        box-shadow: var(--focus-ring) !important;
+    }
+
+    #forumBoardPane .cln-compose-sum:focus-visible {
+        outline-offset: -2px;
+    }
+
+    #forumBoardPane .fbd-compose .cln-compose-form {
+        padding: 12px;
+    }
+
+    #forumBoardPane .forum-thread-item {
+        grid-template-columns: 58px minmax(0, 1fr);
+    }
+
+    #forumBoardPane .forum-thread-item .forum-post-avatar {
+        box-sizing: border-box;
+        align-self: start;
+        width: 48px;
+        height: 48px;
+        margin: 8px 0 0 8px;
+        padding: 2px;
+        border: var(--bd-hair);
+        border-radius: var(--radius-md);
+    }
+
+    #forumBoardPane .forum-thread-item .forum-post-avatar img {
+        height: 100%;
+    }
+
+    #forumBoardPane .forum-thread-item .forum-post-main {
+        padding: 8px;
+    }
+
+    #forumBoardPane .forum-thread-item .forum-post-body {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+    }
+
+    #forumBoardPane .forum-thread-meta,
+    #forumBoardPane .fbd-pagination {
+        gap: 6px 10px;
+    }
+
+    #forumBoardPane .fbd-pagination {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 400px) {
+    #forumBoardPane :is(.fbd-tool-ico, .fbd-rules-ico) {
+        display: none;
+    }
+}
 
 #fthResults { transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-smooth); }
 #fthResults.is-sorting { opacity: 0; transform: translateY(4px); }

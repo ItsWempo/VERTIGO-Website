@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/models"
@@ -139,7 +140,7 @@ func (s *AuthService) AuthenticateUser(identifier, password string) (*models.Use
 		return nil, err
 	}
 
-	if user == nil {
+	if user == nil || !AccountAccessAllowed(user.ID) {
 		return nil, errors.New("invalid username/email or password")
 	}
 
@@ -166,6 +167,13 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 		return nil, errors.New("Password must be at least 8 characters long")
 	}
 
+	if utf8.RuneCountInString(username) > 25 {
+		return nil, errors.New("username cannot be longer than 25 characters")
+	}
+	if utf8.RuneCountInString(displayname) > 30 {
+		return nil, errors.New("display name cannot be longer than 30 characters")
+	}
+
 	existingUser, err := s.userRepo.GetByUsername(username)
 	if err != nil {
 		return nil, err
@@ -188,6 +196,10 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 	}
 	if existingEmail != nil {
 		return nil, errors.New("email is already registered")
+	}
+
+	if err := moderateText(username, displayname); err != nil {
+		return nil, err
 	}
 
 	hashedPassword, err := HashPassword(password)
@@ -313,7 +325,7 @@ func (s *AuthService) ValidateRememberToken(encodedCookie string) (*models.User,
 	}
 
 	user, err := s.userRepo.GetByID(userID)
-	if err != nil || user == nil {
+	if err != nil || user == nil || !AccountAccessAllowed(user.ID) {
 		return nil, nil
 	}
 
@@ -347,10 +359,9 @@ func (s *AuthService) ValidateUkey(apiKey, ukey string) (*models.User, error) {
 	apiKey = strings.TrimSpace(apiKey)
 	apiKey = strings.Trim(apiKey, "\"")
 
-	expectedKey := strings.TrimSpace(config.Global.GameserverAPIKey)
-	expectedKey = strings.Trim(expectedKey, "\"")
+	expectedKey := config.Global.GameserverKey()
 
-	if apiKey == "" || subtle.ConstantTimeCompare([]byte(apiKey), []byte(expectedKey)) != 1 {
+	if apiKey == "" || expectedKey == "" || subtle.ConstantTimeCompare([]byte(apiKey), []byte(expectedKey)) != 1 {
 		return nil, errors.New("unauthorized")
 	}
 
@@ -362,7 +373,7 @@ func (s *AuthService) ValidateUkey(apiKey, ukey string) (*models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	if user == nil {
+	if user == nil || !AccountAccessAllowed(user.ID) {
 		return nil, errors.New("not found")
 	}
 

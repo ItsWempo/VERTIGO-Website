@@ -71,24 +71,26 @@ func (s *FeedService) GetRecentFeedPaginated(limit, offset, currentUserID int, f
 	return s.feedRepo.GetRecentFeedPostsPaginated(limit, offset, currentUserID)
 }
 
-func (s *FeedService) GetSinglePost(id, currentUserID int, feedType string) (*models.FeedPost, string) {
-	if id <= 0 {
-		return nil, ""
-	}
-	if s.feedRepo == nil {
-		return nil, ""
+func (s *FeedService) GetSinglePost(id, currentUserID int, feedType string) (*models.FeedPost, string, int) {
+	if id <= 0 || s.feedRepo == nil {
+		return nil, "", 0
 	}
 	if feedType != "friends" {
 		if post, _ := s.feedRepo.GetFeedPostByID(id, currentUserID); post != nil {
-			return post, "worldwide"
+			return post, "worldwide", 0
+		}
+		if postID, commentID, err := s.feedRepo.GetLegacyFeedReplyTarget(id); err == nil && postID > 0 {
+			if post, _ := s.feedRepo.GetFeedPostByID(postID, currentUserID); post != nil {
+				return post, "worldwide", commentID
+			}
 		}
 	}
 	if feedType != "worldwide" {
 		if post, _ := s.feedRepo.GetFriendsFeedPostByID(id, currentUserID); post != nil {
-			return post, "friends"
+			return post, "friends", 0
 		}
 	}
-	return nil, ""
+	return nil, "", 0
 }
 
 func (s *FeedService) PostToFeed(username, content, feedType string, images ...models.ForumImageUpload) (*models.FeedPost, error) {
@@ -120,6 +122,9 @@ func (s *FeedService) PostToFeed(username, content, feedType string, images ...m
 		}
 	}
 
+	if err := moderateText(content); err != nil {
+		return nil, err
+	}
 	post, err := s.feedRepo.CreatePost(user.ID, content, feedType, images)
 	if err != nil {
 		if errors.Is(err, models.ErrSavedImageUnavailable) {
@@ -253,6 +258,9 @@ func (s *FeedService) PostComment(username string, feedID int, parentID *int, fe
 		}
 	}
 
+	if err := moderateText(comment); err != nil {
+		return nil, err
+	}
 	commentID, err := s.feedRepo.CreateComment(feedID, user.ID, parentID, feedType, comment)
 	if err != nil {
 		return nil, err

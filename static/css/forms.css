@@ -340,6 +340,11 @@ input[type="checkbox"]:checked::after,
     text-decoration: underline;
 }
 
+.frmchkgrp input:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 3px;
+}
+
 .frmsbarsec {
     margin-bottom: 24px;
 }

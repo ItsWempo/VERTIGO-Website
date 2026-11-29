@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -37,6 +38,9 @@ func (s *AssetService) CreateAsset(uid int, name, description, assetType, filePa
 	}
 
 	normalizedType, _ := models.NormalizeAssetType(assetType)
+	if err := moderateText(name, description); err != nil {
+		return 0, err
+	}
 	return s.assetRepo.Create(uid, name, description, normalizedType, filePath)
 }
 
@@ -110,5 +114,8 @@ func (s *AssetService) Review(id int, state string, reviewerID int, note string)
 		return errors.New("asset has already been reviewed")
 	}
 
+	if err := CheckModerationText(context.Background(), note); err != nil {
+		return err
+	}
 	return s.assetRepo.UpdateApproval(id, state, reviewerID, note)
 }

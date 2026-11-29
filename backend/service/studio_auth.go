@@ -31,6 +31,17 @@ type StudioAuthService struct {
 	userRepo      *repository.UserRepository
 }
 
+const (
+	studioMaxPendingStates = 10000
+	studioMaxCodes         = 10000
+	studioMinStateLen      = 16
+	studioMaxStateLen      = 256
+)
+
+func ValidStudioState(state string) bool {
+	return len(state) >= studioMinStateLen && len(state) <= studioMaxStateLen
+}
+
 func NewStudioAuthService(userRepo *repository.UserRepository) *StudioAuthService {
 	s := &StudioAuthService{
 		codes:         make(map[string]*studioCodeEntry),
@@ -69,7 +80,7 @@ func generateRandomHex(nBytes int) (string, error) {
 }
 
 func (s *StudioAuthService) RegisterPendingState(state, redirectURI string) {
-	if state == "" {
+	if !ValidStudioState(state) {
 		return
 	}
 	s.mu.Lock()
@@ -77,15 +88,32 @@ func (s *StudioAuthService) RegisterPendingState(state, redirectURI string) {
 	if _, exists := s.pendingStates[state]; exists {
 		return
 	}
+	if len(s.pendingStates) >= studioMaxPendingStates {
+		s.prunePendingLocked()
+		if len(s.pendingStates) >= studioMaxPendingStates {
+			return
+		}
+	}
 	s.pendingStates[state] = &pendingStateEntry{
 		RedirectURI: redirectURI,
 		CreatedAt:   time.Now(),
 	}
-	if len(s.pendingStates) > 5000 {
-		for k, v := range s.pendingStates {
-			if time.Since(v.CreatedAt) > 5*time.Minute {
-				delete(s.pendingStates, k)
-			}
+}
+
+func (s *StudioAuthService) prunePendingLocked() {
+	now := time.Now()
+	for k, v := range s.pendingStates {
+		if now.Sub(v.CreatedAt) > 5*time.Minute {
+			delete(s.pendingStates, k)
+		}
+	}
+}
+
+func (s *StudioAuthService) pruneCodesLocked() {
+	now := time.Now()
+	for k, v := range s.codes {
+		if now.After(v.ExpiresAt) {
+			delete(s.codes, k)
 		}
 	}
 }
@@ -97,6 +125,12 @@ func (s *StudioAuthService) GenerateCode(userID int) (string, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if len(s.codes) >= studioMaxCodes {
+		s.pruneCodesLocked()
+		if len(s.codes) >= studioMaxCodes {
+			return "", errors.New("too many pending authorizations")
+		}
+	}
 	s.codes[code] = &studioCodeEntry{
 		UserID:    userID,
 		ExpiresAt: time.Now().Add(5 * time.Minute),
@@ -105,6 +139,22 @@ func (s *StudioAuthService) GenerateCode(userID int) (string, error) {
 }
 
 func (s *StudioAuthService) GenerateCodeForState(state string, userID int) (string, error) {
+	if !ValidStudioState(state) {
+		return "", errors.New("invalid state")
+	}
+	s.mu.Lock()
+	if entry, ok := s.pendingStates[state]; ok && entry.Authorized && entry.UserID != userID {
+		s.mu.Unlock()
+		return "", errors.New("state already authorized")
+	}
+	if _, ok := s.pendingStates[state]; !ok && len(s.pendingStates) >= studioMaxPendingStates {
+		s.prunePendingLocked()
+		if len(s.pendingStates) >= studioMaxPendingStates {
+			s.mu.Unlock()
+			return "", errors.New("too many pending authorizations")
+		}
+	}
+	s.mu.Unlock()
 	code, err := s.GenerateCode(userID)
 	if err != nil {
 		return "", err
@@ -131,13 +181,15 @@ func (s *StudioAuthService) GetPendingCode(state string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entry, ok := s.pendingStates[state]
-	if !ok || !entry.Authorized {
+	if !ok || !entry.Authorized || entry.Code == "" {
 		return "", false
 	}
 	if time.Since(entry.CreatedAt) > 10*time.Minute {
 		return "", false
 	}
-	return entry.Code, true
+	code := entry.Code
+	delete(s.pendingStates, state)
+	return code, true
 }
 
 func (s *StudioAuthService) ConsumeCode(code string) (*models.User, error) {
@@ -168,10 +220,8 @@ func (s *StudioAuthService) ConsumeCode(code string) (*models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	if user == nil {
+	if user == nil || !AccountAccessAllowed(user.ID) {
 		return nil, errors.New("user not found")
 	}
 	return user, nil
 }
-
-

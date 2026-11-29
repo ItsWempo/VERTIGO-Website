@@ -473,16 +473,20 @@ func (r *UserRepository) IsFollowing(userID, targetID int) (bool, error) {
 	return following, err
 }
 
-func (r *UserRepository) SetFollowing(userID, targetID int, follow bool) error {
+func (r *UserRepository) SetFollowing(userID, targetID int, follow bool) (bool, error) {
 	if r.db == nil {
-		return errors.New("database connection is offline")
+		return false, errors.New("database connection is offline")
 	}
 	if follow {
-		_, err := r.db.Exec("INSERT INTO followers (follower_id, following_id) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM followers WHERE follower_id = ? AND following_id = ?) ON DUPLICATE KEY UPDATE follower_id = follower_id", userID, targetID, userID, targetID)
-		return err
+		result, err := r.db.Exec("INSERT INTO followers (follower_id, following_id) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM followers WHERE follower_id = ? AND following_id = ?) ON DUPLICATE KEY UPDATE follower_id = follower_id", userID, targetID, userID, targetID)
+		if err != nil {
+			return false, err
+		}
+		affected, err := result.RowsAffected()
+		return affected == 1, err
 	}
 	_, err := r.db.Exec("DELETE FROM followers WHERE follower_id = ? AND following_id = ?", userID, targetID)
-	return err
+	return false, err
 }
 
 func (r *UserRepository) GetFollowList(userID int, followers bool) ([]*models.FriendUserInfo, error) {
@@ -715,6 +719,14 @@ func (r *UserRepository) DeleteRememberToken(tokenHash string) error {
 		return nil
 	}
 	_, err := r.db.Exec("DELETE FROM remember_tokens WHERE thash = ?", tokenHash)
+	return err
+}
+
+func (r *UserRepository) DeleteRememberTokensForUser(userID int) error {
+	if r.db == nil {
+		return nil
+	}
+	_, err := r.db.Exec("DELETE FROM remember_tokens WHERE uid = ?", userID)
 	return err
 }
 

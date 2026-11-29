@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -81,11 +82,17 @@ func (s *ModHistoryService) applyScrub(admin *models.User, targetID int, actionT
 		return errors.New(alreadyMsg)
 	}
 
+	normalizedReason := s.normalizeReason(reason)
+	if strings.TrimSpace(reason) != "" {
+		if err := CheckModerationText(context.Background(), normalizedReason); err != nil {
+			return err
+		}
+	}
 	if err := apply(scrubbed()); err != nil {
 		return err
 	}
 
-	_, err = s.modHistRepo.Create(targetID, admin.ID, actionType, s.normalizeReason(reason), current, models.StatusActive)
+	_, err = s.modHistRepo.Create(targetID, admin.ID, actionType, normalizedReason, current, models.StatusActive)
 	return err
 }
 

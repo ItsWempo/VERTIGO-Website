@@ -233,6 +233,15 @@ func (r *ForumRepository) ReplyInThread(replyID, threadID int) (bool, error) {
 	return exists, err
 }
 
+func (r *ForumRepository) ReplyLocation(threadID, replyID int) (threadAuthor, position int, err error) {
+	err = r.db.QueryRow(`
+		SELECT t.user_id, (SELECT COUNT(*) FROM forum_replies x WHERE x.thread_id = r.thread_id
+			AND (x.created_at < r.created_at OR (x.created_at = r.created_at AND x.id < r.id)))
+		FROM forum_replies r JOIN forum_threads t ON t.id = r.thread_id
+		WHERE r.thread_id = ? AND r.id = ?`, threadID, replyID).Scan(&threadAuthor, &position)
+	return threadAuthor, position, err
+}
+
 func (r *ForumRepository) CreateReply(threadID, userID int, body string, images ...models.ForumImageUpload) (int, error) {
 	return r.CreateQuotedReply(threadID, userID, body, nil, images...)
 }

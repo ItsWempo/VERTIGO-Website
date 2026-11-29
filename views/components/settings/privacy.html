@@ -16,5 +16,55 @@
 
             <span class="frminsuc" id="privacyMsg"></span>
         </form>
+        <p class="setinf"><a href="/privacy">Privacy Policy</a></p>
+    </div>
+    {{if .TradePreferences}}
+    <div class="setcrd">
+        <form action="/trades/preferences" method="POST" hx-boost="false">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <div class="persrow">
+                <h3 class="setttl">Allow trades</h3>
+                <label class="tgl">
+                    <input type="checkbox" name="trades_enabled" value="1" aria-label="Allow trades"{{if .TradesEnabled}} checked{{end}}>
+                    <span class="tgltrack"><span class="tglknob"></span></span>
+                </label>
+            </div>
+            <p class="setinf">Send and receive offers when your inventory is public.</p>
+            <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Save Preferences</span></button>
+            {{if .TradeSaved}}<p class="setinf" role="status">Trade preference saved.</p>{{end}}
+        </form>
+    </div>
+    {{end}}
+    <div class="setcrd">
+        <h3 class="setttl">Account data</h3>
+        <p class="setinf">Download your account data as a ZIP file containing JSON.</p>
+        <form action="/settings/privacy/data" method="POST" hx-boost="false">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Request data</span></button>
+        </form>
+    </div>
+    <div class="setcrd">
+        <h3 class="setttl">Account deletion</h3>
+        <p class="setinf">Your account is closed immediately. Request a copy of your data before you continue.</p>
+        {{if eq .Error "Incorrect password"}}<p class="setinf" role="alert">Incorrect password. Your account is still open.</p>{{end}}
+        <button type="button" class="primary hpydng hpyinl hpysm" onclick="document.getElementById('deleteAccountDialog').showModal()"><span>Delete Account</span></button>
+        <dialog id="deleteAccountDialog" class="set-account-dialog" aria-labelledby="deleteAccountTitle">
+            <form action="/settings/privacy/delete" method="POST" hx-boost="false">
+                <input type="hidden" name="csrf" value="{{.CSRF}}">
+                <h3 id="deleteAccountTitle" class="setttl">Delete Account</h3>
+                <p class="setinf">This cannot be undone. Private messages, where available, are deleted within 7 days. Other account data is removed from user access and anonymised within 30 days, subject to the exceptions in our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+                <div class="frmgrp">
+                    <label class="setinf" for="deleteAccountPassword">Confirm your password</label>
+                    <div class="frmincnt">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <input id="deleteAccountPassword" type="password" name="password" autocomplete="current-password" required>
+                    </div>
+                </div>
+                <div class="set-account-dialog-actions">
+                    <button type="button" class="primary hpyprim hpyinl hpysm" onclick="this.closest('dialog').close()" autofocus><span>Cancel</span></button>
+                    <button type="submit" class="primary hpydng hpyinl hpysm"><span>Delete Account</span></button>
+                </div>
+            </form>
+        </dialog>
     </div>
 </div>

@@ -181,32 +181,6 @@ function stopAssetAudioOnNavigation() {
     pauseAssetAudio();
 }
 
-window.openShopItem = function(card) {
-    if (!card) return;
-    const id = card.getAttribute('data-id');
-    if (!id) return;
-    window.navigateWithHistory('/shop/item/' + encodeURIComponent(id));
-};
-
-if (!window.__assetNavBound) {
-    window.__assetNavBound = true;
-    document.addEventListener('click', function(event) {
-        const card = event.target.closest ? event.target.closest('.shp-card[data-goto="shop-item"]') : null;
-        if (card && !event.target.closest('button') && !event.target.closest('a')) {
-            window.openShopItem(card);
-        }
-    });
-
-    document.addEventListener('keydown', function(event) {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        const card = event.target.closest ? event.target.closest('.shp-card[data-goto="shop-item"]') : null;
-        if (card) {
-            event.preventDefault();
-            window.openShopItem(card);
-        }
-    });
-}
-
 initAssetsPage();
 if (!window.__assetsPageWired) {
     window.__assetsPageWired = true;

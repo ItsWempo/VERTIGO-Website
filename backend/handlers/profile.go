@@ -43,18 +43,15 @@ func ProfileGet(c fiber.Ctx) error {
 		return c.Status(fiber.StatusNotFound).SendString("User not found")
 	}
 
-	isFollowing := false
+	isFollowing, canTrade := false, false
+	friendStatus := "none"
 	if activeUsername != "" && !isOwnProfile {
 		if activeUser, _ := service.User.GetUserByUsername(activeUsername); activeUser != nil {
 			isFollowing, _ = service.User.IsFollowing(activeUser.ID, targetUser.ID)
-		}
-	}
-
-	friendStatus := "none"
-	if activeUsername != "" && !isOwnProfile && service.Friend != nil {
-		activeUser, _ := service.User.GetUserByUsername(activeUsername)
-		if activeUser != nil {
-			friendStatus, _ = service.Friend.GetFriendStatus(activeUser.ID, targetUser.ID)
+			canTrade = service.Trades.CanTrade(c.Context(), activeUser.ID, targetUser.ID)
+			if service.Friend != nil {
+				friendStatus, _ = service.Friend.GetFriendStatus(activeUser.ID, targetUser.ID)
+			}
 		}
 	}
 
@@ -186,6 +183,7 @@ func ProfileGet(c fiber.Ctx) error {
 		"FollowingCount":   following,
 		"FriendStatus":     friendStatus,
 		"IsFollowing":      isFollowing,
+		"CanTrade":         canTrade,
 		"ProfileMusicID":   profileMusicID,
 		"Banner":           profileBanner,
 		"BannerFilter":     models.BannerEffectFilter(targetUser.BannerEffect),

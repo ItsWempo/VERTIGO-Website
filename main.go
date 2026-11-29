@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	_ "embed"
 	"log"
 	"os"
 	"strings"
@@ -19,6 +21,12 @@ import (
 	"vertexia-frontend/backend/routes"
 	"vertexia-frontend/backend/service"
 )
+
+//go:embed TOS.md
+var termsMarkdown []byte
+
+//go:embed PP.md
+var privacyMarkdown []byte
 
 func resolveListenAddr() string {
 	for _, key := range []string{"PORT", "ADDR", "LISTEN_ADDR"} {
@@ -118,7 +126,13 @@ func main() {
 	}
 	app.Use(session.New(sessionConfig))
 
-	routes.Setup(app)
+	if err := routes.Setup(app, termsMarkdown, privacyMarkdown); err != nil {
+		log.Fatalf("Set up routes: %v", err)
+	}
+	go handlers.RunAccountErasure(context.Background())
+	if database.DB != nil {
+		go service.User.RunDailyRewards(context.Background(), handlers.NotifyDailyRewards)
+	}
 
 	addr := resolveListenAddr()
 	certFile := os.Getenv("TLS_CERT")

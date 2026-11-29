@@ -59,7 +59,7 @@ func clanErrorStatus(err error) int {
 	case strings.Contains(msg, "not found"):
 		return fiber.StatusNotFound
 	default:
-		return fiber.StatusBadRequest
+		return submissionErrorStatus(err, fiber.StatusBadRequest)
 	}
 }
 

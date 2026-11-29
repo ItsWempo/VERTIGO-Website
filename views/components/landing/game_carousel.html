@@ -1,0 +1,32 @@
+{{if .Games}}
+<div class="crlsec{{if .GamePreviews}} crlpreview{{end}}"{{if and .GamePreviews .ViewerReducedMotion}} data-reduced-motion{{end}}>
+    {{if not .GamePreviews}}<h2 class="crlttl">Games</h2>{{end}}
+    <div class="crlwrp">
+        <div class="crlcnt" id="gamesCarousel"{{if .GamePreviews}} role="region" aria-label="Games" tabindex="0"{{end}}>
+            {{range .Games}}
+            {{if $.GamePreviews}}<div class="gmcrd">{{else}}<a href="/play/{{.ID}}" class="gmcrd">{{end}}
+                <div class="gmthmwrp">
+                    <img src="/static/uploads/games/{{.ID}}.png"
+                         loading="lazy" decoding="async"
+                         onerror="this.onerror=null; this.src='/static/useful/temp/pfp.png'; this.style.filter='blur(10px)';"
+                         alt="" class="gmthm">
+                </div>
+                <div class="gminf">
+                    <div class="gmnm">{{.Name}}</div>
+                    {{if not $.GamePreviews}}
+                    <div class="gmply">
+                        <i class="fa-solid fa-users"></i>
+                        <span>{{.Playing}}</span>
+                    </div>
+                    {{end}}
+                </div>
+            {{if $.GamePreviews}}</div>{{else}}</a>{{end}}
+            {{end}}
+        </div>
+    </div>
+    {{if .GamePreviews}}
+    <button type="button" class="shp-cat-item crlpreview-toggle" aria-controls="gamesCarousel" hidden>Pause carousel</button>
+    <script src="/static/js/games/preview.js?v={{.AssetV}}"></script>
+    {{end}}
+</div>
+{{end}}

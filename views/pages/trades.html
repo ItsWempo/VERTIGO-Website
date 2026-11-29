@@ -1,0 +1,55 @@
+<link rel="stylesheet" href="/static/css/dash.css?v={{.AssetV}}">
+{{template "components/trades/styles" .}}
+<main class="wrap trade-wrap" hx-history="false">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar trade-bar">
+            <h1 class="title">Trades</h1>
+            <div class="barbtns"><a href="/users" class="button barbtn">Find users</a></div>
+        </header>
+        <div class="pane trade-pane">
+            <div class="tabcnt settabcnt trade-lists">
+                <nav class="tablst follow-tabs trade-tabs" aria-label="Trade lists">
+                    <a href="/trades?tab=inbound" class="tabbtn{{if eq .Tab "inbound"}} active{{end}}"{{if eq .Tab "inbound"}} aria-current="page"{{end}}>{{if eq .Tab "inbound"}}<span class="tabind" aria-hidden="true"></span>{{end}}Inbound{{if .PendingTradeCount}} ({{.PendingTradeCount}}){{end}}</a>
+                    <a href="/trades?tab=outbound" class="tabbtn{{if eq .Tab "outbound"}} active{{end}}"{{if eq .Tab "outbound"}} aria-current="page"{{end}}>{{if eq .Tab "outbound"}}<span class="tabind" aria-hidden="true"></span>{{end}}Outbound</a>
+                    <a href="/trades?tab=completed" class="tabbtn{{if eq .Tab "completed"}} active{{end}}"{{if eq .Tab "completed"}} aria-current="page"{{end}}>{{if eq .Tab "completed"}}<span class="tabind" aria-hidden="true"></span>{{end}}Completed</a>
+                    <a href="/trades?tab=inactive" class="tabbtn{{if eq .Tab "inactive"}} active{{end}}"{{if eq .Tab "inactive"}} aria-current="page"{{end}}>{{if eq .Tab "inactive"}}<span class="tabind" aria-hidden="true"></span>{{end}}Inactive</a>
+                </nav>
+                <div class="setcrd trade-list">
+                    {{range .Offers}}
+                    <article class="trade-row">
+                        {{template "components/trades/party" .Partner}}
+                        <div class="trade-row-meta">
+                            <span class="trade-state" data-state="{{.State}}">{{.StateLabel}}</span>
+                            <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.Format "Jan 2, 2006"}}</time>
+                        </div>
+                        <a class="primary hpyprim hpyinl hpysm trade-link" href="/trades/{{.ID}}" aria-label="View offer {{.ID}}{{if .Partner.Username}} with {{.Partner.Username}}{{end}}"><span>View</span></a>
+                    </article>
+                    {{else}}
+                    <p class="frnemt">
+                        {{if eq .Tab "inbound"}}No incoming offers.
+                        {{else if eq .Tab "outbound"}}No outgoing offers. Open a user's profile to make an offer.
+                        {{else if eq .Tab "completed"}}No completed trades.
+                        {{else}}No inactive trades.{{end}}
+                    </p>
+                    {{end}}
+                </div>
+            </div>
+            {{if or .PrevPage .NextPage (and .BulkAction .Offers)}}
+            <div class="trade-footer">
+                <nav class="trade-actions" aria-label="Trade pages">
+                    {{if .PrevPage}}<a href="{{.PrevPage}}" class="shp-cat-item"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Previous</a>{{end}}
+                    {{if .NextPage}}<a href="{{.NextPage}}" class="shp-cat-item">Next <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{{end}}
+                </nav>
+                {{if and .BulkAction .Offers}}
+                <form method="post" action="/trades/close-all" hx-boost="false" onsubmit="return confirm('{{if eq .Tab "inbound"}}Decline all inbound offers?{{else}}Cancel all outbound offers?{{end}}')">
+                    <input type="hidden" name="csrf" value="{{.CSRF}}">
+                    <input type="hidden" name="tab" value="{{.Tab}}">
+                    <button class="primary hpydng hpyinl hpysm" type="submit"><span>{{if eq .Tab "inbound"}}Decline all{{else}}Cancel all{{end}}</span></button>
+                </form>
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+    </div>
+</main>

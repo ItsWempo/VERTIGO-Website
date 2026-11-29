@@ -1,0 +1,53 @@
+<section class="setcrd" aria-labelledby="adminPromoCreateTitle">
+    <h3 class="setttl" id="adminPromoCreateTitle">Create a promo code</h3>
+    <p class="setinf">Enter a shop item ID or fill in one or both currency amounts. Each account can redeem a code once.</p>
+    <form action="/admin?tab=promocodes" method="post" hx-boost="false" class="adm-modact adm-modreason" id="adminPromoForm">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="adm-rowlst">
+            <label for="adminPromoCode" class="adm-lbl">Promo code</label>
+            <div class="setinbox"><input id="adminPromoCode" class="setin" type="text" name="code" value="{{.PromoForm.Code}}" maxlength="40" pattern="[A-Za-z0-9_\-]+" title="Use letters, numbers, dashes, or underscores." autocomplete="off" spellcheck="false" required></div>
+        </div>
+        <div class="adm-rowlst">
+            <label for="adminPromoItem" class="adm-lbl">Shop item ID</label>
+            <div class="setinbox"><input id="adminPromoItem" class="setin" type="number" name="item_id" value="{{.PromoForm.ItemID}}" min="1" max="2147483647"></div>
+        </div>
+        <div class="adm-rowlst">
+            <label for="adminPromoVertices" class="adm-lbl">Vertices</label>
+            <div class="setinbox"><input id="adminPromoVertices" class="setin" type="number" name="vertices" value="{{.PromoForm.Vertices}}" min="0" max="2147483647"></div>
+        </div>
+        <div class="adm-rowlst">
+            <label for="adminPromoTickets" class="adm-lbl">Tickets</label>
+            <div class="setinbox"><input id="adminPromoTickets" class="setin" type="number" name="tickets" value="{{.PromoForm.Tickets}}" min="0" max="2147483647"></div>
+        </div>
+        {{with .PromoForm.Error}}<span class="frminerr visible" role="alert">{{.}}</span>{{end}}
+        <div class="adm-modbtns">
+            <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Create code</span></button>
+        </div>
+    </form>
+</section>
+
+<section class="setcrd" aria-labelledby="adminPromoListTitle">
+    <h3 class="setttl" id="adminPromoListTitle">Recent promo codes</h3>
+    <div class="adm-tblcnt">
+        <table class="adm-usrtbl">
+            <thead><tr><th scope="col">Code</th><th scope="col">Reward</th><th scope="col">Redemptions</th></tr></thead>
+            <tbody>
+                {{range .PromoCodes}}
+                <tr>
+                    <td>{{.Code}}</td>
+                    <td>
+                        {{if .ItemID}}
+                        {{if .ItemName}}<a class="adm-owner-link" href="/shop/item/{{.ItemID}}">{{.ItemName}}</a>{{else}}Item #{{.ItemID}}{{end}}
+                        {{else}}
+                        {{if .Vertices}}{{.Vertices}} Vertices{{end}}{{if and .Vertices .Tickets}}, {{end}}{{if .Tickets}}{{.Tickets}} Tickets{{end}}
+                        {{end}}
+                    </td>
+                    <td>{{.Claims}}</td>
+                </tr>
+                {{else}}
+                <tr><td class="adm-tblemt" colspan="3">No promo codes yet.</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+</section>

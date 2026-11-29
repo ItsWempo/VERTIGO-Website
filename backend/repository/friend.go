@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"vertexia-frontend/backend/models"
 )
@@ -13,14 +14,19 @@ func NewFriendRepository(db *sql.DB) *FriendRepository {
 	return &FriendRepository{db: db}
 }
 
+const friendStatusQuery = "SELECT uid, fid, state FROM friends WHERE (uid = ? AND fid = ?) OR (uid = ? AND fid = ?)"
+
 func (r *FriendRepository) GetFriendStatus(userID, targetID int) (string, error) {
 	if r.db == nil {
 		return "none", nil
 	}
+	return scanFriendStatus(r.db.QueryRow(friendStatusQuery, userID, targetID, targetID, userID), userID)
+}
+
+func scanFriendStatus(row *sql.Row, userID int) (string, error) {
 	var uid, fid int
 	var state string
-	query := "SELECT uid, fid, state FROM friends WHERE (uid = ? AND fid = ?) OR (uid = ? AND fid = ?)"
-	err := r.db.QueryRow(query, userID, targetID, targetID, userID).Scan(&uid, &fid, &state)
+	err := row.Scan(&uid, &fid, &state)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return "none", nil
@@ -39,13 +45,13 @@ func (r *FriendRepository) GetFriendStatus(userID, targetID int) (string, error)
 	return "none", nil
 }
 
-func (r *FriendRepository) GetPendingRequestCount(userID int) (int, error) {
+func (r *FriendRepository) GetPendingRequestCount(ctx context.Context, userID int) (int, error) {
 	if r.db == nil {
 		return 0, nil
 	}
 	var count int
 	query := "SELECT COUNT(*) FROM friends WHERE fid = ? AND state = 'pending'"
-	err := r.db.QueryRow(query, userID).Scan(&count)
+	err := r.db.QueryRowContext(ctx, query, userID).Scan(&count)
 	return count, err
 }
 
@@ -138,24 +144,42 @@ func (r *FriendRepository) GetFriendsList(userID int) ([]*models.FriendUserInfo,
 	return friends, nil
 }
 
-func (r *FriendRepository) SendRequest(senderID, targetID int) error {
+func (r *FriendRepository) SendRequest(senderID, targetID int) (bool, error) {
 	if r.db == nil {
-		return nil
+		return false, nil
 	}
-	status, err := r.GetFriendStatus(senderID, targetID)
+	tx, err := r.db.Begin()
 	if err != nil {
-		return err
+		return false, err
+	}
+	defer tx.Rollback()
+	for _, id := range []int{min(senderID, targetID), max(senderID, targetID)} {
+		var lockedID int
+		if err := tx.QueryRow("SELECT id FROM users WHERE id = ? FOR UPDATE", id).Scan(&lockedID); err != nil {
+			return false, err
+		}
+	}
+	status, err := scanFriendStatus(tx.QueryRow(friendStatusQuery, senderID, targetID, targetID, senderID), senderID)
+	if err != nil {
+		return false, err
 	}
 	if status == "friends" || status == "pending_sent" {
-		return nil
+		return false, nil
 	}
 	if status == "pending_received" {
-		_, err := r.db.Exec("UPDATE friends SET state = 'accepted' WHERE uid = ? AND fid = ? AND state = 'pending'", targetID, senderID)
-		return err
+		if _, err := tx.Exec("UPDATE friends SET state = 'accepted' WHERE uid = ? AND fid = ? AND state = 'pending'", targetID, senderID); err != nil {
+			return false, err
+		}
+		return false, tx.Commit()
 	}
 	query := "INSERT INTO friends (id, uid, fid, state) VALUES ((SELECT COALESCE(MAX(x.id), 0) + 1 FROM (SELECT id FROM friends) x), ?, ?, 'pending')"
-	_, err = r.db.Exec(query, senderID, targetID)
-	return err
+	if _, err := tx.Exec(query, senderID, targetID); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (r *FriendRepository) AcceptRequest(userID, targetID int) error {

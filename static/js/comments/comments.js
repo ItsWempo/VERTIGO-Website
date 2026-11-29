@@ -39,6 +39,10 @@
             rpl.appendChild(el('i', 'fa-solid fa-reply'));
             act.appendChild(rpl);
         }
+        if (Number(c.user_id) !== Number(root()?.dataset.viewerId)) {
+            var flag = window.createReportFlag('comment', c.id);
+            if (flag) act.appendChild(flag);
+        }
         if (c.can_delete) {
             var del = el('a', 'pstflg shpcmt-del');
             del.href = '#';

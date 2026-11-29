@@ -1,0 +1,68 @@
+{{if .Partial}}<title>{{.Title}}</title>{{end}}
+<link rel="stylesheet" href="/static/css/inputs.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/currency.css?v={{.AssetV}}">
+<main class="wrap shp-wrap" aria-labelledby="currencyTitle" hx-history="false">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar currency-bar">
+            <h1 class="title" id="currencyTitle">Currency Exchange</h1>
+        </header>
+        <div class="pane">
+            <div class="shp-lay">
+                {{if .ExchangeError}}
+                <p class="currency-status" role="alert">{{.ExchangeError}}</p>
+                {{else if .ExchangeNotice}}
+                <p class="currency-status" role="status">{{.ExchangeNotice}}</p>
+                {{end}}
+                <div class="shp-body currency-layout">
+                    <aside class="shp-sidebar" aria-label="Balances and exchange rate">
+                        <section class="shp-fltrcard" aria-labelledby="currencyBalances">
+                            <h2 class="shpitm-relatedttl" id="currencyBalances">Your Balances</h2>
+                            <dl class="currency-balances">
+                                <div>
+                                    <dt class="shp-price-val"><img class="shp-price-ico" src="/static/useful/icons/verticec.png" alt="">Vertices</dt>
+                                    <dd data-currency-balance="vertices">{{.Bucks}}</dd>
+                                </div>
+                                <div>
+                                    <dt class="shp-price-val"><img class="shp-price-ico" src="/static/useful/icons/ticketc.png" alt="">Tickets</dt>
+                                    <dd data-currency-balance="tickets">{{.Bits}}</dd>
+                                </div>
+                            </dl>
+                        </section>
+                        <section class="shp-fltrcard" aria-labelledby="currencyRate">
+                            <h2 class="shpitm-relatedttl" id="currencyRate">Exchange Rate</h2>
+                            <p class="shp-price-val currency-rate">1 Vertex = {{.ExchangeRate}} Tickets</p>
+                        </section>
+                    </aside>
+                    <div class="currency-forms">
+                        {{range .CurrencyForms}}
+                        <form class="shp-fltrcard currency-form" method="post" action="/currency" hx-boost="false" data-exchange-form data-receive="{{.Receive}}" aria-labelledby="exchange-{{.Currency}}">
+                            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                            <input type="hidden" name="from" value="{{.Currency}}">
+                            <h2 class="shpitm-relatedttl" id="exchange-{{.Currency}}">{{.From}} to {{.To}}</h2>
+                            <div class="shpitm-actions currency-fields">
+                                <div class="shp-fltrgrp currency-amount">
+                                    <label class="shpitm-price-note" for="amount-{{.Currency}}">{{.From}} to spend</label>
+                                    <div class="setinbox">
+                                        <input class="setin" type="number" inputmode="numeric" name="amount" id="amount-{{.Currency}}" min="{{.Step}}" step="{{.Step}}" max="{{.Max}}"{{if .Amount}} value="{{.Amount}}"{{end}} required>
+                                        <img class="shp-price-ico" src="/static/useful/icons/{{.FromIcon}}" alt="">
+                                    </div>
+                                </div>
+                                <div class="shp-fltrgrp currency-preview" hidden>
+                                    <span class="shpitm-price-note" id="receive-{{.Currency}}">{{.To}} you receive</span>
+                                    <div class="shp-price-val">
+                                        <img class="shp-price-ico" src="/static/useful/icons/{{.ToIcon}}" alt="">
+                                        <output for="amount-{{.Currency}}" aria-labelledby="receive-{{.Currency}}">—</output>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="primary hpyinl hpysm {{if eq .Currency "vertices"}}hpywrn{{else}}hpyprim{{end}}" type="submit"><span>Convert to {{.To}}</span></button>
+                        </form>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<script src="/static/js/currency/currency.js?v={{.AssetV}}"></script>

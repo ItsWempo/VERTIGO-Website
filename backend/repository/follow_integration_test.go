@@ -50,9 +50,9 @@ func TestFollowRelationshipsMySQL(t *testing.T) {
 		}
 	}
 	repo := NewUserRepository(db)
-	for _, pair := range [][2]int{{1, 2}, {1, 2}, {3, 2}, {2, 3}} {
-		if err := repo.SetFollowing(pair[0], pair[1], true); err != nil {
-			t.Fatal(err)
+	for i, pair := range [][2]int{{1, 2}, {1, 2}, {3, 2}, {2, 3}} {
+		if inserted, err := repo.SetFollowing(pair[0], pair[1], true); err != nil || inserted != (i != 1) {
+			t.Fatalf("follow %v: inserted=%v err=%v", pair, inserted, err)
 		}
 	}
 	followers, err := repo.GetFollowList(2, true)
@@ -66,7 +66,7 @@ func TestFollowRelationshipsMySQL(t *testing.T) {
 	if _, f, g := repo.GetUserSocialCounts(2); f != 2 || g != 1 {
 		t.Fatalf("counts: followers %d, following %d", f, g)
 	}
-	if err := repo.SetFollowing(1, 2, false); err != nil {
+	if _, err := repo.SetFollowing(1, 2, false); err != nil {
 		t.Fatal(err)
 	}
 	isFollowing, err := repo.IsFollowing(1, 2)

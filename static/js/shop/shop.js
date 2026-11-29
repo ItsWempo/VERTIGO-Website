@@ -2,8 +2,10 @@ let currentShopPage = 1;
 let currentShopCat = 'all';
 let currentShopCurrencies = new Set(['all']);
 let shopSearchTimer = null;
-let loadingShop = false;
+let shopRequest = null;
 let noMoreShopItems = false;
+let activeShopGrid = null;
+const shopCompactLayout = window.matchMedia('(max-width: 860px)');
 
 const shopEsc = function(str) {
     if (window.escapeHTML) return window.escapeHTML(String(str));
@@ -15,36 +17,18 @@ const shopEsc = function(str) {
         .replace(/'/g, '&#039;');
 };
 
-window.toggleShopDropdown = function(dropdownId) {
-    const dropdown = document.getElementById(dropdownId);
-    if (!dropdown) return;
+function syncShopDisclosures() {
+    const sidebar = document.querySelector('.shp-sidebar');
+    if (!sidebar) return;
 
-    const isOpen = dropdown.classList.contains('open');
-
-    document.querySelectorAll('.shp-dropdown.open').forEach(d => {
-        if (d !== dropdown) d.classList.remove('open');
-    });
-
-    dropdown.classList.toggle('open', !isOpen);
-};
-
-window.selectShopDropdownOption = function(dropdownId, value, label) {
-    const dropdown = document.getElementById(dropdownId);
-    if (!dropdown) return;
-
-    const labelEl = dropdown.querySelector('#shopSortLabel');
-    const inputEl = dropdown.querySelector('#shopSortSelect');
-
-    if (labelEl) labelEl.textContent = label;
-    if (inputEl) inputEl.value = value;
-
-    dropdown.querySelectorAll('.shp-dropdown-item').forEach(item => {
-        item.classList.toggle('active', item.dataset.value === value);
-    });
-
-    dropdown.classList.remove('open');
-    window.fetchShopItems(1, false);
-};
+    const desktopExpanded = !sidebar.classList.contains('collapsed');
+    const filterCard = sidebar.querySelector('.shp-filter-card');
+    const filterExpanded = shopCompactLayout.matches
+        ? filterCard.classList.contains('shp-filter-open')
+        : desktopExpanded;
+    sidebar.querySelector('[aria-controls="shpCatBody"]').setAttribute('aria-expanded', shopCompactLayout.matches || desktopExpanded);
+    filterCard.querySelector('[aria-controls="shpFltrBody"]').setAttribute('aria-expanded', filterExpanded);
+}
 
 window.toggleShopSidebar = function() {
     const sidebar = document.querySelector('.shp-sidebar');
@@ -55,22 +39,28 @@ window.toggleShopSidebar = function() {
     try {
         localStorage.setItem('shopFilterCollapsed', isCollapsed ? 'true' : 'false');
     } catch (e) {}
+    syncShopDisclosures();
 };
 
 window.toggleShopFilterSidebar = function() {
-    window.toggleShopSidebar();
+    if (!shopCompactLayout.matches) {
+        window.toggleShopSidebar();
+        return;
+    }
+    document.querySelector('.shp-filter-card').classList.toggle('shp-filter-open');
+    syncShopDisclosures();
 };
 
-window.toggleShopCategoryCard = function() {
-    window.toggleShopSidebar();
-};
+function updateShopPill(button, active) {
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active);
+}
 
 window.switchShopCategoryTab = function(cat, event) {
     const clickedTab = event ? event.currentTarget : null;
     if (!clickedTab || clickedTab.classList.contains('active')) return;
 
-    document.querySelectorAll('.shp-cat-item').forEach(tab => tab.classList.remove('active'));
-    clickedTab.classList.add('active');
+    document.querySelectorAll('.shp-cat-list .shp-cat-item').forEach(tab => updateShopPill(tab, tab === clickedTab));
 
     currentShopCat = cat;
     window.fetchShopItems(1, false);
@@ -81,28 +71,18 @@ window.selectShopCurrencyPill = function(currency, btn) {
 
     if (currency === 'all') {
         currentShopCurrencies.clear();
-        currentShopCurrencies.add('all');
-        document.querySelectorAll('.shp-currency-pills .crttypebtn').forEach(p => {
-            p.classList.toggle('active', p.dataset.currency === 'all');
-        });
     } else {
         currentShopCurrencies.delete('all');
-        const allBtn = document.querySelector('.shp-currency-pills .crttypebtn[data-currency="all"]');
-        if (allBtn) allBtn.classList.remove('active');
-
         if (currentShopCurrencies.has(currency)) {
             currentShopCurrencies.delete(currency);
-            btn.classList.remove('active');
         } else {
             currentShopCurrencies.add(currency);
-            btn.classList.add('active');
-        }
-
-        if (currentShopCurrencies.size === 0) {
-            currentShopCurrencies.add('all');
-            if (allBtn) allBtn.classList.add('active');
         }
     }
+    if (currentShopCurrencies.size === 0) currentShopCurrencies.add('all');
+    document.querySelectorAll('.shp-currency-pills .crttypebtn').forEach(pill => {
+        updateShopPill(pill, currentShopCurrencies.has(pill.dataset.currency));
+    });
 
     window.fetchShopItems(1, false);
 };
@@ -189,34 +169,31 @@ window.shopItemCardHTML = function(item) {
     `;
 };
 
-window.checkViewportFill = function() {
-    if (loadingShop || noMoreShopItems) return;
+function checkShopViewport(distance) {
+    if (shopRequest || noMoreShopItems) return;
 
     const grid = document.getElementById('shopGrid');
     if (!grid) return;
 
-    const windowHeight = window.innerHeight || document.documentElement.clientHeight;
-    const fullHeight = Math.max(
-        document.body.scrollHeight,
-        document.body.offsetHeight,
-        document.documentElement.clientHeight,
-        document.documentElement.scrollHeight,
-        document.documentElement.offsetHeight
-    );
+    const wrap = grid.closest('.shp-wrap');
+    const viewportBottom = Math.min(window.innerHeight, wrap.getBoundingClientRect().bottom);
 
-    if (fullHeight <= windowHeight + 150) {
+    if (grid.getBoundingClientRect().bottom <= viewportBottom + distance) {
         window.fetchShopItems(currentShopPage + 1, true);
     }
-};
+}
+
+const checkShopViewportFill = () => checkShopViewport(150);
 
 window.fetchShopItems = function(page = 1, append = false) {
-    if (loadingShop) return;
-    if (append && noMoreShopItems) return;
+    if (append && (shopRequest || noMoreShopItems)) return;
 
     const grid = document.getElementById('shopGrid');
     if (!grid) return;
 
-    loadingShop = true;
+    shopRequest?.abort();
+    const request = new AbortController();
+    shopRequest = request;
 
     const spinnerHtml = '<div id="shopScrollSpinner" class="musld" style="grid-column: 1 / -1;"><svg class="dmspn" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
         '<rect class="sq sq-1" x="43" y="7" width="14" height="14"/>' +
@@ -270,17 +247,16 @@ window.fetchShopItems = function(page = 1, append = false) {
         limit: 20
     });
 
-    fetch('/api/v1/shop/items?' + params.toString())
+    fetch('/api/v1/shop/items?' + params.toString(), {signal: request.signal})
         .then(res => res.json())
         .then(data => {
-            const spinner = document.getElementById('shopScrollSpinner');
-            if (spinner) spinner.remove();
+            if (request.signal.aborted || !grid.isConnected) return;
+            grid.querySelector('#shopScrollSpinner')?.remove();
 
             if (!data || data.error) {
                 if (!append) {
                     grid.innerHTML = '<div class="feedemt" style="grid-column: 1 / -1;">Failed to load shop items.</div>';
                 }
-                loadingShop = false;
                 return;
             }
 
@@ -299,17 +275,9 @@ window.fetchShopItems = function(page = 1, append = false) {
                     grid.insertAdjacentHTML('beforeend', cardsHtml);
                 }
 
-                document.querySelectorAll('.avtldimg').forEach(img => {
+                grid.querySelectorAll('.avtldimg').forEach(img => {
                     if (img.complete) {
                         img.classList.add('ld');
-                    } else {
-                        img.addEventListener('load', () => {
-                            img.classList.add('ld');
-                            window.checkViewportFill();
-                        });
-                        img.addEventListener('error', () => {
-                            img.classList.add('ld');
-                        });
                     }
                 });
 
@@ -319,10 +287,9 @@ window.fetchShopItems = function(page = 1, append = false) {
                 }
             }
 
-            loadingShop = false;
-            setTimeout(() => {
-                window.checkViewportFill();
-            }, 100);
+            grid.dataset.page = currentShopPage;
+            grid.dataset.totalPages = noMoreShopItems ? currentShopPage : totalPages;
+            setTimeout(checkShopViewportFill, 100);
 
             try {
                 const url = new URL(window.location.href);
@@ -335,35 +302,22 @@ window.fetchShopItems = function(page = 1, append = false) {
             } catch (e) {}
         })
         .catch(() => {
-            const spinner = document.getElementById('shopScrollSpinner');
-            if (spinner) spinner.remove();
+            if (request.signal.aborted || !grid.isConnected) return;
+            grid.querySelector('#shopScrollSpinner')?.remove();
             if (!append) {
                 grid.innerHTML = '<div class="feedemt" style="grid-column: 1 / -1;">Error loading shop items.</div>';
             }
-            loadingShop = false;
+        })
+        .finally(() => {
+            if (shopRequest === request) shopRequest = null;
         });
 };
 
-window.handleShopScroll = function() {
-    if (loadingShop || noMoreShopItems) return;
-
-    const grid = document.getElementById('shopGrid');
-    if (!grid) return;
-
-    const scrollTop = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-    const windowHeight = window.innerHeight || document.documentElement.clientHeight;
-    const fullHeight = Math.max(
-        document.body.scrollHeight,
-        document.body.offsetHeight,
-        document.documentElement.clientHeight,
-        document.documentElement.scrollHeight,
-        document.documentElement.offsetHeight
-    );
-
-    if (scrollTop + windowHeight >= fullHeight - 350) {
-        window.fetchShopItems(currentShopPage + 1, true);
+function handleShopScroll(event) {
+    if (event.target === document || event.target === activeShopGrid?.closest('.shp-wrap')) {
+        checkShopViewport(350);
     }
-};
+}
 
 window.resetShopFilters = function() {
     const barSearch = document.getElementById('shopBarSearch');
@@ -374,18 +328,11 @@ window.resetShopFilters = function() {
     currentShopCurrencies.clear();
     currentShopCurrencies.add('all');
     document.querySelectorAll('.shp-currency-pills .crttypebtn').forEach(p => {
-        p.classList.toggle('active', p.dataset.currency === 'all');
+        updateShopPill(p, p.dataset.currency === 'all');
     });
 
     const sortInput = document.getElementById('shopSortSelect');
     if (sortInput) sortInput.value = 'newest';
-
-    const sortLabel = document.getElementById('shopSortLabel');
-    if (sortLabel) sortLabel.textContent = 'Newest';
-
-    document.querySelectorAll('#shopSortMenu .shp-dropdown-item').forEach(item => {
-        item.classList.toggle('active', item.dataset.value === 'newest');
-    });
 
     const minPriceEl = document.getElementById('shopMinPrice');
     if (minPriceEl) minPriceEl.value = '';
@@ -396,18 +343,36 @@ window.resetShopFilters = function() {
     const creatorEl = document.getElementById('shopCreatorInput');
     if (creatorEl) creatorEl.value = '';
 
-    document.querySelectorAll('.shp-cat-item').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.cat === 'all');
+    document.querySelectorAll('.shp-cat-list .shp-cat-item').forEach(tab => {
+        updateShopPill(tab, tab.dataset.cat === 'all');
     });
+    document.querySelector('.shp-cat-list').scrollLeft = 0;
     currentShopCat = 'all';
 
     window.fetchShopItems(1, false);
 };
 
 const initShopPage = () => {
-    const activeTab = document.querySelector('.shp-cat-item.active');
-    if (activeTab && activeTab.dataset.cat) {
-        currentShopCat = activeTab.dataset.cat;
+    const grid = document.getElementById('shopGrid');
+    if (grid === activeShopGrid) return;
+
+    clearTimeout(shopSearchTimer);
+    shopRequest?.abort();
+    shopRequest = null;
+    activeShopGrid = grid;
+    if (!grid) return;
+
+    currentShopPage = Number(grid.dataset.page) || 1;
+    noMoreShopItems = currentShopPage >= Number(grid.dataset.totalPages || 1);
+
+    const activeTab = document.querySelector('.shp-cat-list .shp-cat-item.active');
+    currentShopCat = activeTab?.dataset.cat || 'all';
+    document.querySelectorAll('.shp-cat-list .shp-cat-item').forEach(tab => updateShopPill(tab, tab === activeTab));
+    if (shopCompactLayout.matches && activeTab) {
+        const list = activeTab.closest('.shp-cat-list');
+        if (activeTab.getBoundingClientRect().right > list.getBoundingClientRect().right) {
+            list.scrollLeft += activeTab.getBoundingClientRect().left - list.getBoundingClientRect().left;
+        }
     }
 
     currentShopCurrencies.clear();
@@ -420,15 +385,21 @@ const initShopPage = () => {
         currentShopCurrencies.add('all');
     }
 
-    if (localStorage.getItem('shopFilterCollapsed') === 'true') {
-        const sidebar = document.querySelector('.shp-sidebar');
-        if (sidebar) sidebar.classList.add('collapsed');
-    }
+    document.querySelectorAll('.shp-currency-pills .crttypebtn').forEach(pill => {
+        updateShopPill(pill, currentShopCurrencies.has(pill.dataset.currency));
+    });
+
+    try {
+        document.querySelector('.shp-sidebar').classList.toggle('collapsed', localStorage.getItem('shopFilterCollapsed') === 'true');
+    } catch (e) {}
+    syncShopDisclosures();
 
     const barSearch = document.getElementById('shopBarSearch');
     const sideSearch = document.getElementById('shopSearchInput');
 
-    const handleSearchInput = function() {
+    const handleSearchInput = function(event) {
+        const otherSearch = event.target === barSearch ? sideSearch : barSearch;
+        if (otherSearch) otherSearch.value = event.target.value;
         if (shopSearchTimer) clearTimeout(shopSearchTimer);
         shopSearchTimer = setTimeout(() => window.fetchShopItems(1, false), 300);
     };
@@ -436,31 +407,14 @@ const initShopPage = () => {
     if (barSearch) barSearch.oninput = handleSearchInput;
     if (sideSearch) sideSearch.oninput = handleSearchInput;
 
-    const markLoaded = function(event) {
-        const img = event.target;
-        if (img && img.tagName === 'IMG' && img.classList.contains('avtldimg')) {
-            img.classList.add('ld');
-        }
-    };
-    document.addEventListener('load', markLoaded, true);
-    document.addEventListener('error', markLoaded, true);
-
-    document.querySelectorAll('.avtldimg').forEach(img => {
+    grid.querySelectorAll('.avtldimg').forEach(img => {
         if (img.complete) img.classList.add('ld');
     });
-
-    window.removeEventListener('scroll', window.handleShopScroll);
-    window.addEventListener('scroll', window.handleShopScroll);
-    window.removeEventListener('resize', window.checkViewportFill);
-    window.addEventListener('resize', window.checkViewportFill);
 };
 
 if (!window.__shopCardNavBound) {
     window.__shopCardNavBound = true;
     document.addEventListener('click', function(event) {
-        if (!event.target.closest('.shp-dropdown')) {
-            document.querySelectorAll('.shp-dropdown.open').forEach(d => d.classList.remove('open'));
-        }
         var card = event.target.closest('#shopGrid a.shp-card');
         if (card && !card.hasAttribute('hx-get') && window.navigateWithHistory &&
             !event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -473,7 +427,7 @@ if (!window.__shopCardNavBound) {
 initShopPage();
 
 document.addEventListener('htmx:afterSettle', initShopPage);
-document.addEventListener('htmx:beforeTransition', function() {
-    window.removeEventListener('scroll', window.handleShopScroll);
-    window.removeEventListener('resize', window.checkViewportFill);
-});
+document.addEventListener('htmx:historyRestore', initShopPage);
+document.addEventListener('scroll', handleShopScroll, {capture: true, passive: true});
+window.addEventListener('resize', checkShopViewportFill);
+shopCompactLayout.addEventListener('change', syncShopDisclosures);

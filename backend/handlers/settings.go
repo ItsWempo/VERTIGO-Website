@@ -3,6 +3,8 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,14 +20,17 @@ func isAJAXRequest(c fiber.Ctx) bool {
 }
 
 func getSettingsUser(c fiber.Ctx) (*models.User, error) {
-	username := GetActiveUser(c)
-	if username == "" {
+	if GetActiveUser(c) == "" {
 		return nil, fiber.ErrUnauthorized
 	}
 	if service.User == nil {
 		return nil, errors.New("Database offline")
 	}
-	user, err := service.User.GetUserByUsername(username)
+	userID, ok := session.FromContext(c).Get("user_id").(int)
+	if !ok {
+		return nil, fiber.ErrUnauthorized
+	}
+	user, err := service.User.GetUserByID(userID)
 	if err != nil || user == nil {
 		return nil, fiber.ErrUnauthorized
 	}
@@ -41,9 +46,9 @@ func handleSettingsResponse(c fiber.Ctx, err error, successMsg string, extra fib
 			return c.Redirect().To("/login")
 		}
 		if isAJAXRequest(c) {
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+			return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).JSON(fiber.Map{"error": err.Error()})
 		}
-		return c.Redirect().To("/settings?error=" + err.Error())
+		return c.Redirect().To("/settings?error=" + url.QueryEscape(err.Error()))
 	}
 
 	if isAJAXRequest(c) {
@@ -90,6 +95,7 @@ func SettingsGet(c fiber.Ctx) error {
 		friends, followers, following = f, fo, fi
 	}
 
+	tradesEnabled, tradeErr := service.Trades.Preference(c.Context(), user.ID)
 	return Render(c, "pages/settings", fiber.Map{
 		"Title":               "Settings - VERTEXIA",
 		"Error":               c.Query("error"),
@@ -110,6 +116,9 @@ func SettingsGet(c fiber.Ctx) error {
 		"ReducedMotion":       user.ReducedMotion,
 		"DisableBgdim":        user.DisableBgdim,
 		"HideInventory":       user.HideInventory,
+		"TradePreferences":    service.Trades != nil && tradeErr == nil,
+		"TradesEnabled":       tradesEnabled,
+		"TradeSaved":          c.Query("trade_saved") == "1",
 		"EnableOneko":         user.EnableOneko,
 		"CustomCSS":           user.CustomCSS.String,
 		"BannerLive":          liveBanner,
@@ -153,7 +162,7 @@ func SettingsUsernamePost(c fiber.Ctx) error {
 		return handleSettingsResponse(c, err, "", nil)
 	}
 
-	sess.Set("username", newUsername)
+	setAuthenticatedSession(sess, user.ID, newUsername)
 	SetHashedCookie(c, user.ID)
 
 	updatedUser, _ := service.User.GetUserByID(user.ID)
@@ -181,6 +190,14 @@ func SettingsPasswordPost(c fiber.Ctx) error {
 	}
 
 	err = service.User.ChangePassword(user.ID, c.FormValue("current_password"), c.FormValue("new_password"), c.FormValue("retype_password"))
+	if err == nil {
+		if sess := session.FromContext(c); sess != nil {
+			_ = sess.Regenerate()
+		}
+		if c.Cookies("vertexia_remember") != "" {
+			SetHashedCookie(c, user.ID)
+		}
+	}
 	return handleSettingsResponse(c, err, "Password updated successfully", nil)
 }
 
@@ -220,16 +237,23 @@ func SettingsSocialsPost(c fiber.Ctx) error {
 	reqPlatform := strings.ToLower(strings.TrimSpace(c.FormValue("platform")))
 	reqValue := strings.TrimSpace(c.FormValue("value"))
 
+	var submitted []string
 	if reqPlatform != "" {
 		if reqValue == "" {
 			delete(socialsMap, reqPlatform)
 		} else {
+			if slices.Contains(service.AllowedSocialPlatforms, reqPlatform) && reqValue != socialsMap[reqPlatform] {
+				submitted = append(submitted, reqValue[:min(len(reqValue), 120)])
+			}
 			socialsMap[reqPlatform] = reqValue
 		}
 	} else {
 		for _, p := range service.AllowedSocialPlatforms {
 			val := strings.TrimSpace(c.FormValue(p))
 			if val != "" {
+				if val != socialsMap[p] {
+					submitted = append(submitted, val[:min(len(val), 120)])
+				}
 				socialsMap[p] = val
 			} else if c.FormValue("batch") == "true" {
 				delete(socialsMap, p)
@@ -237,6 +261,9 @@ func SettingsSocialsPost(c fiber.Ctx) error {
 		}
 	}
 
+	if err := service.CheckSubmissionText(c.Context(), submitted...); err != nil {
+		return handleSettingsResponse(c, err, "", nil)
+	}
 	err = service.User.UpdateSocials(user.ID, socialsMap)
 	return handleSettingsResponse(c, err, "Social links saved successfully", nil)
 }
@@ -280,7 +307,12 @@ func SettingsPersonalizationPost(c fiber.Ctx) error {
 	reducedMotion := c.FormValue("reduced_motion") != ""
 	disableBgdim := c.FormValue("disable_bgdim") != ""
 	enableOneko := c.FormValue("enable_oneko") != ""
-	customCSS := c.FormValue("custom_css")
+	customCSS := service.SanitizeCustomCSS(c.FormValue("custom_css"))
+	if customCSS != user.CustomCSS.String {
+		if err := service.CheckSubmissionText(c.Context(), customCSS); err != nil {
+			return handleSettingsResponse(c, err, "", nil)
+		}
+	}
 
 	err = service.User.UpdatePersonalization(user.ID, disableAutoplay, reducedMotion, disableBgdim, enableOneko, customCSS)
 	return handleSettingsResponse(c, err, "Personalization saved successfully", fiber.Map{
@@ -288,7 +320,7 @@ func SettingsPersonalizationPost(c fiber.Ctx) error {
 		"reduced_motion":   reducedMotion,
 		"disable_bgdim":    disableBgdim,
 		"enable_oneko":     enableOneko,
-		"custom_css":       service.SanitizeCustomCSS(customCSS),
+		"custom_css":       customCSS,
 	})
 }
 

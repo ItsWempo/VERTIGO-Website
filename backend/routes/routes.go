@@ -1,17 +1,28 @@
 package routes
 
 import (
+	"fmt"
 	"log"
 	"strings"
 
 	"github.com/gofiber/contrib/v3/websocket"
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/fiber/v3/middleware/static"
 	"vertexia-frontend/backend/config"
 	"vertexia-frontend/backend/handlers"
 )
 
-func Setup(app *fiber.App) {
+func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
+	termsPage, err := handlers.PolicyPage(termsMarkdown, "/privacy", "Privacy Policy")
+	if err != nil {
+		return fmt.Errorf("terms of service: %w", err)
+	}
+	privacyPage, err := handlers.PolicyPage(privacyMarkdown, "/tos", "Terms of Service")
+	if err != nil {
+		return fmt.Errorf("privacy policy: %w", err)
+	}
+
 	app.Use(func(c fiber.Ctx) error {
 		if config.Global != nil && config.Global.IsSiteLockActive() && !handlers.IsSiteLockUnlocked(c) {
 			path := c.Path()
@@ -60,20 +71,30 @@ func Setup(app *fiber.App) {
 
 	app.Use("/ws/feed", func(c fiber.Ctx) error {
 		if websocket.IsWebSocketUpgrade(c) {
+			if !handlers.SameOriginWebSocket(c) {
+				return c.SendStatus(fiber.StatusForbidden)
+			}
 			username := handlers.GetActiveUser(c)
 			if username == "" {
 				log.Printf("WS /ws/feed rejected: unauthorized handshake from %s", c.IP())
 				return c.SendStatus(fiber.StatusUnauthorized)
 			}
 			c.Locals("username", username)
+			if sess := session.FromContext(c); sess != nil {
+				c.Locals("user_id", sess.Get("user_id"))
+			}
 			return c.Next()
 		}
 		log.Printf("WS /ws/feed rejected: missing upgrade headers from %s (session_cookie=%t remember_cookie=%t)", c.IP(), c.Cookies("session_id") != "", c.Cookies("vertexia_remember") != "")
 		return fiber.ErrUpgradeRequired
 	})
 	app.Get("/ws/feed", websocket.New(handlers.FeedWS))
+	app.Get("/ws/messages", handlers.MessageSocketAuth, websocket.New(handlers.MessageSocket))
 
 	app.Get("/", handlers.Home)
+	app.Get("/home", handlers.Home)
+	app.Get("/tos", termsPage)
+	app.Get("/privacy", privacyPage)
 	app.Get("/login", handlers.LoginGet)
 	app.Post("/login", handlers.AuthAttemptLimiter(), handlers.LoginPost)
 	app.Get("/register", handlers.RegisterGet)
@@ -83,7 +104,7 @@ func Setup(app *fiber.App) {
 	app.Get("/auth/validate", handlers.ValidateUkey)
 
 	app.Get("/studio/auth", handlers.StudioAuthGet)
-	app.Post("/studio/auth/allow", handlers.StudioAuthAllow)
+	app.Post("/studio/auth/allow", handlers.AuthAttemptLimiter(), handlers.StudioAuthAllow)
 	app.Post("/studio/auth/deny", handlers.StudioAuthDeny)
 	app.Get("/studio/auth/poll", handlers.StudioPollLimiter(), handlers.StudioAuthPoll)
 
@@ -100,13 +121,28 @@ func Setup(app *fiber.App) {
 	app.Get("/follows/:id", handlers.FollowsGet)
 	app.Get("/friends", handlers.FriendsGet)
 	app.Get("/friends/:id", handlers.FriendsGet)
-	app.Post("/follow/:id", handlers.FollowUserPost)
-	app.Post("/unfollow/:id", handlers.FollowUserPost)
-	app.Post("/friends/send/:id", handlers.FriendSendPost)
-	app.Post("/friends/accept/:id", handlers.FriendAcceptPost)
-	app.Post("/friends/decline/:id", handlers.FriendDeclinePost)
-	app.Post("/friends/cancel/:id", handlers.FriendCancelPost)
-	app.Post("/friends/remove/:id", handlers.FriendRemovePost)
+	app.Post("/follow/:id", handlers.SocialActionLimiter(), handlers.FollowUserPost)
+	app.Post("/unfollow/:id", handlers.SocialActionLimiter(), handlers.FollowUserPost)
+	app.Post("/friends/send/:id", handlers.SocialActionLimiter(), handlers.FriendSendPost)
+	app.Post("/friends/accept/:id", handlers.SocialActionLimiter(), handlers.FriendAcceptPost)
+	app.Post("/friends/decline/:id", handlers.SocialActionLimiter(), handlers.FriendDeclinePost)
+	app.Post("/friends/cancel/:id", handlers.SocialActionLimiter(), handlers.FriendCancelPost)
+	app.Post("/friends/remove/:id", handlers.SocialActionLimiter(), handlers.FriendRemovePost)
+	app.Get("/messages", handlers.MessagesPage)
+	app.Get("/messages/groups/:groupID", handlers.MessagesPage)
+	app.Get("/messages/archived/:archiveID", handlers.MessagesPage)
+	app.Get("/messages/:id", handlers.MessagesPage)
+	app.Get("/trades", handlers.TradesGet)
+	app.Get("/trades/index.php", handlers.TradesGet)
+	app.Get("/trades/view.php", handlers.LegacyTradeGet)
+	app.Get("/trades/send.php", handlers.LegacyTradeSend)
+	app.Get("/trades/new/:user", handlers.TradeNew)
+	app.Post("/trades/new/:user", handlers.SocialActionLimiter(), handlers.TradeCreate)
+	app.Post("/trades/close-all", handlers.SocialActionLimiter(), handlers.TradeCloseAll)
+	app.Post("/trades/preferences", handlers.SettingsActionLimiter(), handlers.TradePreferencePost)
+	app.Get("/trades/:id/counter", handlers.TradeCounter)
+	app.Get("/trades/:id", handlers.TradeGet)
+	app.Post("/trades/:id", handlers.SocialActionLimiter(), handlers.TradeRespond)
 
 	app.Get("/forum", handlers.ForumIndexGet)
 	app.Get("/forum/mine", handlers.ForumMyThreadsGet)
@@ -136,36 +172,42 @@ func Setup(app *fiber.App) {
 	app.Post("/clans/:id/announcements/:announcementId/delete", handlers.ClanAnnouncementDeletePost)
 
 	app.Get("/settings", handlers.SettingsGet)
-	app.Post("/settings/displayname", handlers.SettingsDisplayNamePost)
-	app.Post("/settings/username", handlers.SettingsUsernamePost)
-	app.Post("/settings/password", handlers.SettingsPasswordPost)
-	app.Post("/settings/bio", handlers.SettingsBioPost)
-	app.Post("/settings/pronouns", handlers.SettingsPronounsPost)
-	app.Post("/settings/socials", handlers.SettingsSocialsPost)
-	app.Post("/settings/music", handlers.SettingsMusicPost)
-	app.Post("/settings/music/remove", handlers.SettingsMusicRemovePost)
-	app.Post("/settings/banner", handlers.SettingsBannerPost)
-	app.Post("/settings/banner/remove", handlers.SettingsBannerRemovePost)
-	app.Post("/settings/banner/effect", handlers.SettingsBannerEffectPost)
-	app.Post("/settings/banner/textbg", handlers.SettingsBannerTextBgPost)
-	app.Post("/settings/personalization", handlers.SettingsPersonalizationPost)
-	app.Post("/settings/privacy", handlers.SettingsPrivacyPost)
+	app.Post("/settings/displayname", handlers.SettingsActionLimiter(), handlers.SettingsDisplayNamePost)
+	app.Post("/settings/username", handlers.SettingsActionLimiter(), handlers.SettingsUsernamePost)
+	app.Post("/settings/password", handlers.AuthAttemptLimiter(), handlers.SettingsPasswordPost)
+	app.Post("/settings/bio", handlers.SettingsActionLimiter(), handlers.SettingsBioPost)
+	app.Post("/settings/pronouns", handlers.SettingsActionLimiter(), handlers.SettingsPronounsPost)
+	app.Post("/settings/socials", handlers.SettingsActionLimiter(), handlers.SettingsSocialsPost)
+	app.Post("/settings/music", handlers.SettingsUploadLimiter(), handlers.SettingsMusicPost)
+	app.Post("/settings/music/remove", handlers.SettingsActionLimiter(), handlers.SettingsMusicRemovePost)
+	app.Post("/settings/banner", handlers.SettingsUploadLimiter(), handlers.SettingsBannerPost)
+	app.Post("/settings/banner/remove", handlers.SettingsActionLimiter(), handlers.SettingsBannerRemovePost)
+	app.Post("/settings/banner/effect", handlers.SettingsActionLimiter(), handlers.SettingsBannerEffectPost)
+	app.Post("/settings/banner/textbg", handlers.SettingsActionLimiter(), handlers.SettingsBannerTextBgPost)
+	app.Post("/settings/personalization", handlers.SettingsActionLimiter(), handlers.SettingsPersonalizationPost)
+	app.Post("/settings/privacy", handlers.SettingsActionLimiter(), handlers.SettingsPrivacyPost)
+	app.Post("/settings/privacy/data", handlers.SettingsActionLimiter(), handlers.AccountDataPost)
+	app.Post("/settings/privacy/delete", handlers.AuthAttemptLimiter(), handlers.AccountDeletePost)
 
-	app.Get("/play", handlers.PlayGet)
-	app.Get("/games", handlers.PlayGet)
-	app.Get("/play/:id", handlers.GameDetailGet)
-	app.Post("/play/:id/rate", handlers.GameRatePost)
-	app.Post("/play/:id/comments", handlers.ClanActionLimiter(), handlers.GameCommentPost)
+	app.Get("/play", handlers.GamesPreviewPage, handlers.PlayGet)
+	app.Get("/games", handlers.GamesPreviewPage, handlers.PlayGet)
+	app.Get("/play/:id", handlers.GamesPreviewPage, handlers.GameDetailGet)
+	app.Post("/play/:id/rate", handlers.RequireGamesAvailable, handlers.GameRatePost)
+	app.Post("/play/:id/comments", handlers.RequireGamesAvailable, handlers.ClanActionLimiter(), handlers.GameCommentPost)
 
+	app.Get("/currency", handlers.CurrencyGet)
+	app.Post("/currency", handlers.SocialActionLimiter(), handlers.CurrencyPost)
 	app.Get("/shop", handlers.ShopGet)
 	app.Get("/shop/item/:id", handlers.ShopItemPage)
-	app.Post("/shop/purchase/:id", handlers.ShopPurchasePost)
-	app.Post("/shop/item/:id/purchase", handlers.ShopPurchasePost)
-	app.Post("/shop/item/:id/resale/:serial/:action", handlers.ShopSpecialPost)
+	app.Post("/shop/purchase/:id", handlers.SocialActionLimiter(), handlers.ShopPurchasePost)
+	app.Post("/shop/item/:id/purchase", handlers.SocialActionLimiter(), handlers.ShopPurchasePost)
+	app.Post("/shop/item/:id/resale/:serial/:action", handlers.SocialActionLimiter(), handlers.ShopSpecialPost)
 	app.Post("/shop/item/:id/comments", handlers.ClanActionLimiter(), handlers.ShopItemCommentPost)
 	app.Post("/comments/:id/remove", handlers.ClanActionLimiter(), handlers.CommentRemovePost)
 	app.Get("/shop/:id", handlers.ShopItemRedirect)
 	app.Get("/item/:id", handlers.ShopItemRedirect)
+	app.Get("/redeem", handlers.RedeemGet)
+	app.Post("/redeem", handlers.RedeemLimiter(), handlers.RedeemPost)
 
 	app.Get("/avatar", handlers.AvatarEditorPage)
 	app.Get("/avatar/:id", handlers.AvatarGet)
@@ -174,13 +216,13 @@ func Setup(app *fiber.App) {
 	app.Get("/avatar/shop/:type/:id", handlers.ShopRenderGet)
 	app.Get("/avatar/outfit/:id", handlers.AvatarOutfitGet)
 	app.Get("/avatar/mesh/:id", handlers.AssetRenderGet)
-	app.Post("/avatar/color", handlers.AvatarUpdateColorsPost)
-	app.Post("/avatar/wear", handlers.AvatarWearItemPost)
-	app.Post("/avatar/unwear", handlers.AvatarUnwearItemPost)
-	app.Post("/avatar/outfit/save", handlers.AvatarSaveOutfitPost)
-	app.Post("/avatar/outfit/wear", handlers.AvatarWearOutfitPost)
-	app.Post("/avatar/outfit/delete", handlers.AvatarDeleteOutfitPost)
-	app.Post("/avatar/rerender", handlers.AvatarReRenderPost)
+	app.Post("/avatar/color", handlers.SettingsActionLimiter(), handlers.AvatarUpdateColorsPost)
+	app.Post("/avatar/wear", handlers.SettingsActionLimiter(), handlers.AvatarWearItemPost)
+	app.Post("/avatar/unwear", handlers.SettingsActionLimiter(), handlers.AvatarUnwearItemPost)
+	app.Post("/avatar/outfit/save", handlers.SettingsActionLimiter(), handlers.AvatarSaveOutfitPost)
+	app.Post("/avatar/outfit/wear", handlers.SettingsActionLimiter(), handlers.AvatarWearOutfitPost)
+	app.Post("/avatar/outfit/delete", handlers.SettingsActionLimiter(), handlers.AvatarDeleteOutfitPost)
+	app.Post("/avatar/rerender", handlers.SettingsActionLimiter(), handlers.AvatarReRenderPost)
 
 	app.Get("/create", handlers.CreateGet)
 	app.Get("/create/assets", handlers.AssetsPage)
@@ -210,8 +252,12 @@ func Setup(app *fiber.App) {
 	app.Post("/feed", handlers.PostFeed)
 	app.Get("/feed/images/:id", handlers.FeedImageGet)
 	app.Get("/feed/:id", handlers.FeedSinglePage)
+	app.Post("/reports", handlers.SocialActionLimiter(), handlers.ReportPost)
 
 	app.Get("/admin", handlers.AdminIndex)
+	app.Post("/admin", handlers.AdminPromoCodePost)
+	app.Get("/admin/reports/:id/images/:image", handlers.AdminReportImageGet)
+	app.Post("/admin/reports/:id", handlers.AdminReportPost)
 	app.Get("/admin/feed-images/:id", handlers.AdminFeedImageGet)
 	app.Post("/admin/feed-images/:id", handlers.AdminFeedImageReviewPost)
 	app.Get("/admin/forum-images", handlers.AdminForumImagesGet)
@@ -229,11 +275,24 @@ func Setup(app *fiber.App) {
 	app.Post("/admin/clanmedia/:id/:kind/:action", handlers.AdminClanMediaReviewPost)
 
 	api := app.Group("/api/v1")
+	api.Get("/navbar-counts", handlers.NavbarCountsGet)
+	api.Post("/daily-reward/notice", handlers.DailyRewardNoticePost)
+	messages := api.Group("/messages", handlers.MessageAPIAuth)
+	messages.Get("/", handlers.MessageInboxGet)
+	messages.Post("/groups", handlers.MessageGroupCreatePost)
+	messages.Get("/groups/:groupID", handlers.MessageHistoryGet)
+	messages.Get("/archived/:archiveID", handlers.MessageArchivedHistoryGet)
+	messages.Post("/groups/:groupID", handlers.MessageSendPost)
+	messages.Post("/groups/:groupID/read", handlers.MessageReadPost)
+	messages.Post("/groups/:groupID/leave", handlers.MessageGroupLeavePost)
+	messages.Get("/:id", handlers.MessageHistoryGet)
+	messages.Post("/:id", handlers.MessageSendPost)
+	messages.Post("/:id/read", handlers.MessageReadPost)
 
 	api.Get("/altcha", handlers.AltchaLimiter(), handlers.AltchaGet)
 	api.Get("/auth/validate", handlers.ValidateUkey)
-	api.Post("/studio/exchange", handlers.StudioAuthExchange)
-	api.Get("/studio/exchange", handlers.StudioAuthExchange)
+	api.Post("/studio/exchange", handlers.AuthAttemptLimiter(), handlers.StudioAuthExchange)
+	api.Get("/studio/exchange", handlers.AuthAttemptLimiter(), handlers.StudioAuthExchange)
 	api.Get("/studio/poll", handlers.StudioPollLimiter(), handlers.StudioAuthPoll)
 	api.Post("/studio/games", handlers.GameCreateLimiter(), handlers.StudioGameCreatePost)
 	api.Get("/studio/games", handlers.StudioGamesListGet)
@@ -255,43 +314,43 @@ func Setup(app *fiber.App) {
 
 	api.Get("/friends", handlers.FriendsGet)
 	api.Get("/friends/:id", handlers.FriendsGet)
-	api.Post("/friends/send/:id", handlers.FriendSendPost)
-	api.Post("/friends/accept/:id", handlers.FriendAcceptPost)
-	api.Post("/friends/decline/:id", handlers.FriendDeclinePost)
-	api.Post("/friends/cancel/:id", handlers.FriendCancelPost)
-	api.Post("/friends/remove/:id", handlers.FriendRemovePost)
+	api.Post("/friends/send/:id", handlers.SocialActionLimiter(), handlers.FriendSendPost)
+	api.Post("/friends/accept/:id", handlers.SocialActionLimiter(), handlers.FriendAcceptPost)
+	api.Post("/friends/decline/:id", handlers.SocialActionLimiter(), handlers.FriendDeclinePost)
+	api.Post("/friends/cancel/:id", handlers.SocialActionLimiter(), handlers.FriendCancelPost)
+	api.Post("/friends/remove/:id", handlers.SocialActionLimiter(), handlers.FriendRemovePost)
 
 	api.Get("/settings", handlers.SettingsGet)
-	api.Post("/settings/displayname", handlers.SettingsDisplayNamePost)
-	api.Post("/settings/username", handlers.SettingsUsernamePost)
-	api.Post("/settings/password", handlers.SettingsPasswordPost)
-	api.Post("/settings/bio", handlers.SettingsBioPost)
-	api.Post("/settings/pronouns", handlers.SettingsPronounsPost)
-	api.Post("/settings/socials", handlers.SettingsSocialsPost)
-	api.Post("/settings/music", handlers.SettingsMusicPost)
-	api.Post("/settings/music/remove", handlers.SettingsMusicRemovePost)
-	api.Post("/settings/banner", handlers.SettingsBannerPost)
-	api.Post("/settings/banner/remove", handlers.SettingsBannerRemovePost)
-	api.Post("/settings/banner/effect", handlers.SettingsBannerEffectPost)
-	api.Post("/settings/banner/textbg", handlers.SettingsBannerTextBgPost)
-	api.Post("/settings/personalization", handlers.SettingsPersonalizationPost)
-	api.Post("/settings/privacy", handlers.SettingsPrivacyPost)
+	api.Post("/settings/displayname", handlers.SettingsActionLimiter(), handlers.SettingsDisplayNamePost)
+	api.Post("/settings/username", handlers.SettingsActionLimiter(), handlers.SettingsUsernamePost)
+	api.Post("/settings/password", handlers.AuthAttemptLimiter(), handlers.SettingsPasswordPost)
+	api.Post("/settings/bio", handlers.SettingsActionLimiter(), handlers.SettingsBioPost)
+	api.Post("/settings/pronouns", handlers.SettingsActionLimiter(), handlers.SettingsPronounsPost)
+	api.Post("/settings/socials", handlers.SettingsActionLimiter(), handlers.SettingsSocialsPost)
+	api.Post("/settings/music", handlers.SettingsUploadLimiter(), handlers.SettingsMusicPost)
+	api.Post("/settings/music/remove", handlers.SettingsActionLimiter(), handlers.SettingsMusicRemovePost)
+	api.Post("/settings/banner", handlers.SettingsUploadLimiter(), handlers.SettingsBannerPost)
+	api.Post("/settings/banner/remove", handlers.SettingsActionLimiter(), handlers.SettingsBannerRemovePost)
+	api.Post("/settings/banner/effect", handlers.SettingsActionLimiter(), handlers.SettingsBannerEffectPost)
+	api.Post("/settings/banner/textbg", handlers.SettingsActionLimiter(), handlers.SettingsBannerTextBgPost)
+	api.Post("/settings/personalization", handlers.SettingsActionLimiter(), handlers.SettingsPersonalizationPost)
+	api.Post("/settings/privacy", handlers.SettingsActionLimiter(), handlers.SettingsPrivacyPost)
 
-	api.Get("/games", handlers.GamesAPI)
+	api.Get("/games", handlers.RequireGamesAvailable, handlers.GamesAPI)
 	api.Post("/games", handlers.GameCreateLimiter(), handlers.GameCreatePost)
 	api.Post("/games/:id", handlers.GameUpdateLimiter(), handlers.GameUpdatePost)
 	api.Post("/games/:id/thumbnails/remove", handlers.GameUpdateLimiter(), handlers.GameThumbRemovePost)
 	api.Post("/games/:id/thumbnails/move", handlers.GameUpdateLimiter(), handlers.GameThumbMovePost)
-	api.Post("/games/:id/rate", handlers.GameRatePost)
-	api.Post("/games/:id/join", handlers.GameJoinPost)
-	api.Post("/games/:id/join/progress", handlers.GameJoinProgressPost)
-	api.Get("/games/:id/servers", handlers.GameServersGet)
+	api.Post("/games/:id/rate", handlers.RequireGamesAvailable, handlers.GameRatePost)
+	api.Post("/games/:id/join", handlers.RequireGamesAvailable, handlers.GameJoinLimiter(), handlers.GameJoinPost)
+	api.Post("/games/:id/join/progress", handlers.RequireGamesAvailable, handlers.GameJoinLimiter(), handlers.GameJoinProgressPost)
+	api.Get("/games/:id/servers", handlers.RequireGamesAvailable, handlers.GameServersGet)
 	api.Post("/gs/:id/leave", handlers.GameserverLeavePost)
 
 	api.Get("/shop/items", handlers.ShopItemsAPI)
 	api.Get("/shop/items/:id", handlers.ShopItemDetailAPI)
 	api.Post("/shop/items", handlers.ShopCreateLimiter(), handlers.ShopItemCreatePost)
-	api.Post("/shop/purchase/:id", handlers.ShopPurchaseAPI)
+	api.Post("/shop/purchase/:id", handlers.SocialActionLimiter(), handlers.ShopPurchaseAPI)
 	api.Get("/shop/owns/:id", handlers.CrateGetAPI)
 	api.Get("/crate/:id", handlers.CrateGetAPI)
 	api.Get("/crate", handlers.CrateGetAPI)
@@ -306,13 +365,13 @@ func Setup(app *fiber.App) {
 	api.Get("/avatar/headshot/:id", handlers.AvatarHeadshotGet)
 	api.Get("/avatar/shop/:type/:id", handlers.ShopRenderGet)
 	api.Get("/avatar/mesh/:id", handlers.AssetRenderGet)
-	api.Post("/avatar/color", handlers.AvatarUpdateColorsPost)
-	api.Post("/avatar/wear", handlers.AvatarWearItemPost)
-	api.Post("/avatar/unwear", handlers.AvatarUnwearItemPost)
-	api.Post("/avatar/outfit/save", handlers.AvatarSaveOutfitPost)
-	api.Post("/avatar/outfit/wear", handlers.AvatarWearOutfitPost)
-	api.Post("/avatar/outfit/delete", handlers.AvatarDeleteOutfitPost)
-	api.Post("/avatar/rerender", handlers.AvatarReRenderPost)
+	api.Post("/avatar/color", handlers.SettingsActionLimiter(), handlers.AvatarUpdateColorsPost)
+	api.Post("/avatar/wear", handlers.SettingsActionLimiter(), handlers.AvatarWearItemPost)
+	api.Post("/avatar/unwear", handlers.SettingsActionLimiter(), handlers.AvatarUnwearItemPost)
+	api.Post("/avatar/outfit/save", handlers.SettingsActionLimiter(), handlers.AvatarSaveOutfitPost)
+	api.Post("/avatar/outfit/wear", handlers.SettingsActionLimiter(), handlers.AvatarWearOutfitPost)
+	api.Post("/avatar/outfit/delete", handlers.SettingsActionLimiter(), handlers.AvatarDeleteOutfitPost)
+	api.Post("/avatar/rerender", handlers.SettingsActionLimiter(), handlers.AvatarReRenderPost)
 
 	api.Get("/gameserver/avatar", handlers.GameserverAvatarBundleGet)
 	api.Get("/gameserver/avatar/:ukey", handlers.GameserverAvatarBundleGet)
@@ -327,7 +386,7 @@ func Setup(app *fiber.App) {
 
 	api.Get("/music/search", handlers.ExternalAPILimiter(), handlers.MusicSearchGet)
 	api.Get("/music/track/:id", handlers.ExternalAPILimiter(), handlers.MusicTrackGet)
-	api.Post("/music/update", handlers.SettingsMusicPost)
+	api.Post("/music/update", handlers.SettingsUploadLimiter(), handlers.SettingsMusicPost)
 
 	api.Post("/create/preview", handlers.CreatePreviewLimiter(), handlers.CreatePreviewPost)
 	api.Get("/assets", handlers.AssetsPage)
@@ -343,6 +402,7 @@ func Setup(app *fiber.App) {
 	api.Get("/livetimer", handlers.LiveTimerAPIGet)
 
 	api.Post("/admin/filter", handlers.FilterTestAPI)
+	api.Post("/admin/filter/settings", handlers.FilterSettingsPost)
 	api.Get("/admin/status", handlers.AdminStatusAPI)
 	api.Get("/admin/gs", handlers.AdminGSServersAPI)
 	api.Get("/admin/gs/health", handlers.AdminGSHealthAPI)
@@ -393,4 +453,5 @@ func Setup(app *fiber.App) {
 	}))
 
 	app.Use(handlers.NotFoundHandler)
+	return nil
 }

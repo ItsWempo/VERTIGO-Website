@@ -336,11 +336,11 @@
 .gmcrd:nth-child(5) { animation-delay: 0.74s; }
 .gmcrd:nth-child(6) { animation-delay: 0.80s; }
 .gmcrd:nth-child(n+7) { animation-delay: 0.86s; }
-.gmcrd:hover {
+a.gmcrd:hover {
     transform: scale(1.04);
     box-shadow: 0 6px 16px rgba(145, 42, 223, 0.12);
 }
-.gmcrd:active {
+a.gmcrd:active {
     transform: scale(0.98) rotateX(-15deg);
     transition: transform var(--dur-press) ease;
 }
@@ -387,13 +387,78 @@
     color: var(--accent);
 }
 
+.shp-lay.games-preview-intro {
+    flex-grow: 0;
+    padding: clamp(28px, 5vw, 54px) 16px 28px;
+    text-align: center;
+    background: radial-gradient(ellipse at center top, var(--accent-soft), transparent 72%);
+}
+
+.games-preview-intro .shp-hdr-block {
+    align-items: center;
+    gap: 8px;
+    animation: landentrysubtlebounce 0.68s var(--ease-out) 0.08s backwards;
+}
+
+.games-preview-icon {
+    box-sizing: border-box;
+    padding: 14px;
+    object-fit: contain;
+    margin-bottom: 6px;
+    border-radius: var(--radius-xl);
+    background: var(--grad-accent);
+    box-shadow: var(--shadow-sm), var(--inset-sheen);
+}
+
+.games-preview-intro .shp-heading {
+    font-size: clamp(1.9rem, 5vw, 3rem);
+    color: var(--accent-ink);
+    text-wrap: balance;
+}
+
+.games-preview-intro .shp-subheading {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-wrap: balance;
+}
+
+.crlpreview .crlcnt {
+    justify-content: safe center;
+    scroll-behavior: auto;
+}
+
+.crlpreview-toggle {
+    margin: 8px 4px 0 auto;
+}
+
+.crlpreview-toggle[hidden] {
+    display: none;
+}
+
+.crlpreview .gmcrd {
+    height: 132px;
+}
+
+.crlpreview .gmthm {
+    filter: blur(8px);
+    transform: scale(1.1);
+}
+
 html.notreq .hrohdg,
 html.notreq .hroprg,
 html.notreq .hrobtns,
 html.notreq .hroimgcnt,
-html.notreq .crlsec,
+html.notreq .crlsec:not(.crlpreview),
 html.notreq .vrvsec {
     animation: none !important;
+}
+
+.games-preview-intro[data-reduced-motion] .shp-hdr-block,
+.crlpreview[data-reduced-motion],
+.crlpreview[data-reduced-motion] .gmcrd {
+    animation: none;
 }
 
 @media (max-width: 768px) {

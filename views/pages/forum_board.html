@@ -6,14 +6,14 @@
 <link rel="stylesheet" href="/static/css/clan.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/forum.css?v={{.AssetV}}">
 <link rel="stylesheet" href="/static/css/image-picker.css?v={{.AssetV}}">
-<div class="wrap">
+<main class="wrap" aria-labelledby="forumBoardTitle">
     <div class="cont">
         <div class="studs"></div>
-        <div class="bar">
+        <div class="bar fbd-board-bar">
             <span class="title">Forum</span>
             <div class="pill">
-                <img src="/static/useful/icons/search.png" class="icon" alt="Search">
-                <input type="text" class="input" placeholder="search shown threads" id="forumBarSearch" autocomplete="off">
+                <img src="/static/useful/icons/search.png" class="icon" alt="">
+                <input type="search" class="input" placeholder="search shown threads" id="forumBarSearch" aria-label="Search shown threads in the header" autocomplete="off">
             </div>
             <div class="barbtns">
                 <a href="/forum" hx-get="/forum" hx-target="body" hx-push-url="true" class="button barbtn">Back to forum</a>
@@ -27,13 +27,13 @@
                         <span>Home</span>
                     </a>
                     <span class="fbd-dir-sep" aria-hidden="true">/</span>
-                    <strong class="fbd-dir-cur">{{.Board.Name}}</strong>
+                    <strong class="fbd-dir-cur" aria-current="page">{{.Board.Name}}</strong>
                 </nav>
 
                 <div class="fbd-card fbd-sub-hero" style="{{.Board.ToneStyle}}">
                     <div class="fbd-banner">
                         <span class="fbd-img" style="{{.Board.ImageStyle}}" aria-hidden="true"></span>
-                        <h1 class="fbd-name">{{.Board.Name}}</h1>
+                        <h1 class="fbd-name" id="forumBoardTitle">{{.Board.Name}}</h1>
                     </div>
                     <div class="fbd-info">
                         <span class="fbd-studs" aria-hidden="true"></span>
@@ -76,7 +76,7 @@
                         </button>
 
                         <div class="setinbox fbd-search">
-                            <input type="search" class="setin" id="fthSearchInput" name="q" placeholder="Search shown threads" autocomplete="off" maxlength="80" aria-label="Search threads in {{.Board.Name}}">
+                            <input type="search" class="setin" id="fthSearchInput" name="q" placeholder="Search threads" autocomplete="off" maxlength="80" aria-label="Search shown threads in {{.Board.Name}}">
                         </div>
                     </div>
 
@@ -158,5 +158,5 @@
             </div>
         </div>
     </div>
-</div>
+</main>
 <script type="module" src="/static/js/forum/forum.js?v={{.AssetV}}"></script>

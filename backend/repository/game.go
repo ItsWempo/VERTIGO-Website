@@ -354,8 +354,14 @@ func (r *GameRepository) UpdateWithTriggerWarnings(id int, name, description, ge
 	return err
 }
 
+const popularGamesQuery = "SELECT " + gameSelectColumns + " FROM games g LEFT JOIN users u ON g.creatorid = u.id WHERE g.private = 0 AND g.locked = 0 ORDER BY g.visits DESC, g.id DESC"
+
 func (r *GameRepository) GetPopularGames(limit int) ([]*models.Game, error) {
-	return r.queryGames("SELECT "+gameSelectColumns+" FROM games g LEFT JOIN users u ON g.creatorid = u.id WHERE g.private = 0 AND g.locked = 0 ORDER BY g.visits DESC, g.id DESC LIMIT ?", limit)
+	return r.queryGames(popularGamesQuery+" LIMIT ?", limit)
+}
+
+func (r *GameRepository) GetPublicGames() ([]*models.Game, error) {
+	return r.queryGames(popularGamesQuery)
 }
 
 func (r *GameRepository) GetTopPlayingGames(limit int) ([]*models.Game, error) {

@@ -1,0 +1,23 @@
+{{if .Partial}}<title>{{.Title}}</title>{{end}}
+<link rel="stylesheet" href="/static/css/land.css?v={{.AssetV}}">
+<main class="wrap">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar">
+            <span class="title">Play</span>
+            <div class="barbtns">
+                <button hx-get="/" hx-target="body" hx-push-url="true" class="button barbtn">Go back</button>
+            </div>
+        </header>
+        <div class="pane">
+            <div class="shp-lay games-preview-intro"{{if .ViewerReducedMotion}} data-reduced-motion{{end}}>
+                <div class="shp-hdr-block">
+                    <img class="games-preview-icon" src="/static/useful/icons/m/games.png" width="64" height="64" alt="">
+                    <h1 class="shp-heading">{{.Heading}}</h1>
+                    <p class="shp-subheading">Rave is almost here, and we're excited to show you all! :3</p>
+                </div>
+            </div>
+            {{template "components/landing/game_carousel" .}}
+        </div>
+    </div>
+</main>

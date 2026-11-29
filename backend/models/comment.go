@@ -44,6 +44,7 @@ type CommentSection struct {
 	HasMore    bool
 	CanPost    bool
 	IsLoggedIn bool
+	ViewerID   int
 	CSRF       string
 	Error      string
 }

@@ -114,6 +114,10 @@ func ShopRenderGet(c fiber.Ctx) error {
 	if err != nil || itemID <= 0 {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid item ID")
 	}
+	if known, _ := models.NormalizeShopCategory(normType); known == "all" {
+		return c.Status(fiber.StatusBadRequest).SendString("Invalid item type")
+	}
+	idParam = strconv.Itoa(itemID)
 
 	cachePath := filepath.Join("static", "renders", "shop", normType, idParam+".png")
 	if fi, err := os.Stat(cachePath); err == nil && fi.Size() > 0 {
@@ -122,6 +126,18 @@ func ShopRenderGet(c fiber.Ctx) error {
 			c.Set("Cache-Control", "public, max-age=86400")
 			return c.Send(imgBytes)
 		}
+	}
+
+	if service.Shop == nil {
+		return c.Status(fiber.StatusServiceUnavailable).SendString("Shop service unavailable")
+	}
+	item, err := service.Shop.GetShopItemByID(itemID)
+	if err != nil || item == nil || item.Deleted != 0 {
+		return c.Status(fiber.StatusNotFound).SendString("Item not found")
+	}
+	if itemType, _ := models.NormalizeShopCategory(item.Type); itemType != "all" {
+		normType = itemType
+		cachePath = filepath.Join("static", "renders", "shop", normType, idParam+".png")
 	}
 
 	imgBytes, err := renderer.RenderShopItem(normType, itemID)
@@ -274,13 +290,13 @@ func AvatarEditorPage(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/avatar", fiber.Map{
-		"Title":      "Avatar Editor - VERTEXIA",
-		"User":       user,
-		"Avatar":     avatarData,
-		"Inventory":  inventory,
-		"Equipped":   equipped,
-		"Outfits":    outfits,
-		"ActiveCat":  "all",
+		"Title":     "Avatar Editor - VERTEXIA",
+		"User":      user,
+		"Avatar":    avatarData,
+		"Inventory": inventory,
+		"Equipped":  equipped,
+		"Outfits":   outfits,
+		"ActiveCat": "all",
 	}, "layouts/main")
 }
 
@@ -451,7 +467,7 @@ func AvatarSaveOutfitPost(c fiber.Ctx) error {
 
 	outfit, err := service.Avatar.CreateOutfit(user.ID, name)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).JSON(fiber.Map{"error": err.Error()})
 	}
 
 	return c.JSON(fiber.Map{

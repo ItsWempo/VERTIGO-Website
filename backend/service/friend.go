@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -43,11 +44,11 @@ func (s *FriendService) GetFriendStatus(userID, targetID int) (string, error) {
 	return s.friendRepo.GetFriendStatus(userID, targetID)
 }
 
-func (s *FriendService) GetPendingRequestCount(userID int) (int, error) {
+func (s *FriendService) GetPendingRequestCount(ctx context.Context, userID int) (int, error) {
 	if userID <= 0 {
 		return 0, nil
 	}
-	return s.friendRepo.GetPendingRequestCount(userID)
+	return s.friendRepo.GetPendingRequestCount(ctx, userID)
 }
 
 func (s *FriendService) GetFriendsList(userID int) ([]*models.FriendUserInfo, error) {
@@ -76,13 +77,13 @@ func (s *FriendService) GetFriendRequestsPageData(userID int) ([]*models.FriendU
 	return incoming, outgoing, friends, nil
 }
 
-func (s *FriendService) SendFriendRequest(senderID, targetID int) error {
+func (s *FriendService) SendFriendRequest(senderID, targetID int) (bool, error) {
 	if err := s.checkFriendAction("send", senderID, targetID); err != nil {
-		return err
+		return false, err
 	}
 	exists, err := s.userRepo.UserExists(targetID)
 	if err != nil || !exists {
-		return errors.New("user not found")
+		return false, errors.New("user not found")
 	}
 	return s.friendRepo.SendRequest(senderID, targetID)
 }

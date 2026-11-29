@@ -1,0 +1,84 @@
+{{template "components/trades/styles" .}}
+<main class="wrap trade-wrap" hx-history="false">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar trade-bar">
+            <h1 class="title">{{if .CounterOf}}Counteroffer{{else}}New Trade{{end}}</h1>
+            <div class="barbtns"><a href="/trades" class="button barbtn">Back to Trades</a></div>
+        </header>
+        <div class="pane trade-pane">
+            {{if .TradeError}}<p class="trade-error" role="alert">{{.TradeError}}</p>{{end}}
+            {{if .Blocked}}
+            <a href="/settings?tab=privacy" class="shp-cat-item trade-settings-link">Privacy Settings</a>
+            {{else}}
+            <form class="trade-composer" id="tradeComposer" method="post" action="/trades/new/{{.Partner.ID}}" hx-boost="false" data-trade-composer data-slots="{{.Slots}}">
+                <input type="hidden" name="csrf" value="{{.CSRF}}">
+                <input type="hidden" name="request_key" value="{{.TradeKey}}">
+                <input type="hidden" name="counter_of" value="{{.CounterOf}}">
+                <div class="trade-sides">
+                    {{range .Sides}}{{$side := .}}
+                    <section class="frncrd trade-side" data-trade-side>
+                        <h2 class="setttl">{{.Title}}</h2>
+                        {{template "components/trades/party" .Party}}
+                        <label class="trade-amount" for="{{.Field}}-vertices">
+                            <span class="trade-muted">Vertices</span>
+                            <span class="setinbox">
+                                <img class="shp-price-ico" src="/static/useful/icons/verticec.png" alt="">
+                                <input class="setin" id="{{.Field}}-vertices" name="{{.Field}}_vertices" data-trade-vertices type="number" min="0" max="{{.MaxVertices}}" step="1" inputmode="numeric" value="{{if .Vertices}}{{.Vertices}}{{end}}" placeholder="0">
+                            </span>
+                        </label>
+                        <div class="trade-inventory-heading">
+                            <h3 class="trade-subtitle">Specials</h3>
+                            <span class="trade-muted" data-trade-count-selected aria-live="polite"></span>
+                        </div>
+                        {{if .Items}}
+                        <div class="trade-item-grid trade-inventory">
+                            {{range .Items}}
+                            <label class="shp-card trade-option">
+                                <input type="checkbox" name="{{$side.Field}}" value="{{.CrateID}}" data-trade-item{{if index $side.Selected .CrateID}} checked{{end}}>
+                                {{template "components/trades/item" .}}
+                            </label>
+                            {{end}}
+                        </div>
+                        {{else}}
+                        <p class="trade-muted">No Specials available.</p>
+                        {{end}}
+                    </section>
+                    {{end}}
+                </div>
+                <div class="trade-footer">
+                    <p class="trade-muted">Listed Specials are unavailable for trade.</p>
+                    <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Make Offer</span></button>
+                </div>
+                <p class="trade-error" role="alert" data-trade-error hidden></p>
+            </form>
+            <dialog class="set-account-dialog trade-review" aria-labelledby="trade-review-title" data-trade-review>
+                <header>
+                    <h2 class="setttl" id="trade-review-title">Review Offer</h2>
+                    <p class="trade-muted">Offer to @{{.Partner.Username}}</p>
+                </header>
+                <div class="trade-sides trade-review-sides">
+                    {{range .Sides}}
+                    <section class="frncrd trade-side" data-trade-review-side>
+                        <h3 class="trade-subtitle">{{.Title}}</h3>
+                        <div class="trade-vertices" data-trade-review-vertices hidden>
+                            <span class="shp-price-val">
+                                <img class="shp-price-ico" src="/static/useful/icons/verticec.png" alt="">
+                                <span data-trade-review-amount></span>
+                            </span>
+                        </div>
+                        <div class="trade-item-grid trade-review-items" data-trade-review-items></div>
+                        <p class="trade-muted" data-trade-review-empty hidden>Nothing on this side.</p>
+                    </section>
+                    {{end}}
+                </div>
+                <div class="set-account-dialog-actions">
+                    <button class="shp-cat-item" type="button" data-trade-edit autofocus>Back to Offer</button>
+                    <button class="primary hpyprim hpyinl hpysm" type="submit" form="tradeComposer" data-trade-send><span>Send Offer</span></button>
+                </div>
+            </dialog>
+            {{end}}
+        </div>
+    </div>
+</main>
+{{if not .Blocked}}<script src="/static/js/trades/trades.js?v={{.AssetV}}"></script>{{end}}

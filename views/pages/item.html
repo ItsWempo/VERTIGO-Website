@@ -62,7 +62,12 @@ window.updateItemTabIndicator = function() {
                     <div class="shpitm-infocol">
                         <div class="adm-card shpitm-titlecard">
                             <div class="shpitm-titlehdr">
-                                <h1 class="shpitm-title">{{if not .CanViewFull}}[Content Pending]{{else}}{{.Item.Name}}{{end}}</h1>
+                                <div class="shpitm-titleline">
+                                    <h1 class="shpitm-title">{{if not .CanViewFull}}[Content Pending]{{else}}{{.Item.Name}}{{end}}</h1>
+                                    {{if and .IsLoggedIn (eq .Item.ApprovalState "approved") (or (ne .Item.CreatorType "user") (ne .Item.CID .UserID))}}
+                                    {{template "components/reports/flag" (printf "item/%d" .Item.ID)}}
+                                    {{end}}
+                                </div>
                                 <span class="shpitm-creator">By <a href="/user/{{.Item.CID}}" hx-get="/user/{{.Item.CID}}" hx-target="body" hx-push-url="true" class="adm-owner-link"><img src="/api/v1/avatar/headshot/{{.Item.CID}}.png" alt="" class="shpitm-creator-pfp" onerror="this.src='/static/useful/temp/pfp.png';">{{.Item.CreatorName}}</a>{{if .CreatorCertified}}<span class="ttpcnt shpitm-creatorbadge"><img src="/static/useful/icons/badge_creator.png" alt="Certified Creator"><span class="ttptxt">This user is a certified item creator!</span></span>{{end}}</span>
                             </div>
                             <div class="shpitm-priceblock">

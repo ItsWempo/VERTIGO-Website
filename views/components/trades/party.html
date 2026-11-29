@@ -1,0 +1,14 @@
+{{if .ID}}
+<a class="frntop trade-party" href="/user/{{.ID}}">
+    <span class="frnavt"><img src="/api/v1/avatar/headshot/{{.ID}}.png" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png'" alt="" loading="lazy"></span>
+    <span class="frndtl">
+        <span class="frndn">{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Username}}{{end}}</span>
+        <span class="frnun">@{{.Username}}</span>
+    </span>
+</a>
+{{else}}
+<span class="frntop trade-party">
+    <span class="frnavt"><img src="/static/useful/temp/pfp.png" alt=""></span>
+    <span class="frndn">Deleted user</span>
+</span>
+{{end}}

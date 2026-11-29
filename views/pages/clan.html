@@ -43,6 +43,7 @@
                     </div>
                 </div>
                 <div class="prfact">
+                    {{if and .IsLoggedIn (not .IsOwner)}}{{template "components/reports/flag" (printf "clan/%d" .Clan.ID)}}{{end}}
                     <div class="cln-hdract">
                         {{if .CanManageClan}}
                         <a href="/create/clans/{{.Clan.ID}}/edit" hx-get="/create/clans/{{.Clan.ID}}/edit" hx-target="body" hx-push-url="true" class="primary hpyprim hpyinl hpysm" style="text-decoration: none;">
@@ -205,7 +206,7 @@
                         {{end}}
                         <div class="cln-announce-list">
                             {{range .Clan.Announcements}}
-                            <article class="cln-announce">
+                            <article class="cln-announce" id="clan-announcement-{{.ID}}">
                                 <div class="cln-announce-head">
                                     <a href="/user/{{.UserID}}" hx-get="/user/{{.UserID}}" hx-target="body" hx-push-url="true" class="cln-announce-avt">
                                         <img src="/api/v1/avatar/headshot/{{.UserID}}.png" alt="{{.Author}}" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
@@ -218,6 +219,7 @@
                                         </div>
                                         {{if .Title}}<h3 class="cln-announce-ttl">{{.Title}}</h3>{{end}}
                                     </div>
+                                    {{if and $.IsLoggedIn (ne .UserID $.UserID)}}{{template "components/reports/flag" (printf "clan-announcement/%d" .ID)}}{{end}}
                                     {{if or $.CanPostAnnouncement (eq .UserID $.UserID)}}
                                     <button type="button" class="avtwrmv cln-del" title="Delete announcement" aria-label="Delete announcement" onclick="window.deleteClanAnnouncement({{$.Clan.ID}}, {{.ID}}, this)">
                                         <i class="fa-solid fa-trash" aria-hidden="true"></i>
@@ -253,7 +255,7 @@
                             {{end}}
                             <div class="pstlst shpitm-pstlst" id="clnWallPosts">
                                 {{range .Clan.Wall}}
-                                <div class="pstitm" data-id="{{.ID}}" data-author-id="{{.UserID}}" data-author="{{.Author}}">
+                                <div class="pstitm" id="clan-post-{{.ID}}" data-id="{{.ID}}" data-author-id="{{.UserID}}" data-author="{{.Author}}">
                                     <div class="pstcrd">
                                         <div class="pstavt">
                                             <img src="/api/v1/avatar/headshot/{{.UserID}}.png" alt="{{.Author}}" onerror="this.src='/static/useful/temp/pfp.png';">
@@ -267,6 +269,7 @@
                                             </div>
                                         </div>
                                         <div class="pstact">
+                                            {{if and $.IsLoggedIn (ne .UserID $.UserID)}}{{template "components/reports/flag" (printf "clan-post/%d" .ID)}}{{end}}
                                             {{if $.CanPostWall}}
                                             <button type="button" class="pstrct" title="React" aria-label="React to post" onclick="window.reactClanWallPost({{$.Clan.ID}}, {{.ID}}, this)">
                                                 <img src="/static/useful/icons/fadd.png" alt="" class="pstico">

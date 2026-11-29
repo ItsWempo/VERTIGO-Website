@@ -41,7 +41,8 @@ type Service struct {
 }
 
 type apiRequest struct {
-	Content string `json:"content"`
+	Content  string `json:"content"`
+	Evidence bool   `json:"evidence,omitempty"`
 }
 
 type apiHandler struct {
@@ -115,6 +116,14 @@ func Start(cfg Config) (*Service, error) {
 }
 
 func (s *Service) Check(ctx context.Context, content string) (*Result, error) {
+	return s.check(ctx, content, false)
+}
+
+func (s *Service) CheckEvidence(ctx context.Context, content string) (*Result, error) {
+	return s.check(ctx, content, true)
+}
+
+func (s *Service) check(ctx context.Context, content string, evidence bool) (*Result, error) {
 	if s == nil {
 		return nil, ErrUnavailable
 	}
@@ -123,7 +132,7 @@ func (s *Service) Check(ctx context.Context, content string) (*Result, error) {
 		return nil, err
 	}
 
-	body, err := json.Marshal(apiRequest{Content: content})
+	body, err := json.Marshal(apiRequest{Content: content, Evidence: evidence})
 	if err != nil {
 		return nil, fmt.Errorf("encode filter request: %w", err)
 	}
@@ -187,7 +196,7 @@ func (h apiHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), h.timeout)
 	defer cancel()
-	result, err := h.classifier.classify(ctx, content)
+	result, err := h.classifier.classify(ctx, content, body.Evidence)
 	if err != nil {
 		log.Printf("Filter API classification failed: %v", err)
 		writeAPIError(w, http.StatusBadGateway, "classification failed")

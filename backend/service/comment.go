@@ -101,6 +101,9 @@ func (s *CommentService) Post(viewer *models.User, target CommentTarget, parentI
 			return nil, fmt.Errorf("whoa, slow down! wait %s before posting again", s.cooldown.FormatRemaining(remaining))
 		}
 	}
+	if err := moderateText(body); err != nil {
+		return nil, err
+	}
 	id, err := s.repo.Create(target.Kind, target.ID, viewer.ID, parentID, body)
 	if err != nil {
 		return nil, err

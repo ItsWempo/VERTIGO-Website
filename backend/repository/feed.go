@@ -121,6 +121,21 @@ func (r *FeedRepository) GetFeedPostByID(id, currentUserID int) (*models.FeedPos
 	return post, err
 }
 
+func (r *FeedRepository) GetLegacyFeedReplyTarget(legacyID int) (postID, commentID int, err error) {
+	if r.db == nil {
+		return 0, 0, nil
+	}
+	err = r.db.QueryRow(`SELECT c.feed_id, c.id
+		FROM legacy_feed_reply_links l
+		JOIN feed_comments c ON c.id = l.comment_id
+		WHERE l.legacy_id = ? AND c.feed_type = 'worldwide' AND c.removed = 'false'`,
+		legacyID).Scan(&postID, &commentID)
+	if err == sql.ErrNoRows {
+		return 0, 0, nil
+	}
+	return postID, commentID, err
+}
+
 func (r *FeedRepository) GetFriendsFeedPostByID(id, currentUserID int) (*models.FeedPost, error) {
 	if r.db == nil {
 		return nil, nil

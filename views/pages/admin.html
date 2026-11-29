@@ -27,9 +27,10 @@
                             <button class="tabbtn{{if eq .ActiveTab "status"}} active{{end}}" onclick="window.switchAdminTab('status', event)">Status</button>
                             <button class="tabbtn{{if eq .ActiveTab "servers"}} active{{end}}" onclick="window.switchAdminTab('servers', event)">Servers</button>
                             <button class="tabbtn{{if eq .ActiveTab "users"}} active{{end}}" onclick="window.switchAdminTab('users', event)">Users</button>
-                            <button class="tabbtn{{if eq .ActiveTab "reports"}} active{{end}}" onclick="window.switchAdminTab('reports', event)">Reports</button>
+                            <a class="tabbtn adm-tab-link{{if eq .ActiveTab "reports"}} active{{end}}" href="/admin?tab=reports" hx-boost="false"{{if eq .ActiveTab "reports"}} aria-current="page"{{end}}>Reports</a>
                             <button class="tabbtn{{if eq .ActiveTab "assets"}} active{{end}}" onclick="window.switchAdminTab('assets', event)">Assets</button>
                             <button class="tabbtn{{if eq .ActiveTab "shop"}} active{{end}}" onclick="window.switchAdminTab('shop', event)">Shop Items</button>
+                            <a class="tabbtn adm-tab-link{{if eq .ActiveTab "promocodes"}} active{{end}}" href="/admin?tab=promocodes" hx-boost="false"{{if eq .ActiveTab "promocodes"}} aria-current="page"{{end}}>Promo Codes</a>
                             <button class="tabbtn{{if eq .ActiveTab "banners"}} active{{end}}" onclick="window.switchAdminTab('banners', event)">Banners</button>
                             <button class="tabbtn{{if eq .ActiveTab "gamemedia"}} active{{end}}" onclick="window.switchAdminTab('gamemedia', event); window.fetchAdminGameMedia()">Game Media</button>
                             <button class="tabbtn{{if eq .ActiveTab "clanmedia"}} active{{end}}" onclick="window.switchAdminTab('clanmedia', event)">Clan Media</button>
@@ -273,10 +274,13 @@
                             </div>
 
                             <div id="tab-reports" class="settabcntnt{{if eq .ActiveTab "reports"}} active{{end}}">
-                                <div class="setcrd">
-                                    <h3 class="setttl">Reports</h3>
-                                </div>
+                                {{if eq .ActiveTab "reports"}}{{template "components/admin/reports" .Reports}}{{end}}
                             </div>
+                            {{if eq .ActiveTab "promocodes"}}
+                            <div id="tab-promocodes" class="settabcntnt active">
+                                {{template "components/admin/promo_codes" .}}
+                            </div>
+                            {{end}}
 
                             <div id="tab-assets" class="settabcntnt{{if eq .ActiveTab "assets"}} active{{end}}">
                                 <div class="setcrd">
@@ -641,11 +645,20 @@
 
                             <div id="tab-filter" class="settabcntnt{{if eq .ActiveTab "filter"}} active{{end}}">
                                 <div class="setcrd">
-                                    <h3 class="setttl">Content Filter</h3>
-
+                                    <div class="persrow">
+                                        <h3 class="setttl" id="filterEnabledLabel">Site-wide text filter</h3>
+                                        <label class="tgl">
+                                            <input type="checkbox" role="switch" id="filterEnabled" aria-labelledby="filterEnabledLabel" aria-describedby="filterSettingsStatus" data-csrf="{{.CSRF}}"{{if and .FilterSettingsReady .FilterEnabled}} checked{{end}}{{if not (and .CanManageFilter .FilterSettingsReady)}} disabled{{end}}>
+                                            <span class="tgltrack"><span class="tglknob"></span></span>
+                                        </label>
+                                    </div>
+                                    <div id="filterSettingsStatus" class="adm-filter-status" role="status" aria-live="polite">{{if not .FilterSettingsReady}}Filter settings are unavailable.{{else if not .CanManageFilter}}Head Managers and above can change this setting.{{end}}</div>
                                     {{if not .FilterReady}}
-                                    <div class="adm-filter-alert">Filter API not configured.</div>
+                                    <div class="adm-filter-alert">TypeSafe is unavailable. The filter requires a configured TypeSafe service.</div>
                                     {{end}}
+                                </div>
+                                <div class="setcrd">
+                                    <h3 class="setttl">Test the filter</h3>
 
                                     <div class="setareabox adm-filter-box">
                                         <textarea id="filterContent" class="setarea" maxlength="{{.MaxContent}}" placeholder="Content to check" spellcheck="false"{{if not .FilterReady}} disabled{{end}}></textarea>

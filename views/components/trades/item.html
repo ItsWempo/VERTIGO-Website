@@ -1,0 +1,11 @@
+<span class="avtitmimg">
+    {{if and .ItemID .Type}}
+    <img src="/api/v1/avatar/shop/{{.Type}}/{{.ItemID}}" onerror="this.onerror=null;this.src='/static/useful/icons/missing.png'" alt="" loading="lazy">
+    {{else}}
+    <img src="/static/useful/icons/missing.png" alt="" loading="lazy">
+    {{end}}
+</span>
+<span class="avtitmmeta">
+    <span class="avtitmnm" title="{{.Name}}">{{.Name}}</span>
+    {{if .Serial}}<span class="avtitmcr">Serial #{{.Serial}}</span>{{end}}
+</span>

@@ -338,10 +338,11 @@ const setupSettingsFormListeners = () => {
             return;
         }
 
-        if (form.action.includes('/settings/personalization') || form.action.includes('/settings/privacy')) {
+        const actionPath = new URL(form.action).pathname;
+        const isPrivacy = actionPath === '/settings/privacy';
+        if (actionPath === '/settings/personalization' || isPrivacy) {
             e.preventDefault();
 
-            const isPrivacy = form.action.includes('/settings/privacy');
             const msgId = isPrivacy ? 'privacyMsg' : 'personalizationMsg';
 
             if (!isPrivacy && window.persCSSeditor) {

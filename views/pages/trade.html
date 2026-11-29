@@ -1,0 +1,66 @@
+{{template "components/trades/styles" .}}
+<main class="wrap trade-wrap" hx-history="false">
+    <div class="cont">
+        <div class="studs" aria-hidden="true"></div>
+        <header class="bar trade-bar">
+            <h1 class="title">Trade Offer</h1>
+            <div class="barbtns"><a href="/trades?tab={{.BackTab}}" class="button barbtn">Back to Trades</a></div>
+        </header>
+        <div class="pane trade-pane">
+            <header class="frncrd trade-overview">
+                {{template "components/trades/party" .Partner}}
+                <div class="trade-row-meta">
+                    <span class="trade-state" data-state="{{.Offer.State}}">{{.Offer.StateLabel}}</span>
+                    <time datetime="{{.Offer.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Offer.CreatedAt.Format "Jan 2, 2006"}}</time>
+                </div>
+            </header>
+            {{if .TradeError}}<p class="trade-error" role="alert">{{.TradeError}}</p>{{end}}
+            <div class="trade-sides">
+                {{range .Sides}}
+                <section class="frncrd trade-side">
+                    <h2 class="setttl">{{.Title}}</h2>
+                    {{if .Items}}
+                    <div class="trade-item-grid">
+                        {{range .Items}}
+                        {{if .ItemID}}
+                        <a class="shp-card" href="/shop/item/{{.ItemID}}">{{template "components/trades/item" .}}</a>
+                        {{else}}
+                        <div class="shp-card trade-static-card">{{template "components/trades/item" .}}</div>
+                        {{end}}
+                        {{end}}
+                    </div>
+                    {{else if not .Vertices}}<p class="trade-muted">Nothing on this side.</p>{{end}}
+                    {{if .Vertices}}
+                    <div class="trade-vertices"><span class="shp-price-val"><img class="shp-price-ico" src="/static/useful/icons/verticec.png" alt=""> {{.Vertices}} {{if eq .Vertices 1}}Vertex{{else}}Vertices{{end}}</span></div>
+                    {{end}}
+                </section>
+                {{end}}
+            </div>
+
+            {{if eq .Offer.State "pending"}}
+            <div class="trade-footer">
+                <p class="trade-muted">Expires <time datetime="{{.Offer.ExpiresAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Offer.ExpiresAt.Format "Jan 2, 2006 at 3:04 PM MST"}}</time></p>
+                <form class="trade-actions" method="post" action="/trades/{{.Offer.ID}}" hx-boost="false" onsubmit="return event.submitter?.value !== 'accept' || confirm('Accept this trade? Completed trades are final.')">
+                    <input type="hidden" name="csrf" value="{{.CSRF}}">
+                    {{if .Incoming}}
+                    <button class="primary hpydng hpyinl hpysm" type="submit" name="action" value="decline"><span>Decline</span></button>
+                    {{if .CanAccept}}
+                    <a class="primary hpywrn hpyinl hpysm trade-link" href="/trades/{{.Offer.ID}}/counter"><span>Counter</span></a>
+                    <button class="primary hpysuc hpyinl hpysm" type="submit" name="action" value="accept"><span>Accept</span></button>
+                    {{end}}
+                    {{else}}
+                    <button class="primary hpydng hpyinl hpysm" type="submit" name="action" value="cancel"><span>Cancel Offer</span></button>
+                    {{end}}
+                </form>
+            </div>
+            {{if and .Incoming (not .CanAccept)}}<p class="trade-muted">Trading is unavailable between these accounts.</p>{{end}}
+            {{end}}
+            {{if or .Offer.CounterOf .Offer.CounterID}}
+            <nav class="trade-actions" aria-label="Related offers">
+                {{if .Offer.CounterOf}}<a href="/trades/{{.Offer.CounterOf}}" class="shp-cat-item">Previous offer</a>{{end}}
+                {{if .Offer.CounterID}}<a href="/trades/{{.Offer.CounterID}}" class="shp-cat-item">View counteroffer</a>{{end}}
+            </nav>
+            {{end}}
+        </div>
+    </div>
+</main>

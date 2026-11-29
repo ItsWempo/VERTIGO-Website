@@ -49,3 +49,39 @@ document.addEventListener('click', function(event) {
         });
     }
 });
+
+(function() {
+    function closeMore(menu) {
+        if (menu.contains(document.activeElement)) {
+            menu.querySelector('summary').focus({preventScroll: true});
+        }
+        menu.open = false;
+    }
+
+    document.addEventListener('click', function(event) {
+        const menu = document.querySelector('.mobmore[open]');
+        if (menu && (!menu.contains(event.target) || event.target.closest('.mobmore-panel a'))) {
+            closeMore(menu);
+        }
+    });
+
+    document.addEventListener('focusin', function(event) {
+        const menu = document.querySelector('.mobmore[open]');
+        if (menu && !menu.contains(event.target)) menu.open = false;
+    });
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+
+        const menu = document.querySelector('.mobmore[open]');
+        if (menu) {
+            event.preventDefault();
+            closeMore(menu);
+        }
+    });
+
+    document.addEventListener('htmx:beforeHistorySave', function() {
+        const menu = document.querySelector('.mobmore[open]');
+        if (menu) menu.open = false;
+    });
+})();

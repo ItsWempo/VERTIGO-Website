@@ -37,16 +37,16 @@ func (s *UserService) IsFollowing(userID, targetID int) (bool, error) {
 	return s.userRepo.IsFollowing(userID, targetID)
 }
 
-func (s *UserService) SetFollowing(userID, targetID int, follow bool) error {
+func (s *UserService) SetFollowing(userID, targetID int, follow bool) (bool, error) {
 	if s.userRepo == nil || userID <= 0 || targetID <= 0 || userID == targetID {
-		return errors.New("invalid follow request")
+		return false, errors.New("invalid follow request")
 	}
 	target, err := s.userRepo.GetByID(targetID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if target == nil {
-		return errors.New("user not found")
+		return false, errors.New("user not found")
 	}
 	return s.userRepo.SetFollowing(userID, targetID, follow)
 }
@@ -161,6 +161,9 @@ func (s *UserService) ChangeDisplayName(userID int, newDisplayName string) error
 		return errors.New("New display name must be different from current display name")
 	}
 
+	if err := moderateText(html.UnescapeString(newDisplayName)); err != nil {
+		return err
+	}
 	return s.userRepo.ChangeDisplayName(userID, newDisplayName, user.DisplayName)
 }
 
@@ -194,6 +197,9 @@ func (s *UserService) ChangeUsername(userID int, currentUsername, newUsername st
 		return errors.New("Username can only contain alphanumeric characters")
 	}
 
+	if err := moderateText(newUsername); err != nil {
+		return err
+	}
 	return s.userRepo.ChangeUsername(userID, currentUsername, newUsername, 100)
 }
 
@@ -232,7 +238,10 @@ func (s *UserService) ChangePassword(userID int, currentPassword, newPassword, r
 		return errors.New("Hashing error")
 	}
 
-	return s.userRepo.UpdatePassword(userID, newHashed)
+	if err := s.userRepo.UpdatePassword(userID, newHashed); err != nil {
+		return err
+	}
+	return s.userRepo.DeleteRememberTokensForUser(userID)
 }
 
 func (s *UserService) UpdateBio(userID int, bio string) error {
@@ -248,6 +257,9 @@ func (s *UserService) UpdateBio(userID int, bio string) error {
 		return errors.New("Bio cannot be longer than 1024 characters")
 	}
 
+	if err := moderateText(bio); err != nil {
+		return err
+	}
 	return s.userRepo.UpdateBio(userID, escapedBio)
 }
 
@@ -264,6 +276,9 @@ func (s *UserService) UpdatePronouns(userID int, pronouns string) error {
 		return errors.New("Pronouns cannot be longer than 16 characters")
 	}
 
+	if err := moderateText(pronouns); err != nil {
+		return err
+	}
 	return s.userRepo.UpdatePronouns(userID, escapedPronouns)
 }
 

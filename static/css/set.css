@@ -65,6 +65,27 @@
     text-decoration: underline !important;
 }
 
+.set-account-dialog {
+    box-sizing: border-box;
+    width: min(460px, calc(100% - 32px));
+    padding: 24px;
+    background: var(--surface-raised);
+    border: var(--bd-hair);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.set-account-dialog::backdrop {
+    background: var(--shade);
+}
+
+.set-account-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
 .vrthl {
     color: var(--accent) !important;
     font-weight: 700 !important;

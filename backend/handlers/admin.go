@@ -305,6 +305,10 @@ func canModerateTarget(adminUser, targetUser *models.User) bool {
 }
 
 func AdminIndex(c fiber.Ctx) error {
+	return renderAdminIndex(c, nil)
+}
+
+func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 	partial := c.Get("X-Admin-Image-Queue") == "true"
 	c.Vary("X-Admin-Image-Queue")
 	if partial {
@@ -319,13 +323,31 @@ func AdminIndex(c fiber.Ctx) error {
 	}
 
 	activeTab := c.Query("tab", "status")
+	if promoForm != nil {
+		activeTab = "promocodes"
+	}
 	if partial && activeTab != "forumimages" && activeTab != "feedimages" {
 		return c.SendStatus(fiber.StatusNotFound)
 	}
 	switch activeTab {
-	case "status", "servers", "users", "reports", "assets", "shop", "banners", "clanmedia", "gamemedia", "forumimages", "feedimages", "logs", "filter":
+	case "status", "servers", "users", "reports", "assets", "shop", "promocodes", "banners", "clanmedia", "gamemedia", "forumimages", "feedimages", "logs", "filter":
 	default:
 		activeTab = "status"
+	}
+
+	var promoCodes []models.PromoCode
+	if activeTab == "promocodes" {
+		c.Set(fiber.HeaderCacheControl, "private, no-store")
+		if database.DB == nil || service.Shop == nil {
+			return serveErrorPage(c, fiber.StatusServiceUnavailable)
+		}
+		promoCodes, err = service.Shop.RecentPromoCodes(c.Context())
+		if err != nil {
+			return internalErrorPage(c, fmt.Errorf("list promo codes: %w", err))
+		}
+		if promoForm == nil {
+			promoForm = &adminPromoForm{}
+		}
 	}
 
 	var forumImages fiber.Map
@@ -340,6 +362,18 @@ func AdminIndex(c fiber.Ctx) error {
 		}
 		if partial {
 			return c.Render("components/admin/forum_images", forumImages)
+		}
+	}
+
+	var reports fiber.Map
+	if activeTab == "reports" {
+		c.Set(fiber.HeaderCacheControl, "no-store")
+		if database.DB == nil {
+			return serveErrorPage(c, fiber.StatusServiceUnavailable)
+		}
+		reports, err = loadAdminReports(c, user)
+		if err != nil {
+			return internalErrorPage(c, fmt.Errorf("report queue: %w", err))
 		}
 	}
 
@@ -458,12 +492,16 @@ func AdminIndex(c fiber.Ctx) error {
 		initialClanMedia = []*models.Clan{}
 	}
 
+	filterEnabled, filterSettingsErr := service.SubmissionFilterEnabled(c.Context())
 	return Render(c, "pages/admin", fiber.Map{
 		"Title":               "Admin - VERTEXIA",
 		"AdminUser":           user,
 		"RoleName":            user.RoleName(),
 		"RoleDisplayName":     user.RoleDisplayName(),
 		"ActiveTab":           activeTab,
+		"Reports":             reports,
+		"PromoCodes":          promoCodes,
+		"PromoForm":           promoForm,
 		"ForumImages":         forumImages,
 		"FeedImages":          feedImages,
 		"StartTimeMs":         startTime.UnixMilli(),
@@ -492,6 +530,9 @@ func AdminIndex(c fiber.Ctx) error {
 		"GameCount":           gameCount,
 		"LiveTimerActive":     liveTimerActive,
 		"FilterReady":         service.Filter != nil,
+		"FilterEnabled":       filterEnabled,
+		"FilterSettingsReady": database.DB != nil && filterSettingsErr == nil,
+		"CanManageFilter":     user.HasPower(models.PowerHeadManager),
 		"MaxContent":          filterTestMaxContent,
 		"Users":               userViews,
 		"TotalUsers":          totalUsers,
@@ -739,7 +780,7 @@ func AdminScrubPost(c fiber.Ctx) error {
 	}
 
 	if err != nil {
-		return adminModerationError(c, err.Error())
+		return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).SendString(err.Error())
 	}
 
 	return respondAdminUserAction(c, targetID)

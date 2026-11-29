@@ -1,4 +1,4 @@
-<div class="shp-grid" id="shopGrid">
+<div class="shp-grid" id="shopGrid" data-page="{{.CurrentPage}}" data-total-pages="{{.TotalPages}}">
     {{range $idx, $item := .Items}}
     {{template "components/shop/card" $item}}
     {{else}}

@@ -40,6 +40,7 @@ func TestForumImageModerationMySQL(t *testing.T) {
 		}
 	}()
 	cfg.DBName = name
+	cfg.MultiStatements = true
 	db, err := sql.Open("mysql", cfg.FormatDSN())
 	if err != nil {
 		t.Fatal(err)
@@ -55,6 +56,13 @@ func TestForumImageModerationMySQL(t *testing.T) {
 		VALUES (10, 10, 'friends', 'image/png', 'old feed image', FALSE);
 	`)
 	applyImageLibraryMigration(t, db)
+	quoteMigration, err := os.ReadFile("../database/migrations/002_forum_reply_quotes.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(quoteMigration)); err != nil {
+		t.Fatalf("apply forum quote migration: %v", err)
+	}
 
 	repo := NewForumRepository(db)
 	feedRepo := NewFeedRepository(db)

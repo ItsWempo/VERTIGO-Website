@@ -31,9 +31,20 @@ var (
 	StudioAuth *StudioAuthService
 	GSM        *gsm.Manager
 	Filter     *filtersvc.Service
+	Accounts   *repository.AccountRepository
+	Messages   *repository.MessageRepository
+	Trades     *repository.TradeRepository
 )
 
 func Init(db *sql.DB) {
+	Accounts = nil
+	Messages = nil
+	submissionFilterSettings = nil
+	if db != nil {
+		Accounts = repository.NewAccountRepository(db)
+		Messages = repository.NewMessageRepository(db)
+		submissionFilterSettings = repository.NewSubmissionFilterRepository(db)
+	}
 	userRepo := repository.NewUserRepository(db)
 	feedRepo := repository.NewFeedRepository(db)
 	gameRepo := repository.NewGameRepository(db)
@@ -41,6 +52,7 @@ func Init(db *sql.DB) {
 	modHistRepo := repository.NewModHistoryRepository(db)
 	avatarRepo := repository.NewAvatarRepository(db)
 	shopRepo := repository.NewShopRepository(db)
+	Trades = repository.NewTradeRepository(shopRepo)
 	clanRepo := repository.NewClanRepository(db)
 	forumRepo := repository.NewForumRepository(db)
 	commentRepo := repository.NewCommentRepository(db)
@@ -66,7 +78,19 @@ func Init(db *sql.DB) {
 	initFilterService(db)
 }
 
+func AccountAccessAllowed(userID int) bool {
+	if Accounts == nil {
+		return true
+	}
+	closing, err := Accounts.IsClosing(userID)
+	return err == nil && !closing
+}
+
 func initFilterService(db *sql.DB) {
+	if Filter != nil {
+		_ = Filter.Close()
+		Filter = nil
+	}
 	cfg := config.Global
 	if cfg == nil || !cfg.FilterEnabled || cfg.TypeSafeAPIKey == "" {
 		log.Printf("Filter API disabled (set FILTER_ENABLED=true and TYPESAFE_API_KEY to enable)")

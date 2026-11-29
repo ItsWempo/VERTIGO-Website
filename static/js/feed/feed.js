@@ -5,6 +5,7 @@ let feedOffset = 10;
 let loadingFeed = false;
 let noMorePosts = false;
 let lastSubmittedText = '';
+let nextFeedReplyId = 0;
 let postObserver = null;
 let listenersInitialized = false;
 let currentTab = 'worldwide';
@@ -12,7 +13,6 @@ let activeFocusedPostId = null;
 let feedActive = false;
 const reactionCooldowns = new Map();
 const REPLY_ICON = '<i class="fa-solid fa-reply"></i>';
-const FLAG_ICON = '<i class="fa-solid fa-flag"></i>';
 const REACT_ICON = '<i class="fa-regular fa-face-laugh-squint"></i>';
 const MAX_THREAD_DEPTH = 3;
 let feedSocketRetries = 0;
@@ -113,18 +113,6 @@ const buildReplyButton = () => {
     btn.title = 'Reply';
     btn.innerHTML = REPLY_ICON;
     return btn;
-};
-
-const buildFlagLink = href => {
-    const a = document.createElement('a');
-    a.className = 'pstflg';
-    a.title = 'Report';
-    a.href = href;
-    a.setAttribute('hx-get', href);
-    a.setAttribute('hx-target', 'body');
-    a.setAttribute('hx-push-url', 'true');
-    a.innerHTML = FLAG_ICON;
-    return a;
 };
 
 const buildReactionBadge = (hasReacted, reactions, isComment) => {
@@ -291,6 +279,7 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
     const wrapper = document.createElement('div');
     wrapper.className = 'cmtitm';
     wrapper.dataset.commentId = comment.id;
+    wrapper.id = `feed-comment-${comment.id}`;
 
     const card = document.createElement('div');
     card.className = 'cmtcrd';
@@ -334,7 +323,10 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
     const actions = document.createElement('div');
     actions.className = 'cmtact';
     actions.appendChild(buildReplyButton());
-    actions.appendChild(buildFlagLink(`/report/comment/${comment.id}`));
+    if (comment.username !== feedCurrentUser()) {
+        const flag = window.createReportFlag('feed-comment', comment.id);
+        if (flag) actions.appendChild(flag);
+    }
     card.appendChild(actions);
 
     const body = document.createElement('div');
@@ -397,7 +389,7 @@ const renderCommentsForPost = (postWrapper, comments, isFocused) => {
     }
 };
 
-const loadPostComments = (postWrapper, isFocused = false) => {
+const loadPostComments = (postWrapper, isFocused = false, focusHash = '') => {
     const feedId = postWrapper.dataset.id;
     const feedType = postWrapper.dataset.feedType || currentTab;
 
@@ -405,6 +397,9 @@ const loadPostComments = (postWrapper, isFocused = false) => {
         .then(res => res.json())
         .then(comments => {
             renderCommentsForPost(postWrapper, comments, isFocused);
+            if (/^#feed-comment-\d+$/.test(focusHash) && window.location.hash === focusHash) {
+                postWrapper.querySelector(focusHash)?.scrollIntoView({ block: 'center' });
+            }
         })
         .catch(() => {});
 };
@@ -452,25 +447,33 @@ const toggleInlineReplyInput = targetEl => {
     form.onsubmit = e => {
         e.preventDefault();
         const content = input.value.trim();
-        if (!content) return;
+        if (!content || form.dataset.replyRequestId) return;
 
         if (feedSocket && feedSocket.readyState === WebSocket.OPEN) {
+            const requestId = ++nextFeedReplyId;
             const payload = {
                 type: 'comment',
                 content: content,
                 feed_id: parseInt(feedId),
-                feed_type: currentTab
+                feed_type: currentTab,
+                request_id: requestId
             };
             if (parentId) payload.parent_id = parseInt(parentId);
 
+            form.dataset.replyRequestId = String(requestId);
+            input.readOnly = true;
+            btn.disabled = true;
             feedSocket.send(JSON.stringify(payload));
-            if (replyBtn) replyBtn.classList.remove('active');
-            form.classList.add('closing');
-            setTimeout(() => form.remove(), 220);
         } else {
             showFeedError('WebSocket connection is closed.');
         }
     };
+
+    form.addEventListener('feed:reply-sent', () => {
+        if (replyBtn) replyBtn.classList.remove('active');
+        form.classList.add('closing');
+        setTimeout(() => form.remove(), 220);
+    });
 
     if (commentItem) {
         const nestedList = commentItem.querySelector('.cmtnest');
@@ -533,7 +536,7 @@ const focusSinglePost = (postItem, opts) => {
         postsList.insertBefore(backBtn, postsList.firstChild);
     }
 
-    loadPostComments(postItem, true);
+    loadPostComments(postItem, true, window.location.hash);
     requestAnimationFrame(() => updateSeeMoreForPost(postItem));
 };
 
@@ -622,7 +625,10 @@ const createPost = post => {
     postReactBtn.appendChild(reactImg);
     postActions.appendChild(postReactBtn);
 
-    postActions.appendChild(buildFlagLink(`/report/feed/${id}`));
+    if (username !== feedCurrentUser()) {
+        const flag = window.createReportFlag(feedType === 'friends' ? 'friends-feed' : 'feed', id);
+        if (flag) postActions.appendChild(flag);
+    }
     postCard.appendChild(postActions);
 
     const postBody = document.createElement('div');
@@ -724,7 +730,7 @@ const switchFeedTab = (clickedTab, tabName) => {
     currentTab = tabName;
     resetFeedView();
 
-    const feedInput = document.querySelector('.feedin');
+    const feedInput = document.querySelector('.feed-composer .feedin');
     if (feedInput) {
         feedInput.placeholder = tabName === 'friends' ? 'Chat in Friends Feed' : 'Chat in Worldwide Feed';
     }
@@ -763,6 +769,12 @@ const showFeedError = message => {
         tabContainer.classList.remove('haserr');
         feedForm.classList.remove('inerr');
     }, 4000);
+};
+
+const unlockFeedReply = form => {
+    delete form.dataset.replyRequestId;
+    form.querySelector('.feedin').readOnly = false;
+    form.querySelector('button[type="submit"]').disabled = false;
 };
 
 const insertNewFeedPost = post => {
@@ -1025,8 +1037,9 @@ const initFeed = () => {
         if (wrapper) {
             try {
                 if (history.state == null) {
+                    const target = feedPostPath(focusedId, feedType) + window.location.hash;
                     history.replaceState({ feed: true }, '', '/');
-                    history.pushState({ feedPostId: String(focusedId) }, '', feedPostPath(focusedId, feedType));
+                    history.pushState({ feedPostId: String(focusedId) }, '', target);
                 }
             } catch {}
             focusSinglePost(wrapper, { push: false });
@@ -1046,8 +1059,9 @@ const initFeed = () => {
                     requestAnimationFrame(() => updateSeeMoreForPost(created));
                     try {
                         if (history.state == null) {
+                            const target = feedPostPath(data.id, data.feed_type) + window.location.hash;
                             history.replaceState({ feed: true }, '', '/');
-                            history.pushState({ feedPostId: String(data.id) }, '', feedPostPath(data.id, data.feed_type));
+                            history.pushState({ feedPostId: String(data.id) }, '', target);
                         }
                     } catch {}
                     focusSinglePost(created, { push: false });
@@ -1087,6 +1101,7 @@ const connectFeedSocket = () => {
         if (feedSocket !== socket) return;
         feedSocket = null;
         window.feedSocket = null;
+        document.querySelectorAll('.cmtinbox[data-reply-request-id]').forEach(unlockFeedReply);
         if (event.code === 1000) return;
         if (feedSocketRetries >= FEED_SOCKET_MAX_RETRIES) return;
         const delay = FEED_SOCKET_RETRY_DELAYS[Math.min(feedSocketRetries, FEED_SOCKET_RETRY_DELAYS.length - 1)];
@@ -1110,6 +1125,20 @@ const connectFeedSocket = () => {
         case 'new_post':
             insertNewFeedPost(data);
             break;
+
+        case 'comment_result': {
+            if (!Number.isSafeInteger(data.request_id)) break;
+            const form = document.querySelector(`.cmtinbox[data-reply-request-id="${data.request_id}"]`);
+            if (!form) break;
+            if (data.error) {
+                unlockFeedReply(form);
+                showFeedError(data.error);
+                form.querySelector('.feedin').focus();
+            } else {
+                form.dispatchEvent(new Event('feed:reply-sent'));
+            }
+            break;
+        }
 
         case 'new_comment': {
             const comment = data.comment;
@@ -1175,7 +1204,7 @@ const connectFeedSocket = () => {
 
         case 'error': {
             showFeedError(data.content);
-            const input = document.querySelector('.feedin');
+            const input = document.querySelector('.feed-composer .feedin');
             if (input && !input.disabled && !input.value && lastSubmittedText) {
                 input.value = lastSubmittedText;
             }

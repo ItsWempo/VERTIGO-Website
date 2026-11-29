@@ -114,6 +114,9 @@ func (s *AvatarService) CreateOutfit(userID int, name string) (*models.Outfit, e
 	if len(outfits) >= 20 {
 		return nil, errors.New("maximum limit of 20 saved outfits reached")
 	}
+	if err := moderateText(html.UnescapeString(name)); err != nil {
+		return nil, err
+	}
 	return s.avatarRepo.CreateOutfit(userID, name)
 }
 

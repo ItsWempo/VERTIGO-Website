@@ -105,6 +105,13 @@ func splitCommaSeparated(value string) []string {
 	return out
 }
 
+func (c *Config) GameserverKey() string {
+	if c == nil {
+		return ""
+	}
+	return strings.Trim(strings.TrimSpace(c.GameserverAPIKey), "\"")
+}
+
 func (c *Config) IsSiteLockActive() bool {
 	return c != nil && c.SiteLockEnabled && c.SiteLockPassword != ""
 }

@@ -1,0 +1,63 @@
+<section class="setcrd adm-forum-queue adm-report-queue" aria-labelledby="adminReportsTitle" hx-boost="false">
+    <h3 class="setttl" id="adminReportsTitle">Reports</h3>
+    <nav class="adm-fltrbar" aria-label="Report status">
+        <a class="shp-cat-item adm-tab-link{{if eq .Status "pending"}} active{{end}}" href="/admin?tab=reports&amp;status=pending"{{if eq .Status "pending"}} aria-current="page"{{end}}>Pending</a>
+        <a class="shp-cat-item adm-tab-link{{if eq .Status "reviewed"}} active{{end}}" href="/admin?tab=reports&amp;status=reviewed"{{if eq .Status "reviewed"}} aria-current="page"{{end}}>Reviewed</a>
+        <a class="shp-cat-item adm-tab-link{{if eq .Status "dismissed"}} active{{end}}" href="/admin?tab=reports&amp;status=dismissed"{{if eq .Status "dismissed"}} aria-current="page"{{end}}>Dismissed</a>
+    </nav>
+    {{if .Notice}}<p class="setinf" role="status">{{.Notice}}</p>{{end}}
+    <div class="adm-grid">
+        {{range .Reports}}
+        <article class="adm-card">
+            <div class="adm-cardhdr">
+                <h4 class="adm-cardttl"><i class="fa-solid fa-flag" aria-hidden="true"></i><span>Report #{{.ID}}</span></h4>
+                <span class="adm-lbl">{{.Label}}{{if .TargetID}} #{{.TargetID}}{{else if .LegacyTargetID}} #{{.LegacyTargetID}}{{end}}</span>
+            </div>
+            <div class="adm-rowlst">
+                <div class="adm-row"><span class="adm-lbl">Reason</span><span class="adm-val">{{.Reason}}</span></div>
+                <div class="adm-row"><span class="adm-lbl">Reporter</span><span class="adm-val">{{if .Reporter}}<a class="adm-owner-link" href="/admin/users/{{.ReporterID}}">@{{.Reporter}}</a>{{else}}User #{{.ReporterID}}{{end}}</span></div>
+                <div class="adm-row"><span class="adm-lbl">Sent</span><span class="adm-val">{{.Date}} UTC</span></div>
+                {{if .Reviewer}}<div class="adm-row"><span class="adm-lbl">Handled by</span><span class="adm-val">@{{.Reviewer}}</span></div>{{end}}
+                {{if .LegacyID}}<div class="adm-row"><span class="adm-lbl">Legacy report</span><span class="adm-val">#{{.LegacyID}}</span></div>{{end}}
+            </div>
+            {{with .Details}}<p class="setinf adm-forum-post">{{.}}</p>{{end}}
+            {{if .Available}}
+            <details class="adm-report-preview">
+                <summary>Reported content</summary>
+                {{with .Target.Title}}<strong>{{.}}</strong>{{end}}
+                {{with .Target.Body}}<p class="setinf adm-forum-post">{{.}}</p>{{end}}
+                {{if and (not .Target.Title) (not .Target.Body) (not .FeedImages)}}<p class="setinf adm-forum-post">No text.</p>{{end}}
+                {{$reportID := .ID}}
+                {{range .FeedImages}}<a class="adm-owner-link" href="/admin/reports/{{$reportID}}/images/{{.}}" target="_blank" rel="noopener">Image #{{.}}</a>{{end}}
+            </details>
+            {{else}}
+            <p class="setinf adm-forum-post">Content unavailable.</p>
+            {{end}}
+            <form class="adm-modbtns" method="post" action="/admin/reports/{{.ID}}">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <input type="hidden" name="status" value="{{$.Status}}">
+                <input type="hidden" name="before" value="{{$.Before}}">
+                {{with .TargetPath}}<a class="primary hpyinf hpyinl hpysm" href="{{.}}" target="_blank" rel="noopener"><span>Open content</span></a>{{end}}
+                {{if gt .Target.AuthorID 0}}<a class="primary hpyprim hpyinl hpysm" href="/admin/users/{{.Target.AuthorID}}"><span>View user</span></a>{{end}}
+                {{if eq $.Status "pending"}}
+                <button class="primary hpysuc hpyinl hpysm" type="submit" name="action" value="review"><span>Mark reviewed</span></button>
+                <button class="primary hpywrn hpyinl hpysm" type="submit" name="action" value="dismiss"><span>Dismiss</span></button>
+                {{if .CanRemove}}<button class="primary hpydng hpyinl hpysm" type="submit" name="action" value="remove" onclick="return confirm('Remove this content and mark the report reviewed?')"><span>Remove content</span></button>{{end}}
+                {{else}}
+                <button class="primary hpyprim hpyinl hpysm" type="submit" name="action" value="reopen"><span>Reopen</span></button>
+                {{end}}
+            </form>
+        </article>
+        {{else}}
+        <div class="frnemt adm-emt">No {{.Status}} reports{{if .Before}} on this page{{end}}.</div>
+        {{end}}
+    </div>
+    {{if or (gt .Before 0) .Next}}
+    <nav class="adm-pgncnt" aria-label="Report pages">
+        <div class="adm-pgnbtns">
+            {{if gt .Before 0}}<a class="primary hpyprim hpyinl hpysm" href="/admin?tab=reports&amp;status={{.Status}}"><span>First page</span></a>{{end}}
+            {{if .Next}}<a class="primary hpyprim hpyinl hpysm" href="/admin?tab=reports&amp;status={{.Status}}&amp;before={{.Next}}"><span>Next page</span></a>{{end}}
+        </div>
+    </nav>
+    {{end}}
+</section>

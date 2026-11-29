@@ -676,11 +676,34 @@
     transition: opacity var(--dur-med) var(--ease-smooth), transform var(--dur-med) var(--ease-smooth), visibility var(--dur-med) !important;
 }
 .pstitm:hover .pstact,
-.pstcrd:hover .pstact {
+.pstcrd:hover .pstact,
+.pstact:focus-within,
+html.mobmode .pstact:has(> .report-flag) {
     opacity: 1 !important;
     transform: scale(1) translateY(0) !important;
     visibility: visible !important;
 }
+
+.pstact > .report-flag {
+    visibility: visible;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .pstact:has(> .report-flag) {
+        opacity: 1 !important;
+        transform: none !important;
+        visibility: visible !important;
+    }
+}
+
+@media (max-width: 560px) {
+    .pstcrd:has(.report-flag) .psthdr {
+        flex-wrap: wrap;
+        row-gap: 0 !important;
+        padding-right: 108px !important;
+    }
+}
+
 .pstrpl {
     position: relative !important;
     width: 28px !important;

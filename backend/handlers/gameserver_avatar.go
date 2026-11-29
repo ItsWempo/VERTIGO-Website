@@ -17,7 +17,7 @@ func gameserverKeyValid(c fiber.Ctx) bool {
 	if config.Global == nil {
 		return false
 	}
-	expected := strings.Trim(strings.TrimSpace(config.Global.GameserverAPIKey), "\"")
+	expected := config.Global.GameserverKey()
 	if expected == "" {
 		return false
 	}
@@ -148,6 +148,9 @@ func serveGameserverShopFile(c fiber.Ctx, ext string) error {
 	normType, _ := models.NormalizeShopCategory(rawType)
 	if normType == "all" {
 		normType = strings.ToLower(filepath.Base(strings.TrimSpace(rawType)))
+	}
+	if normType == "" || normType == "." || normType == ".." || strings.ContainsAny(normType, "/\\") {
+		return c.Status(fiber.StatusBadRequest).SendString("Invalid item type")
 	}
 	idParam := strings.TrimSpace(c.Params("id"))
 	if dotIdx := strings.Index(idParam, "."); dotIdx != -1 {
