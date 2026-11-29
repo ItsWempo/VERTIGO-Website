@@ -20,16 +20,43 @@ func AssetVersion() string {
 	return assetVersion
 }
 
+const activeUserLocal = "activeUser"
+
+type activeUser struct {
+	sessionUserID   any
+	sessionUsername any
+	id              int
+	username        string
+}
+
+func (a activeUser) belongsTo(sess *session.Middleware) bool {
+	return a.sessionUserID == sess.Get("user_id") && a.sessionUsername == sess.Get("username")
+}
+
 func GetActiveUser(c fiber.Ctx) string {
+	return currentActiveUser(c).username
+}
+
+func currentActiveUser(c fiber.Ctx) activeUser {
 	sess := session.FromContext(c)
 	if sess == nil {
-		return ""
+		return activeUser{}
 	}
+	if cached, ok := c.Locals(activeUserLocal).(activeUser); ok && cached.belongsTo(sess) {
+		return cached
+	}
+	user := resolveActiveUser(c, sess)
+	user.sessionUserID = sess.Get("user_id")
+	user.sessionUsername = sess.Get("username")
+	c.Locals(activeUserLocal, user)
+	return user
+}
 
+func resolveActiveUser(c fiber.Ctx, sess *session.Middleware) activeUser {
 	usernameVal := sess.Get("username")
 	if usernameStr, ok := usernameVal.(string); ok && usernameStr != "" {
 		if service.User == nil {
-			return usernameStr
+			return activeUser{username: usernameStr}
 		}
 		if userID, ok := sess.Get("user_id").(int); ok {
 			u, err := service.User.GetUserByID(userID)
@@ -37,23 +64,23 @@ func GetActiveUser(c fiber.Ctx) string {
 				if time.Since(u.LastOnline) >= time.Minute {
 					_ = service.User.UpdateLastOnline(u.ID)
 				}
-				return u.Username
+				return activeUser{id: u.ID, username: u.Username}
 			}
 		}
 	}
 
 	cookieVal := c.Cookies("vertexia_remember")
 	if cookieVal == "" || service.Auth == nil {
-		return ""
+		return activeUser{}
 	}
 
 	user, err := service.Auth.ValidateRememberToken(cookieVal)
 	if err != nil || user == nil {
-		return ""
+		return activeUser{}
 	}
 
 	setAuthenticatedSession(sess, user.ID, user.Username)
-	return user.Username
+	return activeUser{id: user.ID, username: user.Username}
 }
 
 func setAuthenticatedSession(sess *session.Middleware, userID int, username string) {
@@ -62,15 +89,7 @@ func setAuthenticatedSession(sess *session.Middleware, userID int, username stri
 }
 
 func activeUserID(c fiber.Ctx) int {
-	username := GetActiveUser(c)
-	if username == "" || service.User == nil {
-		return 0
-	}
-	u, err := service.User.GetUserByUsername(username)
-	if err != nil || u == nil {
-		return 0
-	}
-	return u.ID
+	return currentActiveUser(c).id
 }
 
 func navbarCounts(ctx context.Context, userID int) (unread, pending int, err error) {

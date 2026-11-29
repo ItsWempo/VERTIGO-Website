@@ -458,8 +458,13 @@ func (r *ClanRepository) GetWornClan(userID int) (*models.Clan, error) {
 	if userID <= 0 {
 		return nil, nil
 	}
-	return r.getClan(clanViewerSelect+" JOIN users wu ON wu.primary_clan = c.id WHERE wu.id = ? LIMIT 1", userID, userID, userID)
+	return r.getClan(wornClanSelect, userID)
 }
+
+const wornClanSelect = `SELECT c.id, c.name, c.slug, COALESCE(c.description, ''), c.category, c.approval_only, c.icon, c.banner, c.icon_pending, c.banner_pending, c.color,
+	COALESCE(c.tag, ''), c.tag_color, c.owner_id, '', c.created_at, 0, 0, TRUE, FALSE
+	FROM users wu JOIN clans c ON c.id = wu.primary_clan
+	WHERE wu.id = ? LIMIT 1`
 
 func (r *ClanRepository) GetPrimaryClan(userID int) (int, error) {
 	if r.db == nil || userID <= 0 {
