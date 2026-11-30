@@ -50,8 +50,10 @@
                     {{if and $.IsLoggedIn (ne $post.UserID $.UserID)}}
                     {{if eq $post.FeedType "friends"}}
                     {{template "components/reports/flag" (printf "friends-feed/%d" $post.ID)}}
+                    {{if $.CanScrubContent}}{{template "components/admin/scrub_link" (printf "friends-feed/%d" $post.ID)}}{{end}}
                     {{else}}
                     {{template "components/reports/flag" (printf "feed/%d" $post.ID)}}
+                    {{if $.CanScrubContent}}{{template "components/admin/scrub_link" (printf "feed/%d" $post.ID)}}{{end}}
                     {{end}}
                     {{end}}
                 </div>

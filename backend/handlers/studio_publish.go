@@ -59,7 +59,7 @@ func resolveStudioUser(c fiber.Ctx, jsonUkey string) (*models.User, error) {
 		return nil, errors.New("unauthorized")
 	}
 	u, err := service.User.GetUserByUnikey(ukey)
-	if err != nil || u == nil {
+	if err != nil || u == nil || !service.AccountAccessAllowed(u.ID) {
 		return nil, errors.New("unauthorized")
 	}
 	return u, nil

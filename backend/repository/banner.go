@@ -156,7 +156,14 @@ func (r *BannerRepository) Review(id int, status string) error {
 	if status != models.BannerStatusApproved && status != models.BannerStatusDeclined {
 		return errors.New("Unknown review action")
 	}
-	_, err := r.db.Exec("UPDATE profile_banners SET status = ?, reviewed_at = ? WHERE id = ?", status, time.Now(), id)
+	result, err := r.db.Exec("UPDATE profile_banners SET status = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'", status, time.Now(), id)
+	if err != nil {
+		return err
+	}
+	changed, err := result.RowsAffected()
+	if err == nil && changed == 0 {
+		return errors.New("banner is no longer pending")
+	}
 	return err
 }
 

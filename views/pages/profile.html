@@ -120,6 +120,9 @@ window.switchProfileTab = function(tabName, event) {
                 {{template "components/profile/actions" .}}
             </div>
             <div class="prfbody">
+                {{if .ProfileBanned}}
+                <p class="prfban">This user has been banned from VERTEXIA!</p>
+                {{end}}
                 <div class="prftabcnt">
                     <div class="prftablst">
                         <div class="prftabind"></div>

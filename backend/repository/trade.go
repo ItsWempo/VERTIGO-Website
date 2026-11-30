@@ -134,8 +134,7 @@ const tradePartyJoins = ` FROM users u LEFT JOIN trade_preferences p ON p.user_i
 	LEFT JOIN account_closures ac ON ac.user_id = u.id`
 
 const tradePartyAllowed = `u.hide_inventory = 0 AND COALESCE(p.enabled, 1) = 1 AND ac.user_id IS NULL
-	AND NOT EXISTS (SELECT 1 FROM modhist m WHERE m.uid = u.id AND m.action_type = 'ban'
-		AND m.status = 'active' AND (m.expires_at IS NULL OR m.expires_at > NOW()))`
+	AND NOT EXISTS (SELECT 1 FROM modhist m WHERE m.uid = u.id AND ` + activeBanCondition + `)`
 
 const tradePartyQuery = `SELECT u.username, u.displayname, u.bucks, ` + tradePartyAllowed + tradePartyJoins + ` WHERE u.id = ?`
 

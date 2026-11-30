@@ -47,5 +47,6 @@
     </a>
     {{end}}
     {{if .IsLoggedIn}}{{template "components/reports/flag" (printf "user/%d" .ProfileUser.ID)}}{{end}}
+    {{if .CanScrubContent}}{{template "components/admin/scrub_link" (printf "user/%d" .ProfileUser.ID)}}{{end}}
     {{end}}
 </div>

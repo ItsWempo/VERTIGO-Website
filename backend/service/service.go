@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"vertexia-frontend/backend/config"
+	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/repository"
 	filtersvc "vertexia-frontend/backend/service/filter"
 	"vertexia-frontend/backend/service/gsm"
@@ -82,11 +83,22 @@ func Init(db *sql.DB) {
 }
 
 func AccountAccessAllowed(userID int) bool {
+	ban, err := CheckAccountAccess(userID)
+	return err == nil && ban == nil
+}
+
+func CheckAccountAccess(userID int) (*models.AccountBan, error) {
 	if Accounts == nil {
-		return true
+		return nil, nil
 	}
-	closing, err := Accounts.IsClosing(userID)
-	return err == nil && !closing
+	closing, ban, err := Accounts.AccessStatus(userID)
+	if err != nil {
+		return nil, err
+	}
+	if closing {
+		return nil, errors.New("account unavailable")
+	}
+	return ban, nil
 }
 
 func initFilterService(db *sql.DB) {

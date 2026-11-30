@@ -14,15 +14,71 @@ type AvatarRepository struct {
 	db *sql.DB
 }
 
+type avatarReader interface {
+	QueryRow(string, ...any) *sql.Row
+	Query(string, ...any) (*sql.Rows, error)
+}
+
 func NewAvatarRepository(db *sql.DB) *AvatarRepository {
 	return &AvatarRepository{db: db}
 }
 
 func (r *AvatarRepository) GetAvatar(userID int) (*models.Avatar, error) {
+	avatar, _, err := r.GetAvatarForRender(userID)
+	return avatar, err
+}
+
+func (r *AvatarRepository) GetAvatarForRender(userID int) (*models.Avatar, bool, error) {
 	if r.db == nil {
-		return models.DefaultAvatar(userID), nil
+		return models.DefaultAvatar(userID), false, nil
 	}
-	return readAvatar(r.db, userID)
+	return readApprovedAvatar(r.db, userID)
+}
+
+func readApprovedAvatar(db avatarReader, userID int) (*models.Avatar, bool, error) {
+	avatar, err := readAvatar(db, userID)
+	if err != nil {
+		return nil, false, err
+	}
+	filtered, err := filterAvatarItems(db, avatar)
+	return avatar, filtered, err
+}
+
+func filterAvatarItems(db avatarReader, avatar *models.Avatar) (bool, error) {
+	slots := []*int{&avatar.Hat1, &avatar.Hat2, &avatar.Hat3, &avatar.Hat4, &avatar.Hat5, &avatar.Tool, &avatar.Shirt, &avatar.TShirt, &avatar.Pants, &avatar.Face}
+	var itemIDs []any
+	for _, slot := range slots {
+		if *slot > 0 {
+			itemIDs = append(itemIDs, *slot)
+		}
+	}
+	if len(itemIDs) == 0 {
+		return false, nil
+	}
+	rows, err := db.Query(`SELECT id FROM shopitem
+		WHERE id IN (?`+strings.Repeat(", ?", len(itemIDs)-1)+`) AND COALESCE(approval_state, '') <> 'approved'`, itemIDs...)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+
+	filtered := false
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			return false, err
+		}
+		for _, slot := range slots {
+			if *slot == id {
+				*slot = 0
+				filtered = true
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	return filtered, nil
 }
 
 func readAvatar(db interface{ QueryRow(string, ...any) *sql.Row }, userID int) (*models.Avatar, error) {
@@ -111,13 +167,17 @@ func (r *AvatarRepository) EquipItem(userID int, itemType string, itemID int) er
 	if err := lockAvatarInventory(tx, userID); err != nil {
 		return err
 	}
-	var specialType string
-	err = tx.QueryRow(`SELECT type FROM shopitem WHERE id = ? AND special = 'true'`, itemID).Scan(&specialType)
+	var shopType, special, approval string
+	err = tx.QueryRow(`SELECT type, special, COALESCE(approval_state, '') FROM shopitem WHERE id = ? FOR UPDATE`, itemID).
+		Scan(&shopType, &special, &approval)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	if err == nil {
-		want, _ := models.NormalizeShopCategory(specialType)
+	if err == nil && approval != models.ShopApprovalApproved {
+		return errors.New("only approved items can be worn")
+	}
+	if special == "true" {
+		want, _ := models.NormalizeShopCategory(shopType)
 		requested, _ := models.NormalizeShopCategory(itemType)
 		if want != requested {
 			return errors.New("invalid item type")
@@ -130,7 +190,7 @@ func (r *AvatarRepository) EquipItem(userID int, itemType string, itemID int) er
 			return errors.New("you do not own this special item")
 		}
 	}
-	av, err := readAvatar(tx, userID)
+	av, _, err := readApprovedAvatar(tx, userID)
 	if err != nil {
 		return err
 	}
@@ -182,7 +242,9 @@ func (r *AvatarRepository) UnequipItem(userID int, itemType string, itemID int) 
 	return unequipAvatarItem(r.db, userID, itemType, itemID)
 }
 
-func unequipAvatarItem(db interface{ Exec(string, ...any) (sql.Result, error) }, userID int, itemType string, itemID int) error {
+func unequipAvatarItem(db interface {
+	Exec(string, ...any) (sql.Result, error)
+}, userID int, itemType string, itemID int) error {
 	itemType = strings.ToLower(strings.TrimSpace(itemType))
 
 	switch itemType {
@@ -280,16 +342,36 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 	}
 
 	equippedMap := make(map[string]bool)
-	if avatar.Hat1 > 0 { equippedMap[fmt.Sprintf("hat:%d", avatar.Hat1)] = true }
-	if avatar.Hat2 > 0 { equippedMap[fmt.Sprintf("hat:%d", avatar.Hat2)] = true }
-	if avatar.Hat3 > 0 { equippedMap[fmt.Sprintf("hat:%d", avatar.Hat3)] = true }
-	if avatar.Hat4 > 0 { equippedMap[fmt.Sprintf("hat:%d", avatar.Hat4)] = true }
-	if avatar.Hat5 > 0 { equippedMap[fmt.Sprintf("hat:%d", avatar.Hat5)] = true }
-	if avatar.Shirt > 0 { equippedMap[fmt.Sprintf("shirts:%d", avatar.Shirt)] = true }
-	if avatar.Pants > 0 { equippedMap[fmt.Sprintf("pants:%d", avatar.Pants)] = true }
-	if avatar.TShirt > 0 { equippedMap[fmt.Sprintf("tshirts:%d", avatar.TShirt)] = true }
-	if avatar.Face > 0 { equippedMap[fmt.Sprintf("faces:%d", avatar.Face)] = true }
-	if avatar.Tool > 0 { equippedMap[fmt.Sprintf("gear:%d", avatar.Tool)] = true }
+	if avatar.Hat1 > 0 {
+		equippedMap[fmt.Sprintf("hat:%d", avatar.Hat1)] = true
+	}
+	if avatar.Hat2 > 0 {
+		equippedMap[fmt.Sprintf("hat:%d", avatar.Hat2)] = true
+	}
+	if avatar.Hat3 > 0 {
+		equippedMap[fmt.Sprintf("hat:%d", avatar.Hat3)] = true
+	}
+	if avatar.Hat4 > 0 {
+		equippedMap[fmt.Sprintf("hat:%d", avatar.Hat4)] = true
+	}
+	if avatar.Hat5 > 0 {
+		equippedMap[fmt.Sprintf("hat:%d", avatar.Hat5)] = true
+	}
+	if avatar.Shirt > 0 {
+		equippedMap[fmt.Sprintf("shirts:%d", avatar.Shirt)] = true
+	}
+	if avatar.Pants > 0 {
+		equippedMap[fmt.Sprintf("pants:%d", avatar.Pants)] = true
+	}
+	if avatar.TShirt > 0 {
+		equippedMap[fmt.Sprintf("tshirts:%d", avatar.TShirt)] = true
+	}
+	if avatar.Face > 0 {
+		equippedMap[fmt.Sprintf("faces:%d", avatar.Face)] = true
+	}
+	if avatar.Tool > 0 {
+		equippedMap[fmt.Sprintf("gear:%d", avatar.Tool)] = true
+	}
 
 	var items []*models.InventoryItem
 
@@ -298,14 +380,14 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 	              FROM crate c
 	              JOIN shopitem s ON c.iid = s.id
 	              LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
-	              WHERE c.uid = ?`
+	              WHERE c.uid = ? AND s.approval_state = 'approved'`
 		rows, err := r.db.Query(query, userID)
 		if err != nil {
 			fallback := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
 	              FROM crate c
 	              JOIN shopitem s ON c.iid = s.id
 	              LEFT JOIN users u ON s.cid = u.id
-	              WHERE c.uid = ?`
+	              WHERE c.uid = ? AND s.approval_state = 'approved'`
 			rows, err = r.db.Query(fallback, userID)
 		}
 		if err == nil {
@@ -404,7 +486,9 @@ func (r *AvatarRepository) GetEquippedItems(userID int) ([]*models.InventoryItem
 	var equipped []*models.InventoryItem
 
 	addEquipped := func(itemType string, id int) {
-		if id <= 0 { return }
+		if id <= 0 {
+			return
+		}
 		if item, ok := shopMap[id]; ok {
 			cp := *item
 			cp.IsEquipped = true
@@ -412,12 +496,18 @@ func (r *AvatarRepository) GetEquippedItems(userID int) ([]*models.InventoryItem
 		} else {
 			typeName := "Item"
 			switch itemType {
-			case "hat": typeName = "Hat"
-			case "shirts": typeName = "Shirt"
-			case "pants": typeName = "Pants"
-			case "tshirts": typeName = "T-Shirt"
-			case "faces": typeName = "Face"
-			case "gear": typeName = "Gear"
+			case "hat":
+				typeName = "Hat"
+			case "shirts":
+				typeName = "Shirt"
+			case "pants":
+				typeName = "Pants"
+			case "tshirts":
+				typeName = "T-Shirt"
+			case "faces":
+				typeName = "Face"
+			case "gear":
+				typeName = "Gear"
 			}
 			equipped = append(equipped, &models.InventoryItem{
 				ID:          id,
@@ -495,6 +585,21 @@ func (r *AvatarRepository) GetOutfitByID(outfitID int) (*models.Outfit, error) {
 	return &o, nil
 }
 
+func (r *AvatarRepository) GetOutfitForRender(id int) (*models.Avatar, bool, error) {
+	outfit, err := r.GetOutfitByID(id)
+	if err != nil || outfit == nil {
+		return nil, false, err
+	}
+	avatar := &models.Avatar{
+		ID: id, HeadColor: outfit.HeadColor, TorsoColor: outfit.TorsoColor,
+		LArmColor: outfit.LArmColor, RArmColor: outfit.RArmColor, LLegColor: outfit.LLegColor, RLegColor: outfit.RLegColor,
+		Hat1: outfit.Hat1, Hat2: outfit.Hat2, Hat3: outfit.Hat3, Hat4: outfit.Hat4, Hat5: outfit.Hat5,
+		Tool: outfit.Tool, Shirt: outfit.Shirt, TShirt: outfit.TShirt, Pants: outfit.Pants, Face: outfit.Face,
+	}
+	filtered, err := filterAvatarItems(r.db, avatar)
+	return avatar, filtered, err
+}
+
 func (r *AvatarRepository) CreateOutfit(userID int, name string) (*models.Outfit, error) {
 	if r.db == nil {
 		return nil, errors.New("database connection is offline")
@@ -564,6 +669,17 @@ func (r *AvatarRepository) WearOutfit(userID, outfitID int) error {
 	}
 	defer tx.Rollback()
 	if err := lockAvatarInventory(tx, userID); err != nil {
+		return err
+	}
+	var unapprovedItem int
+	err = tx.QueryRow(`SELECT id FROM shopitem WHERE id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		AND COALESCE(approval_state, '') <> 'approved' LIMIT 1 FOR UPDATE`,
+		outfit.Hat1, outfit.Hat2, outfit.Hat3, outfit.Hat4, outfit.Hat5, outfit.Tool, outfit.Shirt, outfit.TShirt, outfit.Pants, outfit.Face).
+		Scan(&unapprovedItem)
+	if err == nil {
+		return errors.New("this outfit contains an item that is not approved")
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	var missingSpecial bool

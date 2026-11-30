@@ -37,7 +37,7 @@ window.updateItemTabIndicator = function() {
                     <div class="shpitm-rendercol">
                         <div class="adm-rendcrd shpitm-rendcrd">
                             {{if not .CanViewFull}}
-                            <img src="/static/useful/icons/missing.png" alt="[Content Pending]" class="adm-rendimg avtldimg" onload="this.classList.add('ld');">
+                            <img src="/static/useful/icons/missing.png" alt="{{.UnavailableLabel}}" class="adm-rendimg avtldimg" onload="this.classList.add('ld');">
                             {{else}}
                             <img src="/api/v1/avatar/shop/{{.Item.Type}}/{{.Item.ID}}" alt="{{.Item.Name}}" class="adm-rendimg avtldimg" onerror="this.src='/static/useful/temp/pfp.png'; this.classList.add('ld');" onload="this.classList.add('ld');">
                             {{end}}
@@ -63,10 +63,11 @@ window.updateItemTabIndicator = function() {
                         <div class="adm-card shpitm-titlecard">
                             <div class="shpitm-titlehdr">
                                 <div class="shpitm-titleline">
-                                    <h1 class="shpitm-title">{{if not .CanViewFull}}[Content Pending]{{else}}{{.Item.Name}}{{end}}</h1>
+                                    <h1 class="shpitm-title">{{if not .CanViewFull}}{{.UnavailableLabel}}{{else}}{{.Item.Name}}{{end}}</h1>
                                     {{if and .IsLoggedIn (eq .Item.ApprovalState "approved") (or (ne .Item.CreatorType "user") (ne .Item.CID .UserID))}}
                                     {{template "components/reports/flag" (printf "item/%d" .Item.ID)}}
                                     {{end}}
+                                    {{if and .CanScrubContent (or (ne .Item.CreatorType "user") (ne .Item.CID .UserID))}}{{template "components/admin/scrub_link" (printf "item/%d" .Item.ID)}}{{end}}
                                 </div>
                                 <span class="shpitm-creator">By <a href="/user/{{.Item.CID}}" hx-get="/user/{{.Item.CID}}" hx-target="body" hx-push-url="true" class="adm-owner-link"><img src="/api/v1/avatar/headshot/{{.Item.CID}}.png" alt="" class="shpitm-creator-pfp" onerror="this.src='/static/useful/temp/pfp.png';">{{.Item.CreatorName}}</a>{{if .CreatorCertified}}<span class="ttpcnt shpitm-creatorbadge"><img src="/static/useful/icons/badge_creator.png" alt="Certified Creator"><span class="ttptxt">This user is a certified item creator!</span></span>{{end}}</span>
                             </div>
@@ -166,7 +167,7 @@ window.updateItemTabIndicator = function() {
                 <div class="shpitm-descsec">
                     <h2 class="prfboxttl">Description</h2>
                     <div class="prfbox-card shpitm-descbox">
-                        <p class="prfboxtxt shpitm-desctxt">{{if not .CanViewFull}}[Content Pending]{{else}}{{if .Item.Description}}{{.Item.Description}}{{else}}No description provided.{{end}}{{end}}</p>
+                        <p class="prfboxtxt shpitm-desctxt">{{if not .CanViewFull}}{{.UnavailableLabel}}{{else}}{{if .Item.Description}}{{.Item.Description}}{{else}}No description provided.{{end}}{{end}}</p>
                     </div>
                 </div>
                 <div id="shopItemTabs">

@@ -36,10 +36,11 @@ if (typeof window.escapeHTML !== 'function') {
 }
 
 class AdminMeshViewer {
-    constructor(container, assetId, filePath) {
+    constructor(container, assetId, filePath, revision) {
         this.container = container;
         this.assetId = assetId;
         this.filePath = filePath || '';
+        this.revision = revision;
         this.isDestroyed = false;
         this.animId = null;
         this.isDragging = false;
@@ -166,7 +167,7 @@ class AdminMeshViewer {
     }
 
     async loadModel() {
-        const res = await fetch(`/api/v1/assets/${this.assetId}/file`);
+        const res = await fetch(`/api/v1/assets/${this.assetId}/file?revision=${encodeURIComponent(this.revision)}`);
         if (!res.ok) throw new Error('Failed to fetch asset');
 
         const arrayBuffer = await res.arrayBuffer();
@@ -401,7 +402,7 @@ window.toggleAdminMesh3D = function(assetId, buttonEl) {
     buttonEl.querySelector('span').textContent = '2D';
 
     const filePath = buttonEl.dataset.filepath || '';
-    const viewer = new AdminMeshViewer(wrap3d, assetId, filePath);
+    const viewer = new AdminMeshViewer(wrap3d, assetId, filePath, card.dataset.revision);
     activeAdmin3DViewers.set(assetId, viewer);
 };
 
@@ -883,6 +884,7 @@ window.renderAdminAssets = function(data) {
         const safeDesc = window.escapeHTML(asset.description);
         const safeTypeName = window.escapeHTML(adminAssetTypeNames[asset.type] || asset.type);
         const safeFilePath = window.escapeHTML(asset.file_path || '');
+        const revision = encodeURIComponent(asset.revision);
         const typeIcon = asset.type === 'image' ? 'fa-image' : (asset.type === 'mesh' ? 'fa-cube' : 'fa-music');
 
         let dateStr = '';
@@ -896,17 +898,17 @@ window.renderAdminAssets = function(data) {
 
         let preview = '';
         if (asset.type === 'image') {
-            preview = `<img src="/api/v1/assets/${asset.id}/file" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">`;
+            preview = `<img src="/api/v1/assets/${asset.id}/file?revision=${revision}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">`;
         } else if (asset.type === 'sound') {
             preview = `
                 <div class="adm-audio-wrap">
                     <i class="fa-solid fa-music adm-audio-ico"></i>
-                    <audio controls src="/api/v1/assets/${asset.id}/file" class="adm-audio-player"></audio>
+                    <audio controls src="/api/v1/assets/${asset.id}/file?revision=${revision}" class="adm-audio-player"></audio>
                 </div>
             `;
         } else {
             preview = `
-                <img src="/api/v1/assets/${asset.id}/render" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
+                <img src="/api/v1/assets/${asset.id}/render?revision=${revision}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
                 <button type="button" class="adm-3d-toggle-btn" data-filepath="${safeFilePath}" onclick="window.toggleAdminMesh3D(${asset.id}, this)" title="3D Preview">
                     <i class="fa-solid fa-cube"></i>
                     <span>3D</span>
@@ -915,7 +917,7 @@ window.renderAdminAssets = function(data) {
         }
 
         html += `
-            <div class="adm-card" data-id="${asset.id}">
+            <div class="adm-card" data-id="${asset.id}" data-revision="${revision}">
                 <div class="adm-cardhdr">
                     <h3 class="adm-cardttl"><i class="fa-solid ${typeIcon}"></i><span>${safeName}</span></h3>
                     <span class="adm-badge adm-badge-${asset.type}">${safeTypeName}</span>
@@ -929,13 +931,13 @@ window.renderAdminAssets = function(data) {
                     ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
                 </div>
                 <div class="adm-modbtns">
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminAsset(${asset.id}, 'approve')">
+                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminAsset(${asset.id}, this.closest('.adm-card').dataset.revision, 'approve')">
                         <span>Approve</span>
                     </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectAsset(${asset.id}, '${safeName}')">
+                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" onclick="window.promptRejectAsset(${asset.id}, this.closest('.adm-card').dataset.revision, this.dataset.name)">
                         <span>Reject</span>
                     </button>
-                    <a href="/api/v1/assets/${asset.id}/file" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
+                    <a href="/api/v1/assets/${asset.id}/file?revision=${revision}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
                         <span>Download</span>
                     </a>
                 </div>
@@ -952,14 +954,14 @@ window.renderAdminAssets = function(data) {
     window.updateAdminViewportHeight();
 };
 
-window.promptRejectAsset = function(id, name) {
+window.promptRejectAsset = function(id, revision, name) {
     if (window.showModal) {
         const safeName = window.escapeHTML(name || 'this asset');
         window.showModal({
             title: 'Reject Asset',
             subtitle: `Asset #${id} (${safeName})`,
             body: `
-                <form action="javascript:void(0);" onsubmit="window.confirmRejectAsset(${id}, event)" style="display: flex; flex-direction: column; gap: 12px;">
+                <form action="javascript:void(0);" data-revision="${window.escapeHTML(revision)}" onsubmit="window.confirmRejectAsset(${id}, this.dataset.revision, event)" style="display: flex; flex-direction: column; gap: 12px;">
                     <label class="adm-lbl" style="color: #3D3D3D !important; font-weight: 500;">Rejection Reason (optional):</label>
                     <div class="setinbox">
                         <input type="text" id="admRejectModalNote" class="setin" placeholder="Reason for rejection" maxlength="500" autocomplete="off">
@@ -980,16 +982,16 @@ window.promptRejectAsset = function(id, name) {
             if (input) input.focus();
         }, 50);
     } else {
-        window.reviewAdminAsset(id, 'reject', '');
+        window.reviewAdminAsset(id, revision, 'reject', '');
     }
 };
 
-window.confirmRejectAsset = function(id, event) {
+window.confirmRejectAsset = function(id, revision, event) {
     if (event) event.preventDefault();
     const input = document.getElementById('admRejectModalNote');
     const note = input ? input.value.trim() : '';
     if (window.closeModal) window.closeModal();
-    window.reviewAdminAsset(id, 'reject', note);
+    window.reviewAdminAsset(id, revision, 'reject', note);
 };
 
 window.updateShopItemTabIndicator = function() {
@@ -1463,11 +1465,16 @@ window.reviewAdminClanMedia = function(id, kind, action) {
         .catch(() => {});
 };
 
-window.reviewAdminAsset = function(id, action, customNote) {
+window.reviewAdminAsset = function(id, revision, action, customNote) {
     const csrfInput = document.getElementById('admAssetsCsrf');
     const note = customNote !== undefined ? customNote : '';
+    const status = document.getElementById('admAssetReviewError');
+    if (status) {
+        status.textContent = '';
+        status.classList.remove('visible');
+    }
 
-    const body = new URLSearchParams();
+    const body = new URLSearchParams({revision});
     if (csrfInput) body.set('csrf', csrfInput.value);
     if (note) body.set('note', note);
 
@@ -1485,12 +1492,22 @@ window.reviewAdminAsset = function(id, action, customNote) {
         },
         body: body.toString()
     })
-        .then(res => {
+        .then(async res => {
+            if (res.status === 409) {
+                window.fetchAdminAssets(currentAdminAssetPage);
+                throw new Error(await res.text());
+            }
             if (!res.ok) throw new Error('Review failed');
             window.fetchAdminAssets(currentAdminAssetPage);
             if (window.fetchAdminLogs) window.fetchAdminLogs(currentAdminLogsPage);
         })
-        .catch(() => {});
+        .catch(error => {
+            if (status) {
+                status.textContent = error.message;
+                status.classList.add('visible');
+                window.updateAdminViewportHeight();
+            }
+        });
 };
 
 window.fetchAdminGServers = function() {

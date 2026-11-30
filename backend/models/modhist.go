@@ -7,7 +7,9 @@ import (
 )
 
 const (
+	ActionBan              = "ban"
 	ActionScrubDescription = "scrub_description"
+	ActionScrubContent     = "scrub_content"
 	ActionScrubUsername    = "scrub_username"
 	ActionScrubDisplayName = "scrub_displayname"
 	ActionScrubPronouns    = "scrub_pronouns"
@@ -24,6 +26,11 @@ const (
 	ScrubbedDescription = "[ Content Removed ]"
 	ScrubbedDisplayName = "[removed]"
 )
+
+type AccountBan struct {
+	Reason    string
+	ExpiresAt sql.NullTime
+}
 
 func ScrubbedUsername(userID int) string {
 	return fmt.Sprintf("[ Content Removed %d ]", userID)
@@ -46,6 +53,10 @@ type ModHistory struct {
 
 func (m *ModHistory) ActionLabel() string {
 	switch m.ActionType {
+	case ActionBan:
+		return "Ban"
+	case ActionScrubContent:
+		return "Scrub Content"
 	case ActionScrubDescription:
 		return "Scrub Description"
 	case ActionScrubUsername:
@@ -59,7 +70,7 @@ func (m *ModHistory) ActionLabel() string {
 	case ActionDeleteOutfit:
 		return "Delete Outfit"
 	case ActionGrantAdmin:
-		return "Grant Admin Access"
+		return "Grant Admin Role"
 	case ActionApproveAsset:
 		return "Approve Asset"
 	case ActionRejectAsset:

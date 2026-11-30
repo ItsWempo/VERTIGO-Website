@@ -28,6 +28,7 @@
                             <button class="tabbtn{{if eq .ActiveTab "servers"}} active{{end}}" onclick="window.switchAdminTab('servers', event)">Servers</button>
                             <button class="tabbtn{{if eq .ActiveTab "users"}} active{{end}}" onclick="window.switchAdminTab('users', event)">Users</button>
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "reports"}} active{{end}}" href="/admin?tab=reports" hx-boost="false"{{if eq .ActiveTab "reports"}} aria-current="page"{{end}}>Reports</a>
+                            {{if .CanScrubContent}}<a class="tabbtn adm-tab-link" href="/admin/content" hx-boost="false">Scrub Content</a>{{end}}
                             <button class="tabbtn{{if eq .ActiveTab "assets"}} active{{end}}" onclick="window.switchAdminTab('assets', event)">Assets</button>
                             <button class="tabbtn{{if eq .ActiveTab "shop"}} active{{end}}" onclick="window.switchAdminTab('shop', event)">Shop Items</button>
                             <a class="tabbtn adm-tab-link{{if eq .ActiveTab "promocodes"}} active{{end}}" href="/admin?tab=promocodes" hx-boost="false"{{if eq .ActiveTab "promocodes"}} aria-current="page"{{end}}>Promo Codes</a>
@@ -219,12 +220,9 @@
                                             </button>
                                             <div class="glb-dropdown-menu" id="admRoleMenu">
                                                 <div class="glb-dropdown-item active" data-value="-1" onclick="window.selectGlobalDropdownOption('admRoleDropdown', '-1', 'All Roles', window.onAdminRoleSelect)">All Roles</div>
-                                                <div class="glb-dropdown-item" data-value="0" onclick="window.selectGlobalDropdownOption('admRoleDropdown', '0', 'Member', window.onAdminRoleSelect)">Member</div>
-                                                <div class="glb-dropdown-item" data-value="1" onclick="window.selectGlobalDropdownOption('admRoleDropdown', '1', 'Trainee', window.onAdminRoleSelect)">Trainee</div>
-                                                <div class="glb-dropdown-item" data-value="2" onclick="window.selectGlobalDropdownOption('admRoleDropdown', '2', 'Moderator', window.onAdminRoleSelect)">Moderator</div>
-                                                <div class="glb-dropdown-item" data-value="3" onclick="window.selectGlobalDropdownOption('admRoleDropdown', '3', 'Head Manager', window.onAdminRoleSelect)">Head Manager</div>
-                                                <div class="glb-dropdown-item" data-value="4" onclick="window.selectGlobalDropdownOption('admRoleDropdown', '4', 'VERTEXIA Team', window.onAdminRoleSelect)">VERTEXIA Team</div>
-                                                <div class="glb-dropdown-item" data-value="5" onclick="window.selectGlobalDropdownOption('admRoleDropdown', '5', 'Owner', window.onAdminRoleSelect)">Owner</div>
+                                                {{range .RoleFilters}}
+                                                <div class="glb-dropdown-item" data-value="{{.Power}}" onclick="window.selectGlobalDropdownOption('admRoleDropdown', this.dataset.value, this.textContent, window.onAdminRoleSelect)">{{.Label}}</div>
+                                                {{end}}
                                             </div>
                                             <input type="hidden" id="admRoleFilter" value="-1">
                                         </div>
@@ -312,11 +310,12 @@
                                         <input type="hidden" id="admAssetFilter" value="">
                                         <input type="hidden" name="csrf" value="{{.CSRF}}" id="admAssetsCsrf">
                                     </div>
+                                    <div class="frminerr" id="admAssetReviewError" role="alert"></div>
 
                                     <div id="admAssetListContainer">
                                         <div class="adm-grid" id="admAssetsGrid">
                                             {{range .Assets}}
-                                            <div class="adm-card" data-id="{{.ID}}">
+                                            <div class="adm-card" data-id="{{.ID}}" data-revision="{{.FileRevision}}">
                                                 <div class="adm-cardhdr">
                                                     <h3 class="adm-cardttl">
                                                         <i class="fa-solid {{if eq .Type "image"}}fa-image{{else if eq .Type "mesh"}}fa-cube{{else}}fa-music{{end}}"></i>
@@ -326,14 +325,14 @@
                                                 </div>
                                                 <div class="adm-rendcrd">
                                                     {{if eq .Type "image"}}
-                                                    <img src="/api/v1/assets/{{.ID}}/file" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
+                                                    <img src="/api/v1/assets/{{.ID}}/file?revision={{.FileRevision}}" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
                                                     {{else if eq .Type "sound"}}
                                                     <div class="adm-audio-wrap">
                                                         <i class="fa-solid fa-music adm-audio-ico"></i>
-                                                        <audio controls src="/api/v1/assets/{{.ID}}/file" class="adm-audio-player"></audio>
+                                                        <audio controls src="/api/v1/assets/{{.ID}}/file?revision={{.FileRevision}}" class="adm-audio-player"></audio>
                                                     </div>
                                                     {{else}}
-                                                    <img src="/api/v1/assets/{{.ID}}/render" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
+                                                    <img src="/api/v1/assets/{{.ID}}/render?revision={{.FileRevision}}" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
                                                     <button type="button" class="adm-3d-toggle-btn" data-filepath="{{.FilePath}}" onclick="window.toggleAdminMesh3D({{.ID}}, this)" title="3D Preview">
                                                         <i class="fa-solid fa-cube"></i>
                                                         <span>3D</span>
@@ -348,13 +347,13 @@
                                                     {{end}}
                                                 </div>
                                                 <div class="adm-modbtns">
-                                                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminAsset({{.ID}}, 'approve')">
+                                                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminAsset({{.ID}}, this.closest('.adm-card').dataset.revision, 'approve')">
                                                         <span>Approve</span>
                                                     </button>
-                                                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectAsset({{.ID}}, '{{.Name}}')">
+                                                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="{{.Name}}" onclick="window.promptRejectAsset({{.ID}}, this.closest('.adm-card').dataset.revision, this.dataset.name)">
                                                         <span>Reject</span>
                                                     </button>
-                                                    <a href="/api/v1/assets/{{.ID}}/file" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
+                                                    <a href="/api/v1/assets/{{.ID}}/file?revision={{.FileRevision}}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
                                                         <span>Download</span>
                                                     </a>
                                                 </div>

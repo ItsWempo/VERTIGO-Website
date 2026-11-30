@@ -38,6 +38,7 @@
                 <input type="hidden" name="status" value="{{$.Status}}">
                 <input type="hidden" name="before" value="{{$.Before}}">
                 {{with .TargetPath}}<a class="primary hpyinf hpyinl hpysm" href="{{.}}" target="_blank" rel="noopener"><span>Open content</span></a>{{end}}
+                {{if .CanScrub}}<a class="primary hpywrn hpyinl hpysm" href="/admin/content/{{.TargetType}}/{{.TargetID}}"><span>Scrub content</span></a>{{end}}
                 {{if gt .Target.AuthorID 0}}<a class="primary hpyprim hpyinl hpysm" href="/admin/users/{{.Target.AuthorID}}"><span>View user</span></a>{{end}}
                 {{if eq $.Status "pending"}}
                 <button class="primary hpysuc hpyinl hpysm" type="submit" name="action" value="review"><span>Mark reviewed</span></button>

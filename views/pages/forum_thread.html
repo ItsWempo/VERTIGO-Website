@@ -45,6 +45,7 @@
                                 {{if and .IsLoggedIn (not .Thread.Locked)}}<button type="button" class="forum-post-quote" data-forum-quote="0" data-quote-author="{{.Thread.Author}}"{{if gt .Thread.UserID 0}} data-quote-headshot="/api/v1/avatar/headshot/{{.Thread.UserID}}.png"{{end}} data-quote-excerpt="{{.Thread.QuoteExcerpt}}" aria-label="Quote the original post by {{.Thread.Author}}"><i class="fa-solid fa-quote-left" aria-hidden="true"></i><span>Quote</span></button>{{end}}
                                 <a class="forum-post-permalink" hx-boost="false" href="#thread" aria-label="Link to original post">#1</a>
                                 {{if and .IsLoggedIn (ne .Thread.UserID .UserID)}}{{template "components/reports/flag" (printf "thread/%d" .Thread.ID)}}{{end}}
+                                {{if and .CanScrubContent (ne .Thread.UserID .UserID)}}{{template "components/admin/scrub_link" (printf "thread/%d" .Thread.ID)}}{{end}}
                             </div>
                         </div>
                         <h1 class="forum-post-title">{{.Thread.Title}}</h1>
@@ -120,6 +121,7 @@
                                         {{if and $.IsLoggedIn (not $.Thread.Locked)}}<button type="button" class="forum-post-quote" data-forum-quote="{{.ID}}" data-quote-author="{{.Author}}"{{if gt .UserID 0}} data-quote-headshot="/api/v1/avatar/headshot/{{.UserID}}.png"{{end}} data-quote-excerpt="{{.Excerpt}}" aria-label="Quote {{.Author}}'s reply"><i class="fa-solid fa-quote-left" aria-hidden="true"></i><span>Quote</span></button>{{end}}
                                         <a class="forum-post-permalink" hx-boost="false" href="#reply-{{.ID}}" aria-label="Link to reply by {{.Author}}">#</a>
                                         {{if and $.IsLoggedIn (ne .UserID $.UserID)}}{{template "components/reports/flag" (printf "reply/%d" .ID)}}{{end}}
+                                        {{if and $.CanScrubContent (ne .UserID $.UserID)}}{{template "components/admin/scrub_link" (printf "reply/%d" .ID)}}{{end}}
                                     </div>
                                 </div>
                                 {{with .Quote}}

@@ -91,6 +91,7 @@ type adminReport struct {
 	Available  bool
 	TargetPath string
 	CanRemove  bool
+	CanScrub   bool
 	FeedImages []int64
 }
 
@@ -143,10 +144,12 @@ func loadAdminReports(c fiber.Ctx, admin *models.User) (fiber.Map, error) {
 					return nil, err
 				}
 			}
-			if status == "pending" && admin.HasPower(models.PowerModerator) && repository.CanRemoveReportedContent(report.TargetType) && target.AuthorID > 0 {
+			_, scrubSupported := repository.ContentScrubKind(report.TargetType)
+			if admin.HasPower(models.PowerModerator) && scrubSupported && target.AuthorID > 0 {
 				author, err := service.User.GetUserByID(target.AuthorID)
 				if err == nil && author != nil {
-					item.CanRemove = canModerateTarget(admin, author)
+					item.CanScrub = canModerateTarget(admin, author)
+					item.CanRemove = item.CanScrub && status == "pending" && repository.CanRemoveReportedContent(report.TargetType)
 				}
 			}
 		case !errors.Is(err, sql.ErrNoRows):

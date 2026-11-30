@@ -397,10 +397,18 @@ func (r *ShopRepository) UpdateApproval(id int, state string) error {
 	if state == "approved" {
 		onsale = "true"
 	}
-	_, err := r.db.Exec(
-		`UPDATE shopitem SET approval_state = ?, onsale = ?, updatedat = ? WHERE id = ?`,
+	result, err := r.db.Exec(
+		`UPDATE shopitem SET approval_state = ?, onsale = ?, updatedat = ?
+		WHERE id = ? AND approval_state NOT IN ('approved', 'declined', 'rejected')`,
 		state, onsale, time.Now(), id,
 	)
+	if err != nil {
+		return err
+	}
+	changed, err := result.RowsAffected()
+	if err == nil && changed == 0 {
+		return errors.New("item has already been reviewed")
+	}
 	return err
 }
 

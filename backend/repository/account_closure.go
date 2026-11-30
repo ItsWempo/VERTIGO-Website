@@ -27,6 +27,25 @@ func (r *AccountRepository) IsClosing(userID int) (bool, error) {
 	return closing, err
 }
 
+func (r *AccountRepository) AccessStatus(userID int) (bool, *models.AccountBan, error) {
+	var closing bool
+	var reason sql.NullString
+	var expiresAt sql.NullTime
+	err := r.db.QueryRow(`SELECT c.user_id IS NOT NULL, ban.reason, TIMESTAMPDIFF(SECOND, '1970-01-01', ban.expires_at)
+		FROM users u LEFT JOIN account_closures c ON c.user_id = u.id
+		LEFT JOIN modhist ban ON ban.id = (
+			SELECT m.id FROM modhist m WHERE m.uid = u.id AND `+activeBanCondition+`
+			ORDER BY m.expires_at IS NULL DESC, m.expires_at DESC, m.id DESC LIMIT 1
+		) WHERE u.id = ?`, userID).Scan(&closing, &reason, moderationExpiry{&expiresAt})
+	if errors.Is(err, sql.ErrNoRows) {
+		return true, nil, nil
+	}
+	if err != nil || closing || !reason.Valid {
+		return closing, nil, err
+	}
+	return false, &models.AccountBan{Reason: reason.String, ExpiresAt: expiresAt}, nil
+}
+
 func (r *AccountRepository) CloseAccount(ctx context.Context, userID int, passwordHash string, now time.Time) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {

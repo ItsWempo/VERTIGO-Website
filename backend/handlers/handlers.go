@@ -542,6 +542,10 @@ func FeedWS(c *websocket.Conn) {
 		for {
 			select {
 			case <-ticker.C:
+				if !service.AccountAccessAllowed(userID) {
+					_ = client.conn.Close()
+					return
+				}
 				client.mu.Lock()
 				_ = client.conn.WriteControl(websocket.PingMessage, []byte{}, time.Now().Add(10*time.Second))
 				client.mu.Unlock()

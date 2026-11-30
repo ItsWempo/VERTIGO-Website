@@ -133,6 +133,7 @@ func loadCommentSection(c fiber.Ctx, target service.CommentTarget, viewer *model
 	}
 	if viewer != nil {
 		section.ViewerID = viewer.ID
+		section.CanScrubContent = viewer.HasPower(models.PowerModerator)
 	}
 	if service.Comment == nil {
 		section.CanPost = false

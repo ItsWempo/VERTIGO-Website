@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
+	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/service"
 	"vertexia-frontend/backend/service/gsm"
 )
@@ -102,7 +103,7 @@ func applyRosterReport(id string, ukeys []string) (gsm.GameServer, error) {
 	return server, nil
 }
 
-func gameserverRequestMember(c fiber.Ctx) string {
+func gameserverRequestMember(c fiber.Ctx) *models.User {
 	var body gameserverMemberBody
 	_ = c.Bind().JSON(&body)
 	ukey := strings.Trim(strings.TrimSpace(body.Ukey), "\"")
@@ -138,10 +139,8 @@ func gameserverRequestMember(c fiber.Ctx) string {
 		}
 	}
 	if ukey != "" && service.User != nil {
-		if u, _ := service.User.GetUserByUnikey(ukey); u != nil {
-			return u.Username
-		}
-		return ""
+		user, _ := service.User.GetUserByUnikey(ukey)
+		return user
 	}
 	if username == "" {
 		username = strings.TrimSpace(c.Query("username"))
@@ -159,10 +158,8 @@ func gameserverRequestMember(c fiber.Ctx) string {
 		username = strings.TrimSpace(c.FormValue("member"))
 	}
 	if username != "" && service.User != nil {
-		if u, _ := service.User.GetUserByUsername(username); u != nil {
-			return u.Username
-		}
-		return ""
+		user, _ := service.User.GetUserByUsername(username)
+		return user
 	}
 	if uid == 0 {
 		if v := strings.TrimSpace(c.Query("uid")); v != "" {
@@ -185,14 +182,10 @@ func gameserverRequestMember(c fiber.Ctx) string {
 		}
 	}
 	if uid > 0 && service.User != nil {
-		if u, _ := service.User.GetUserByID(uid); u != nil {
-			return u.Username
-		}
+		user, _ := service.User.GetUserByID(uid)
+		return user
 	}
-	if ukey != "" || username != "" {
-		return ""
-	}
-	return ""
+	return nil
 }
 
 func gameserverRequestCount(c fiber.Ctx) (int, bool) {
@@ -339,10 +332,13 @@ func GameserverServerJoinPost(c fiber.Ctx) error {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"error": "Service unavailable"})
 	}
 	member := gameserverRequestMember(c)
-	if member == "" {
+	if member == nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Missing or unknown user: provide ukey, username or uid"})
 	}
-	server, isNew, err := service.GSM.ServerJoin(id, member)
+	if !service.AccountAccessAllowed(member.ID) {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "Account unavailable"})
+	}
+	server, isNew, err := service.GSM.ServerJoin(id, member.Username)
 	if err != nil {
 		if errors.Is(err, gsm.ErrMissing) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Gameserver not found"})
@@ -398,10 +394,10 @@ func GameserverServerLeavePost(c fiber.Ctx) error {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"error": "Service unavailable"})
 	}
 	member := gameserverRequestMember(c)
-	if member == "" {
+	if member == nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Missing or unknown user: provide ukey, username or uid"})
 	}
-	server, err := service.GSM.Leave(id, member)
+	server, err := service.GSM.Leave(id, member.Username)
 	if err != nil {
 		if errors.Is(err, gsm.ErrMissing) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Gameserver not found"})

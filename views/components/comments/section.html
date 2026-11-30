@@ -26,6 +26,7 @@
                 <div class="pstact">
                     {{if $.CanPost}}<div class="pstrpl" title="Reply" data-comment-reply="{{.ID}}"><i class="fa-solid fa-reply"></i></div>{{end}}
                     {{if and $.IsLoggedIn (ne .UserID $.ViewerID)}}{{template "components/reports/flag" (printf "comment/%d" .ID)}}{{end}}
+                    {{if and $.CanScrubContent (ne .UserID $.ViewerID)}}{{template "components/admin/scrub_link" (printf "comment/%d" .ID)}}{{end}}
                     {{if .CanDelete}}<a href="#" class="pstflg shpcmt-del" title="Remove" data-comment-remove="{{.ID}}"><i class="fa-solid fa-trash"></i></a>{{end}}
                 </div>
                 <div class="pbdy">{{.Body}}</div>
@@ -41,6 +42,7 @@
                         <div class="cmtact">
                             {{if $.CanPost}}<div class="pstrpl" title="Reply" data-comment-reply="{{.ID}}"><i class="fa-solid fa-reply"></i></div>{{end}}
                             {{if and $.IsLoggedIn (ne .UserID $.ViewerID)}}{{template "components/reports/flag" (printf "comment/%d" .ID)}}{{end}}
+                            {{if and $.CanScrubContent (ne .UserID $.ViewerID)}}{{template "components/admin/scrub_link" (printf "comment/%d" .ID)}}{{end}}
                             {{if .CanDelete}}<a href="#" class="pstflg shpcmt-del" title="Remove" data-comment-remove="{{.ID}}"><i class="fa-solid fa-trash"></i></a>{{end}}
                         </div>
                         <div class="cmtbdy">{{.Body}}</div>

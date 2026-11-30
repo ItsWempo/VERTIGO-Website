@@ -2,8 +2,12 @@ package handlers
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
+	"maps"
+	"mime/multipart"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -20,10 +24,12 @@ type creationEdit struct {
 	Name, Description, Bucks, Bits                     string
 	SavedName, TypeName, ApprovalState, Status         string
 	PreviewURL, Revision, Error                        string
+	FileAccept, TextureAccept                          string
 	ReviewNote                                         *string
 	CreatedAt                                          time.Time
 	ID, NameLimit, DescriptionLimit, BucksMax, BitsMax int
 	IsSound, SoundUnavailable, Saved                   bool
+	HasTexture, FilesSubmitted                         bool
 }
 
 func AssetEdit(c fiber.Ctx) error {
@@ -64,6 +70,7 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 
 	var asset *models.Asset
 	var item *models.ShopItem
+	var fileRevision string
 	if isItem {
 		if service.Shop == nil {
 			return serveErrorPage(c, fiber.StatusNotFound)
@@ -98,17 +105,25 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		page.ApprovalState, page.Status, page.ReviewNote = asset.ApprovalState, asset.ApprovalLabel(), asset.ReviewNote
 		page.IsSound = asset.Type == models.AssetTypeSound
 		page.SoundUnavailable = page.IsSound && asset.ApprovalState == models.AssetApprovalRejected
+		page.FileAccept = strings.Join(slices.Sorted(maps.Keys(assetTypeExtensions[asset.Type])), ",")
+		fileRevision = asset.FileRevision()
 		preview := "file"
 		if asset.Type == models.AssetTypeMesh {
 			preview = "render"
+			page.TextureAccept = strings.Join(assetTextureExtensions, ",")
+			if path, err := assetStoragePath(asset.FilePath); err == nil {
+				texture, _ := assetTexturePath(path)
+				page.HasTexture = texture != ""
+			}
 		}
-		page.PreviewURL = fmt.Sprintf("/api/v1/assets/%d/%s", id, preview)
+		page.PreviewURL = fmt.Sprintf("/api/v1/assets/%d/%s?revision=%s", id, preview, fileRevision)
 	}
 	page.SavedName = page.Name
-	page.Revision = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q %q %s %s", page.Name, page.Description, page.Bucks, page.Bits)))
+	page.Revision = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q %q %s %s %s", page.Name, page.Description, page.Bucks, page.Bits, fileRevision)))
 
 	if c.Method() != fiber.MethodPost {
-		page.Saved = c.Query("saved") == "1"
+		page.FilesSubmitted = asset != nil && c.Query("saved") == "files"
+		page.Saved = page.FilesSubmitted || c.Query("saved") == "1"
 		return renderCreationEdit(c, page)
 	}
 	if !csrfValid(c) {
@@ -149,18 +164,56 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 			return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
 		}
 	}
+
+	replacementPath := ""
+	if asset != nil && strings.HasPrefix(c.Get(fiber.HeaderContentType), fiber.MIMEMultipartForm) {
+		form, err := c.MultipartForm()
+		if err != nil {
+			return fail("Could not read upload", fiber.StatusBadRequest)
+		}
+		files, textures := form.File["file"], form.File["texture"]
+		if len(files) > 1 || len(textures) > 1 {
+			return fail("Choose one file per upload field", fiber.StatusBadRequest)
+		}
+		var file, texture *multipart.FileHeader
+		if len(files) == 1 {
+			file = files[0]
+		}
+		if len(textures) == 1 {
+			texture = textures[0]
+		}
+		removeTexture := c.FormValue("remove_texture") == "1"
+		if file != nil || texture != nil || removeTexture {
+			replacementPath, err = stageAssetFiles(asset, file, texture, removeTexture)
+			if err != nil {
+				var inputErr *fiber.Error
+				if errors.As(err, &inputErr) {
+					return fail(inputErr.Message, inputErr.Code)
+				}
+				recordInternalError(c, err)
+				return fail("Could not save upload", fiber.StatusInternalServerError)
+			}
+		}
+	}
 	saved := true
 	switch {
 	case item != nil && (textChanged || bucks != item.Bucks || bits != item.Bits):
 		saved, err = service.Shop.UpdateDetails(item, page.Name, page.Description, bucks, bits)
-	case asset != nil && textChanged:
-		saved, err = service.Asset.UpdateDetails(asset, page.Name, page.Description)
+	case asset != nil && (textChanged || replacementPath != ""):
+		saved, err = service.Asset.UpdateDetails(asset, page.Name, page.Description, replacementPath)
 	}
 	if err != nil {
 		return internalErrorPage(c, err)
 	}
 	if !saved {
+		if replacementPath != "" {
+			removeAssetRevision(&models.Asset{UID: asset.UID, FilePath: replacementPath})
+		}
 		return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?changed=1")
+	}
+	if replacementPath != "" {
+		removeAssetRevision(asset)
+		return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=files")
 	}
 	return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=1")
 }

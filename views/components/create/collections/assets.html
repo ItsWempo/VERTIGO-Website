@@ -3,11 +3,11 @@
                     <a class="shp-card" href="/create/assets/{{.ID}}/edit" title="Edit asset">
                         <div class="avtitmimg{{if eq .Type "sound"}} avtitmico{{end}}">
                             {{if eq .Type "image"}}
-                            <img src="/api/v1/assets/{{.ID}}/file" alt="{{.Name}}" loading="lazy" class="avtldimg" onerror="this.src='/static/useful/temp/pfp.png';">
+                            <img src="/api/v1/assets/{{.ID}}/file?revision={{.FileRevision}}" alt="{{.Name}}" loading="lazy" class="avtldimg" onerror="this.src='/static/useful/temp/pfp.png';">
                             {{else if eq .Type "sound"}}
                             <i class="fa-solid fa-music"></i>
                             {{else}}
-                            <img src="/api/v1/assets/{{.ID}}/render" alt="{{.Name}}" loading="lazy" class="avtldimg" onerror="this.src='/static/useful/temp/pfp.png';">
+                            <img src="/api/v1/assets/{{.ID}}/render?revision={{.FileRevision}}" alt="{{.Name}}" loading="lazy" class="avtldimg" onerror="this.src='/static/useful/temp/pfp.png';">
                             {{end}}
                             <span class="avtitmbdg avtitmbdg-{{.ApprovalState}}">{{.ApprovalLabel}}</span>
                         </div>

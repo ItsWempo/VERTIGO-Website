@@ -42,6 +42,8 @@
         if (Number(c.user_id) !== Number(root()?.dataset.viewerId)) {
             var flag = window.createReportFlag('comment', c.id);
             if (flag) act.appendChild(flag);
+            var scrub = window.createContentScrubLink('comment', c.id);
+            if (scrub) act.appendChild(scrub);
         }
         if (c.can_delete) {
             var del = el('a', 'pstflg shpcmt-del');

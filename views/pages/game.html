@@ -48,6 +48,7 @@
                                     {{if and .IsLoggedIn (ne .CreatorID .UserID)}}
                                     {{template "components/reports/flag" (printf "game/%d" .Game.ID)}}
                                     {{end}}
+                                    {{if and .CanScrubContent (ne .CreatorID .UserID)}}{{template "components/admin/scrub_link" (printf "game/%d" .Game.ID)}}{{end}}
                                 </div>
                                 <span class="shpitm-creator">By <a href="/user/{{.CreatorID}}" hx-get="/user/{{.CreatorID}}" hx-target="body" hx-push-url="true" class="adm-owner-link"><img src="/api/v1/avatar/headshot/{{.CreatorID}}.png" alt="" class="shpitm-creator-pfp" onerror="this.src='/static/useful/temp/pfp.png';">{{.Game.CreatorName}}</a></span>
                             </div>

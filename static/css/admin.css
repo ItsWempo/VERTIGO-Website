@@ -167,6 +167,10 @@
     background: var(--grad-muted) !important;
 }
 
+.adm-badge-asset-creator {
+    background: var(--grad-info) !important;
+}
+
 .adm-badge-member {
     background: var(--grad-muted) !important;
 }
@@ -646,7 +650,8 @@
     max-width: 420px !important;
 }
 
-#adminPromoForm .setinbox:focus-within {
+#adminPromoForm .setinbox:focus-within,
+#adminBanForm .setinbox:focus-within {
     border-color: var(--accent) !important;
     box-shadow: var(--focus-ring);
 }

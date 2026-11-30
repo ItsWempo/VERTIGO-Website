@@ -151,7 +151,7 @@ func (r *UserRepository) SearchAdminUsers(search string, powerFilter int, limit,
 		}
 	}
 
-	if powerFilter >= 0 {
+	if powerFilter >= models.PowerMember || powerFilter == models.PowerAssetCreator {
 		whereClauses = append(whereClauses, "power = ?")
 		args = append(args, powerFilter)
 	}
@@ -732,17 +732,17 @@ func (r *UserRepository) PromoteToAdmin(ctx context.Context, ownerID, targetID, 
 	if err := tx.QueryRowContext(ctx, "SELECT power FROM users WHERE id = ? FOR UPDATE", targetID).Scan(&targetPower); err != nil {
 		return err
 	}
-	if targetPower > rolePower {
-		return ErrAdminPromotionLowerRole
-	}
 	if targetPower == rolePower {
 		return nil
+	}
+	if !models.CanPromoteAdminRole(targetPower, rolePower) {
+		return ErrAdminPromotionLowerRole
 	}
 
 	if _, err := tx.ExecContext(ctx, "UPDATE users SET power = ? WHERE id = ?", rolePower, targetID); err != nil {
 		return err
 	}
-	newRole := (&models.User{Power: rolePower}).RoleDisplayName()
+	newRole := models.RoleDisplayName(rolePower)
 	if _, err := insertModHistory(ctx, tx, targetID, ownerID, models.ActionGrantAdmin, "Promoted to "+newRole, "", models.StatusActive); err != nil {
 		return err
 	}

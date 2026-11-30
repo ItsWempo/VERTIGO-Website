@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"log"
 	"net/url"
 	"strings"
@@ -141,7 +142,7 @@ func LoginPost(c fiber.Ctx) error {
 		}, "layouts/main")
 	}
 
-	user, err := service.Auth.AuthenticateUser(identifier, password)
+	user, ban, err := service.Auth.AuthenticateUser(identifier, password)
 	if err != nil {
 		return Render(c, "pages/login", fiber.Map{
 			"Title":      "Log In - VERTEXIA",
@@ -159,6 +160,9 @@ func LoginPost(c fiber.Ctx) error {
 
 	SetHashedCookie(c, user.ID)
 
+	if ban != nil {
+		return redirectToBan(c)
+	}
 	if next != "" && isSafeNext(next) {
 		return c.Redirect().To(next)
 	}
@@ -287,6 +291,9 @@ func ValidateUkey(c fiber.Ctx) error {
 
 	user, err := service.Auth.ValidateUkey(apiKey, ukey)
 	if err != nil {
+		if errors.Is(err, service.ErrAccountBanned) {
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": err.Error()})
+		}
 		if err.Error() == "unauthorized" {
 			log.Printf("GAMESERVER_AUTH: Key mismatch. Unauthorized request.")
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{

@@ -44,8 +44,8 @@ func (s *ShopService) CreateItem(creator *models.User, name, description, catego
 	if stock < 0 || stock > models.MaxShopSpecialStock {
 		return 0, "", errors.New("invalid stock")
 	}
-	if stock > 0 && !creator.HasAdminAccess() {
-		return 0, "", errors.New("only admins can create special items")
+	if stock > 0 && !creator.HasAssetCreationPrivileges() {
+		return 0, "", errors.New("only admins and asset creators can create special items")
 	}
 
 	name = strings.TrimSpace(name)

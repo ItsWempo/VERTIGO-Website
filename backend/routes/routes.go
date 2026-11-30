@@ -69,6 +69,9 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Get("/sitelock", handlers.SiteLockGet)
 	app.Post("/sitelock", handlers.AuthAttemptLimiter(), handlers.SiteLockPost)
 
+	app.Use(handlers.EnforceAccountBan)
+	app.Get("/banned", handlers.BannedGet)
+
 	app.Use("/ws/feed", func(c fiber.Ctx) error {
 		if websocket.IsWebSocketUpgrade(c) {
 			if !handlers.SameOriginWebSocket(c) {
@@ -259,6 +262,10 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Post("/reports", handlers.SocialActionLimiter(), handlers.ReportPost)
 
 	app.Get("/admin", handlers.AdminIndex)
+	app.Get("/admin/content", handlers.AdminContentScrubPage)
+	app.Get("/admin/content/image/:id/preview", handlers.AdminContentScrubImageGet)
+	app.Get("/admin/content/:kind/:id", handlers.AdminContentScrubPage)
+	app.Post("/admin/content/:kind/:id", handlers.AdminContentScrubPost)
 	app.Post("/admin", handlers.AdminPromoCodePost)
 	app.Get("/admin/reports/:id/images/:image", handlers.AdminReportImageGet)
 	app.Post("/admin/reports/:id", handlers.AdminReportPost)
@@ -269,6 +276,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Post("/admin/forum-images/:id", handlers.AdminForumImageReviewPost)
 	app.Get("/admin/users/:id", handlers.AdminUserViewPage)
 	app.Post("/admin/users/:id/promote", handlers.SettingsActionLimiter(), handlers.AdminPromoteUserPost)
+	app.Post("/admin/users/:id/ban", handlers.AdminBanUserPost)
 	app.Post("/admin/users/:id/scrub/:action", handlers.AdminScrubPost)
 	app.Post("/admin/users/:id/modhist/:mid/retract", handlers.AdminModhistRetractPost)
 	app.Post("/admin/users/:id/resetavatar", handlers.AdminResetAvatarPost)
@@ -438,6 +446,8 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 	app.Get("/static/renders/outfits/:id", handlers.AvatarOutfitGet)
 	app.Get("/static/renders/meshes/:id", handlers.AssetRenderGet)
 	app.Get("/static/renders/shop/:type/:id", handlers.ShopRenderGet)
+
+	app.Use(handlers.ModeratedMedia)
 
 	app.Get("/assets*", static.New("./assets", static.Config{
 		NotFoundHandler: func(c fiber.Ctx) error {

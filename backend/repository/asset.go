@@ -113,12 +113,17 @@ func (r *AssetRepository) GetByUserID(uid int) ([]*models.Asset, error) {
 	return list, nil
 }
 
-func (r *AssetRepository) UpdateDetails(asset *models.Asset, name, description string) (bool, error) {
-	result, err := r.db.Exec(
-		`UPDATE assets SET name = ?, description = ?
-		 WHERE id = ? AND uid = ? AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ?`,
-		name, description, asset.ID, asset.UID, asset.Name, asset.Description,
-	)
+func (r *AssetRepository) UpdateDetails(asset *models.Asset, name, description, replacementPath string) (bool, error) {
+	query := `UPDATE assets SET name = ?, description = ?`
+	args := []any{name, description}
+	if replacementPath != "" {
+		query += `, file_path = ?, approval_state = ?, reviewer_id = NULL, review_note = NULL, reviewed_at = NULL`
+		args = append(args, replacementPath, models.AssetApprovalPending)
+	}
+	query += ` WHERE id = ? AND uid = ? AND BINARY file_path = BINARY ?
+		AND BINARY name = BINARY ? AND BINARY COALESCE(description, '') = BINARY ?`
+	args = append(args, asset.ID, asset.UID, asset.FilePath, asset.Name, asset.Description)
+	result, err := r.db.Exec(query, args...)
 	if err != nil {
 		return false, err
 	}
@@ -163,9 +168,9 @@ func (r *AssetRepository) GetQueue(assetType string, limit, offset int) ([]*mode
 	return list, total, nil
 }
 
-func (r *AssetRepository) UpdateApproval(id int, state string, reviewerID int, note string) error {
+func (r *AssetRepository) UpdateApproval(asset *models.Asset, state string, reviewerID int, note string) (bool, error) {
 	if r.db == nil {
-		return errors.New("database connection is offline")
+		return false, errors.New("database connection is offline")
 	}
 
 	var noteArg any
@@ -173,9 +178,14 @@ func (r *AssetRepository) UpdateApproval(id int, state string, reviewerID int, n
 		noteArg = note
 	}
 
-	_, err := r.db.Exec(
-		`UPDATE assets SET approval_state = ?, reviewer_id = ?, review_note = ?, reviewed_at = ? WHERE id = ?`,
-		state, reviewerID, noteArg, time.Now(), id,
+	result, err := r.db.Exec(
+		`UPDATE assets SET approval_state = ?, reviewer_id = ?, review_note = ?, reviewed_at = ?
+		 WHERE id = ? AND approval_state = ? AND BINARY file_path = BINARY ?`,
+		state, reviewerID, noteArg, time.Now(), asset.ID, models.AssetApprovalPending, asset.FilePath,
 	)
-	return err
+	if err != nil {
+		return false, err
+	}
+	count, err := result.RowsAffected()
+	return count == 1, err
 }

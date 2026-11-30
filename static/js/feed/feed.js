@@ -326,6 +326,8 @@ const createCommentElement = (comment, parentUser, depth = 0, includeReplies = t
     if (comment.username !== feedCurrentUser()) {
         const flag = window.createReportFlag('feed-comment', comment.id);
         if (flag) actions.appendChild(flag);
+        const scrub = window.createContentScrubLink('feed-comment', comment.id);
+        if (scrub) actions.appendChild(scrub);
     }
     card.appendChild(actions);
 
@@ -626,8 +628,11 @@ const createPost = post => {
     postActions.appendChild(postReactBtn);
 
     if (username !== feedCurrentUser()) {
-        const flag = window.createReportFlag(feedType === 'friends' ? 'friends-feed' : 'feed', id);
+        const kind = feedType === 'friends' ? 'friends-feed' : 'feed';
+        const flag = window.createReportFlag(kind, id);
         if (flag) postActions.appendChild(flag);
+        const scrub = window.createContentScrubLink(kind, id);
+        if (scrub) postActions.appendChild(scrub);
     }
     postCard.appendChild(postActions);
 

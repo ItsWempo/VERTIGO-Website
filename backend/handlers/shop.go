@@ -225,15 +225,20 @@ func ShopItemPage(c fiber.Ctx) error {
 		sales = service.Shop.GetSalesCount(item.ID)
 	}
 	canViewFull := item.ApprovalState == models.ShopApprovalApproved ||
-		(isLoggedIn && currentUserID != 0 && currentUserID == creatorID)
+		(item.IsPending() && isLoggedIn && currentUserID != 0 && currentUserID == creatorID)
+	unavailableLabel := models.ScrubbedDescription
+	if item.IsPending() {
+		unavailableLabel = "[Content Pending]"
+	}
 	pageTitle := item.Name + " - VERTEXIA"
 	if !canViewFull {
-		pageTitle = "[Content Pending] - VERTEXIA"
+		pageTitle = unavailableLabel + " - VERTEXIA"
 	}
 	data := fiber.Map{
 		"Title":            pageTitle,
 		"Item":             item,
 		"CanViewFull":      canViewFull,
+		"UnavailableLabel": unavailableLabel,
 		"IsLoggedIn":       isLoggedIn,
 		"CurrentUserID":    currentUserID,
 		"IsOwned":          isOwned,
@@ -442,8 +447,8 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 	stock := 0
 	switch c.FormValue("special") {
 	case "true":
-		if !user.HasAdminAccess() {
-			return fail("Only admins can create special items", fiber.StatusForbidden)
+		if !user.HasAssetCreationPrivileges() {
+			return fail("Only admins and asset creators can create special items", fiber.StatusForbidden)
 		}
 		if !csrfValid(c) {
 			return fail("Invalid session token. Refresh the page and try again.", fiber.StatusForbidden)
@@ -462,10 +467,10 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 
 	accountAge := time.Since(user.CreationDate)
 	if normType == "shirts" || normType == "tshirts" || normType == "pants" {
-		if accountAge < 24*time.Hour && !user.HasAdminAccess() {
+		if accountAge < clothingMinAge && !user.HasAssetCreationPrivileges() {
 			return fail("Your account must be at least 1 day old to create clothing", fiber.StatusForbidden)
 		}
-	} else if accountAge < 3*24*time.Hour && !user.HasAdminAccess() {
+	} else if accountAge < accessoryMinAge && !user.HasAssetCreationPrivileges() {
 		return fail("Your account must be at least 3 days old to create hats, tools or faces", fiber.StatusForbidden)
 	}
 

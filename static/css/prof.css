@@ -214,6 +214,16 @@
     box-sizing: border-box;
 }
 
+.prfban {
+    margin: 0;
+    padding: 8px 12px;
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-line);
+    border-radius: var(--radius-md);
+    color: var(--danger-ink);
+    font: 13px/1.4 var(--font);
+}
+
 .prftabcnt {
     position: relative;
     width: 100%;
@@ -567,6 +577,7 @@
     font-weight: 400;
     color: var(--ink-soft);
     line-height: 1.6;
+    white-space: pre-wrap;
     margin: 0;
     word-break: break-word;
 }

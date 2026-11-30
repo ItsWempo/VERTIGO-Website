@@ -48,6 +48,16 @@ type AdminRoleOption struct {
 	Label string `json:"label"`
 }
 
+var adminRoleOptions = func() []AdminRoleOption {
+	powers := []int{models.PowerMember, models.PowerAssetCreator, models.PowerTrainee, models.PowerModerator,
+		models.PowerHeadManager, models.PowerVertexiaTeam, models.PowerOwner}
+	options := make([]AdminRoleOption, 0, len(powers))
+	for _, power := range powers {
+		options = append(options, AdminRoleOption{Power: power, Label: models.RoleDisplayName(power)})
+	}
+	return options
+}()
+
 type ModHistoryView struct {
 	*models.ModHistory
 	CanRetract bool
@@ -288,10 +298,9 @@ func formatUserForAdmin(u *models.User, adminPower int) AdminUserView {
 		ContributorBadge: u.ContributorBadge,
 	}
 
-	for power := max(models.PowerTrainee, u.Power+1); power <= models.PowerOwner; power++ {
-		if models.CanGrantAdminRole(adminPower, power) {
-			role := &models.User{Power: power}
-			view.PromotionRoles = append(view.PromotionRoles, AdminRoleOption{Power: power, Label: role.RoleDisplayName()})
+	for _, role := range adminRoleOptions {
+		if models.CanGrantAdminRole(adminPower, role.Power) && models.CanPromoteAdminRole(u.Power, role.Power) {
+			view.PromotionRoles = append(view.PromotionRoles, role)
 		}
 	}
 
@@ -551,6 +560,7 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 		"CanManageFilter":     user.HasPower(models.PowerHeadManager),
 		"MaxContent":          filterTestMaxContent,
 		"Users":               userViews,
+		"RoleFilters":         adminRoleOptions,
 		"TotalUsers":          totalUsers,
 		"Logs":                initialLogs,
 		"TotalLogPages":       totalLogPages,
@@ -571,6 +581,10 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 }
 
 func AdminUserViewPage(c fiber.Ctx) error {
+	return renderAdminUser(c, nil)
+}
+
+func renderAdminUser(c fiber.Ctx, banForm *adminBanForm) error {
 	adminUser, err := getAdminUser(c)
 	if err != nil {
 		return adminAuthError(c, err)
@@ -588,7 +602,10 @@ func AdminUserViewPage(c fiber.Ctx) error {
 
 	var modHistory []*models.ModHistory
 	if service.ModHistory != nil {
-		modHistory, _ = service.ModHistory.GetByUserID(targetID)
+		modHistory, err = service.ModHistory.GetByUserID(targetID)
+		if err != nil {
+			return internalErrorPage(c, err)
+		}
 	}
 
 	userView := formatUserForAdmin(targetUser, adminUser.Power)
@@ -601,10 +618,14 @@ func AdminUserViewPage(c fiber.Ctx) error {
 	}
 
 	historyViews := make([]ModHistoryView, len(modHistory))
+	isBanned := false
 	for i, entry := range modHistory {
+		if entry.ActionType == models.ActionBan && entry.Status == models.StatusActive {
+			isBanned = true
+		}
 		historyViews[i] = ModHistoryView{
 			ModHistory: entry,
-			CanRetract: canModerate && entry.ActionType != models.ActionGrantAdmin && entry.Status == models.StatusActive &&
+			CanRetract: canModerate && entry.ActionType != models.ActionGrantAdmin && entry.ActionType != models.ActionScrubContent && entry.Status == models.StatusActive &&
 				(adminUser.Power >= entry.AdminPower || adminUser.ID == entry.AdminID),
 		}
 	}
@@ -617,6 +638,8 @@ func AdminUserViewPage(c fiber.Ctx) error {
 		"Avatar":          avatarData,
 		"Outfits":         outfits,
 		"CanModerate":     canModerate,
+		"IsBanned":        isBanned,
+		"BanForm":         banForm,
 		"CanManageBadges": adminUser.Power >= models.PowerHeadManager,
 		"CSRF":            getCSRFToken(c),
 	}, "layouts/main")
@@ -780,7 +803,7 @@ func AdminPromoteUserPost(c fiber.Ctx) error {
 	}
 
 	rolePower, err := strconv.Atoi(c.FormValue("role"))
-	if err != nil || rolePower < models.PowerTrainee || rolePower > models.PowerOwner {
+	if err != nil || !models.IsAdminRole(rolePower) {
 		return c.Status(fiber.StatusBadRequest).SendString("Select a valid admin role")
 	}
 
@@ -890,7 +913,7 @@ func AdminModhistRetractPost(c fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).SendString("Moderation service unavailable")
 	}
 
-	if err := service.ModHistory.Retract(adminUser, modHistID); err != nil {
+	if err := service.ModHistory.Retract(adminUser, targetID, modHistID); err != nil {
 		return adminModerationError(c, err.Error())
 	}
 

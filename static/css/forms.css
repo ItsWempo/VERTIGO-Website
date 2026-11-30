@@ -372,6 +372,25 @@ input[type="checkbox"]:checked::after,
     line-height: 1.4;
 }
 
+.ban-bar .title {
+    display: block;
+}
+
+.ban-detail {
+    font: 14px/1.4 var(--font);
+    color: var(--ink-soft);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0 0 24px;
+}
+
+@media (max-width: 996px) {
+    .ban-bar .title {
+        font-size: 20px;
+        line-height: 1.15;
+    }
+}
+
 .frmsbarlnk {
     color: var(--accent);
     text-decoration: none;

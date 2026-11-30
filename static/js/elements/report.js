@@ -1,6 +1,14 @@
 (function() {
     const triggers = new WeakMap();
 
+    window.createContentScrubLink = function(kind, id) {
+        const template = document.getElementById('contentScrubLink');
+        if (!template) return null;
+        const link = template.content.firstElementChild.cloneNode(true);
+        link.href = '/admin/content/' + kind + '/' + id;
+        return link;
+    };
+
     window.createReportFlag = function(kind, id) {
         const template = document.getElementById('reportFlag');
         if (!template) return null;

@@ -250,6 +250,13 @@ func normalizeAssetCategory(value string) string {
 	}
 }
 
+const (
+	imageAssetMinAge     = 3 * 24 * time.Hour
+	meshSoundAssetMinAge = 7 * 24 * time.Hour
+	clothingMinAge       = 24 * time.Hour
+	accessoryMinAge      = 3 * 24 * time.Hour
+)
+
 func CreateGet(c fiber.Ctx) error {
 	username := GetActiveUser(c)
 	if username == "" {
@@ -262,30 +269,32 @@ func CreateGet(c fiber.Ctx) error {
 	}
 
 	accountAge := time.Since(user.CreationDate)
-	canUploadImage := user.HasAdminAccess() || accountAge >= 3*24*time.Hour
-	canUploadMeshSound := user.HasAdminAccess() || accountAge >= 7*24*time.Hour
-	canUploadClothing := user.HasAdminAccess() || accountAge >= 1*24*time.Hour
-	canUploadAccessories := user.HasAdminAccess() || accountAge >= 3*24*time.Hour
+	assetPrivileges := user.HasAssetCreationPrivileges()
+	canUploadImage := assetPrivileges || accountAge >= imageAssetMinAge
+	canUploadMeshSound := assetPrivileges || accountAge >= meshSoundAssetMinAge
+	canUploadClothing := assetPrivileges || accountAge >= clothingMinAge
+	canUploadAccessories := assetPrivileges || accountAge >= accessoryMinAge
 	canCreatePublicGame := user.HasAdminAccess() || accountAge >= 1*24*time.Hour
 
 	activeType := normalizeCreateType(c.Query("type", "shop"))
 	activeCat, activeCatName := normalizeCreateCategory(c.Query("cat", "hat"))
 
 	return Render(c, "pages/create", fiber.Map{
-		"Title":                "Create - VERTEXIA",
-		"ActiveType":           activeType,
-		"ActiveCat":            activeCat,
-		"ActiveCatName":        activeCatName,
-		"ActiveAssetType":      normalizeAssetCategory(c.Query("asset", "image")),
-		"CanUploadImage":       canUploadImage,
-		"CanUploadMeshSound":   canUploadMeshSound,
-		"CanUploadClothing":    canUploadClothing,
-		"CanUploadAccessories": canUploadAccessories,
-		"CanCreateGame":        true,
-		"CanCreatePublicGame":  canCreatePublicGame,
-		"MaxSpecialStock":      models.MaxShopSpecialStock,
-		"AccountAgeDays":       int(accountAge.Hours() / 24),
-		"ClanCreateCost":       service.ClanCreateCost,
+		"Title":                 "Create - VERTEXIA",
+		"ActiveType":            activeType,
+		"ActiveCat":             activeCat,
+		"ActiveCatName":         activeCatName,
+		"ActiveAssetType":       normalizeAssetCategory(c.Query("asset", "image")),
+		"CanUploadImage":        canUploadImage,
+		"CanUploadMeshSound":    canUploadMeshSound,
+		"CanUploadClothing":     canUploadClothing,
+		"CanUploadAccessories":  canUploadAccessories,
+		"CanCreateSpecialItems": assetPrivileges,
+		"CanCreateGame":         true,
+		"CanCreatePublicGame":   canCreatePublicGame,
+		"MaxSpecialStock":       models.MaxShopSpecialStock,
+		"AccountAgeDays":        int(accountAge.Hours() / 24),
+		"ClanCreateCost":        service.ClanCreateCost,
 	}, "layouts/main")
 }
 
@@ -307,11 +316,11 @@ func CreatePreviewPost(c fiber.Ctx) error {
 
 	accountAge := time.Since(user.CreationDate)
 	if category == "shirt" || category == "pants" || category == "tshirt" {
-		if accountAge < 1*24*time.Hour && !user.HasAdminAccess() {
+		if accountAge < clothingMinAge && !user.HasAssetCreationPrivileges() {
 			return c.Status(fiber.StatusForbidden).SendString("Your account must be at least 1 day old to create clothing")
 		}
 	} else if category == "hat" || category == "tool" || category == "face" {
-		if accountAge < 3*24*time.Hour && !user.HasAdminAccess() {
+		if accountAge < accessoryMinAge && !user.HasAssetCreationPrivileges() {
 			return c.Status(fiber.StatusForbidden).SendString("Your account must be at least 3 days old to create hats, tools or faces")
 		}
 	}

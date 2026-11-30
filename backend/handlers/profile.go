@@ -43,6 +43,8 @@ func ProfileGet(c fiber.Ctx) error {
 		return c.Status(fiber.StatusNotFound).SendString("User not found")
 	}
 
+	ban, _ := service.CheckAccountAccess(targetUser.ID)
+
 	isFollowing, canTrade := false, false
 	friendStatus := "none"
 	if activeUsername != "" && !isOwnProfile {
@@ -177,6 +179,7 @@ func ProfileGet(c fiber.Ctx) error {
 	return Render(c, "pages/profile", fiber.Map{
 		"Title":            html.EscapeString(targetUser.DisplayName) + " (@" + html.EscapeString(targetUser.Username) + ") - VERTEXIA",
 		"ProfileUser":      targetUser,
+		"ProfileBanned":    ban != nil,
 		"IsOwnProfile":     isOwnProfile,
 		"FriendsCount":     friends,
 		"FollowersCount":   followers,

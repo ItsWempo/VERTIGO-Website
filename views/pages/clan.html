@@ -44,6 +44,7 @@
                 </div>
                 <div class="prfact">
                     {{if and .IsLoggedIn (not .IsOwner)}}{{template "components/reports/flag" (printf "clan/%d" .Clan.ID)}}{{end}}
+                    {{if and .CanScrubContent (not .IsOwner)}}{{template "components/admin/scrub_link" (printf "clan/%d" .Clan.ID)}}{{end}}
                     <div class="cln-hdract">
                         {{if .CanManageClan}}
                         <a href="/create/clans/{{.Clan.ID}}/edit" hx-get="/create/clans/{{.Clan.ID}}/edit" hx-target="body" hx-push-url="true" class="primary hpyprim hpyinl hpysm" style="text-decoration: none;">
@@ -220,6 +221,7 @@
                                         {{if .Title}}<h3 class="cln-announce-ttl">{{.Title}}</h3>{{end}}
                                     </div>
                                     {{if and $.IsLoggedIn (ne .UserID $.UserID)}}{{template "components/reports/flag" (printf "clan-announcement/%d" .ID)}}{{end}}
+                                    {{if and $.CanScrubContent (ne .UserID $.UserID)}}{{template "components/admin/scrub_link" (printf "clan-announcement/%d" .ID)}}{{end}}
                                     {{if or $.CanPostAnnouncement (eq .UserID $.UserID)}}
                                     <button type="button" class="avtwrmv cln-del" title="Delete announcement" aria-label="Delete announcement" onclick="window.deleteClanAnnouncement({{$.Clan.ID}}, {{.ID}}, this)">
                                         <i class="fa-solid fa-trash" aria-hidden="true"></i>
@@ -270,6 +272,7 @@
                                         </div>
                                         <div class="pstact">
                                             {{if and $.IsLoggedIn (ne .UserID $.UserID)}}{{template "components/reports/flag" (printf "clan-post/%d" .ID)}}{{end}}
+                                            {{if and $.CanScrubContent (ne .UserID $.UserID)}}{{template "components/admin/scrub_link" (printf "clan-post/%d" .ID)}}{{end}}
                                             {{if $.CanPostWall}}
                                             <button type="button" class="pstrct" title="React" aria-label="React to post" onclick="window.reactClanWallPost({{$.Clan.ID}}, {{.ID}}, this)">
                                                 <img src="/static/useful/icons/fadd.png" alt="" class="pstico">

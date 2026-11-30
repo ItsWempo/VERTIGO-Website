@@ -1,0 +1,52 @@
+<link rel="stylesheet" href="/static/css/forms.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/inputs.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/set.css?v={{.AssetV}}">
+<link rel="stylesheet" href="/static/css/admin.css?v={{.AssetV}}">
+<div class="wrap" hx-history="false" hx-boost="false">
+    <div class="cont">
+        <div class="studs"></div>
+        <div class="bar">
+            <span class="title">Scrub Content</span>
+            <div class="barbtns"><a class="button barbtn" href="/admin">Back to Admin</a></div>
+        </div>
+        <div class="pane">
+            <div class="setcrd adm-forum-queue">
+                <h2 class="setttl">Find Content</h2>
+                <form method="get" action="/admin/content" class="adm-modbtns">
+                    <select name="kind" class="adm-select" aria-label="Content type" required>
+                        <option value="" disabled{{if not .Kind}} selected{{end}}>Content type</option>
+                        {{range .Kinds}}<option value="{{.Key}}"{{if eq .Key $.Kind}} selected{{end}}>{{.Label}}</option>{{end}}
+                    </select>
+                    <input type="number" name="id" class="adm-select" min="1" step="1" placeholder="Content ID" aria-label="Content ID" value="{{.LookupID}}" required>
+                    <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Find</span></button>
+                </form>
+                {{with .Notice}}<p class="setinf" role="status">{{.}}</p>{{end}}
+            </div>
+            {{with .Target}}
+            <section class="setcrd adm-forum-queue">
+                <h2 class="setttl">{{$.TargetLabel}} #{{$.TargetID}}</h2>
+                <p class="setinf"><a class="adm-owner-link" href="/admin/users/{{.AuthorID}}">@{{.Author}}</a></p>
+                {{with .Title}}<strong>{{.}}</strong>{{end}}
+                {{with .Body}}<p class="setinf adm-forum-post">{{.}}</p>{{end}}
+                {{with $.TargetPath}}<p class="setinf"><a class="adm-owner-link" href="{{.}}" target="_blank" rel="noopener">Open content</a></p>{{end}}
+                {{if $.ImageIDs}}
+                <p class="setinf">Attached images</p>
+                <ul>
+                    {{range $.ImageIDs}}<li><a class="adm-owner-link" href="/admin/content/image/{{.}}">Image #{{.}}</a></li>{{end}}
+                </ul>
+                {{end}}
+                {{if eq $.Kind "user"}}<p class="setinf"><a class="adm-owner-link" href="/admin/users/{{.AuthorID}}">Edit profile text in Users</a></p>{{end}}
+                <form method="post" action="/admin/content/{{$.Kind}}/{{$.TargetID}}" class="adm-modbtns" onsubmit="return confirm('Permanently scrub the selected field?')">
+                    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                    <select name="field" class="adm-select" aria-label="Field to scrub" required>
+                        <option value="" selected disabled>Field to scrub</option>
+                        {{range $.Fields}}<option value="{{.Key}}">{{.Label}}</option>{{end}}
+                    </select>
+                    <input type="text" name="reason" class="adm-select" maxlength="500" placeholder="Reason" aria-label="Reason" required>
+                    <button type="submit" class="primary hpydng hpyinl hpysm"><span>Scrub</span></button>
+                </form>
+            </section>
+            {{end}}
+        </div>
+    </div>
+</div>

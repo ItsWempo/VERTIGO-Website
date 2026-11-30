@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/repository"
@@ -13,6 +15,25 @@ import (
 type ModHistoryService struct {
 	modHistRepo *repository.ModHistoryRepository
 	userRepo    *repository.UserRepository
+}
+
+var (
+	ErrInvalidBanReason = errors.New("Enter a reason between 1 and 500 characters")
+	ErrInvalidBanHours  = errors.New("Enter a valid number of hours")
+)
+
+func (s *ModHistoryService) Ban(ctx context.Context, adminID, targetID int, reason string, hours int) error {
+	reason = strings.TrimSpace(reason)
+	if reason == "" || !utf8.ValidString(reason) || utf8.RuneCountInString(reason) > 500 {
+		return ErrInvalidBanReason
+	}
+	if hours < 1 || hours > 24*366*10000 || time.Now().UTC().AddDate(0, 0, hours/24).Add(time.Duration(hours%24)*time.Hour).Year() > 9999 {
+		return ErrInvalidBanHours
+	}
+	if err := CheckModerationText(ctx, reason); err != nil {
+		return err
+	}
+	return s.modHistRepo.Ban(ctx, adminID, targetID, reason, hours)
 }
 
 func NewModHistoryService(modHistRepo *repository.ModHistoryRepository, userRepo *repository.UserRepository) *ModHistoryService {
@@ -183,7 +204,7 @@ func (s *ModHistoryService) restoreField(actionType string, uid int, note string
 	}
 }
 
-func (s *ModHistoryService) Retract(admin *models.User, modHistID int) error {
+func (s *ModHistoryService) Retract(admin *models.User, targetID, modHistID int) error {
 	if admin == nil {
 		return errors.New("Unauthorized")
 	}
@@ -198,7 +219,7 @@ func (s *ModHistoryService) Retract(admin *models.User, modHistID int) error {
 	if err != nil {
 		return err
 	}
-	if entry == nil {
+	if entry == nil || entry.UID != targetID {
 		return errors.New("Moderation record not found")
 	}
 	if entry.Status != models.StatusActive {
@@ -212,8 +233,12 @@ func (s *ModHistoryService) Retract(admin *models.User, modHistID int) error {
 	if err != nil || target == nil {
 		return errors.New("Target user not found")
 	}
-	if admin.Power <= target.Power {
+	if admin.ID == target.ID || admin.Power <= target.Power {
 		return errors.New("You cannot retract actions on a user of equal or higher rank")
+	}
+
+	if entry.ActionType == models.ActionBan {
+		return s.modHistRepo.RetractBan(entry.ID, target.ID)
 	}
 
 	prev := ""

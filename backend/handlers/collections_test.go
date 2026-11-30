@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,5 +76,36 @@ func TestCollectionsRequireLogin(t *testing.T) {
 		if resp.Header.Get("Location") != "/login" {
 			t.Errorf("%s: got redirect %q", tab, resp.Header.Get("Location"))
 		}
+	}
+}
+
+func TestCreationEditFileFields(t *testing.T) {
+	engine := html.New("../../views", ".html")
+	for _, tc := range []struct {
+		name string
+		edit creationEdit
+		want []string
+	}{
+		{"image", creationEdit{FileAccept: ".png"}, []string{`name="file"`}},
+		{"mesh", creationEdit{FileAccept: ".obj", TextureAccept: ".png", HasTexture: true},
+			[]string{`name="file"`, `name="texture"`, `name="remove_texture"`}},
+		{"shop item", creationEdit{ViewPath: "/shop/item/1"}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			if err := engine.Render(&out, "pages/editcreation", fiber.Map{"Edit": tc.edit}); err != nil {
+				t.Fatal(err)
+			}
+			rendered := out.String()
+			if got := strings.Contains(rendered, `enctype="multipart/form-data"`); got != (len(tc.want) > 0) {
+				t.Errorf("multipart form = %t, want %t", got, len(tc.want) > 0)
+			}
+			for _, field := range []string{`name="file"`, `name="texture"`, `name="remove_texture"`} {
+				want := slices.Contains(tc.want, field)
+				if got := strings.Contains(rendered, field); got != want {
+					t.Errorf("%s present = %t, want %t", field, got, want)
+				}
+			}
+		})
 	}
 }

@@ -33,6 +33,7 @@
                         <div class="prfsts">
                             <span class="adm-badge adm-badge-{{if eq .TargetUser.RoleName "head manager"}}head-manager{{else if eq .TargetUser.RoleName "vertexia-team"}}vertexia-team{{else}}{{.TargetUser.RoleName}}{{end}}">{{.TargetUser.RoleDisplay}}</span>
                             <span class="prfst">Power <strong>{{.TargetUser.Power}}</strong></span>
+                            {{if .IsBanned}}<span class="adm-stat"><span class="adm-ind adm-ind-offline"></span>Banned</span>{{end}}
                         </div>
                     </div>
                 </div>
@@ -57,6 +58,7 @@
                             <img src="/avatar/{{.TargetUser.ID}}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="{{.TargetUser.Username}}" class="adm-rendimg">
                         </div>
                         {{if .CanModerate}}
+                        <a class="primary hpywrn hpyinl hpysm" href="/admin/content/user/{{.TargetUser.ID}}" hx-boost="false"><span>Scrub Banner</span></a>
                         <button type="button" class="primary hpydng hpyinl hpysm" hx-post="/admin/users/{{.TargetUser.ID}}/resetavatar" hx-include="#admCsrf" hx-target="#adminUserDetails" hx-select="#adminUserDetails" hx-swap="outerHTML" hx-sync="#adminUserDetails:drop" hx-confirm="Reset this user's avatar to the default?">
                             <span>Reset Avatar</span>
                         </button>
@@ -160,6 +162,33 @@
                 </div>
                 {{end}}
 
+                {{if and .CanModerate (or (not .IsBanned) .BanForm)}}
+                <div class="prfsec">
+                    <h2 class="prfboxttl">Ban User</h2>
+                    <div class="adm-panel">
+                        {{with .BanForm}}<p class="frminerr visible" role="alert">{{.Error}}</p>{{end}}
+                        {{if not .IsBanned}}
+                        <form id="adminBanForm" class="adm-modact" method="post" action="/admin/users/{{.TargetUser.ID}}/ban" hx-boost="false" onsubmit="return confirm('Ban this user?')">
+                            <input type="hidden" name="csrf" value="{{.CSRF}}">
+                            <div class="adm-rowlst adm-modreason">
+                                <label class="adm-lbl" for="adminBanReason">Reason</label>
+                                <div class="setinbox">
+                                    <input id="adminBanReason" type="text" class="setin" name="reason" maxlength="500" value="{{with .BanForm}}{{.Reason}}{{end}}" required>
+                                </div>
+                                <label class="adm-lbl" for="adminBanHours">Duration in hours</label>
+                                <div class="setinbox">
+                                    <input id="adminBanHours" type="number" class="setin" name="hours" min="1" step="1" value="{{with .BanForm}}{{.Hours}}{{end}}" required>
+                                </div>
+                            </div>
+                            <div class="adm-modbtns">
+                                <button type="submit" class="primary hpydng hpyinl hpysm"><span>Ban User</span></button>
+                            </div>
+                        </form>
+                        {{end}}
+                    </div>
+                </div>
+                {{end}}
+
                 {{if .CanModerate}}
                 <div class="prfsec">
                     <h2 class="prfboxttl">Moderation Actions</h2>
@@ -200,6 +229,7 @@
                                     <th>Issued By</th>
                                     <th>Status</th>
                                     <th>Date</th>
+                                    <th>Ban Ends</th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -220,17 +250,18 @@
                                         {{end}}
                                     </td>
                                     <td>{{.CreationDate.Format "Jan 02, 2006 15:04"}}</td>
+                                    <td>{{if eq .ActionType "ban"}}{{if .ExpiresAt.Valid}}{{.ExpiresAt.Time.Format "Jan 2, 2006 15:04 UTC"}}{{else}}Permanent{{end}}{{else}}&mdash;{{end}}</td>
                                     <td>
                                         {{if .CanRetract}}
-                                        <button type="button" class="primary hpyinf hpyinl hpysm" hx-post="/admin/users/{{$.TargetUser.ID}}/modhist/{{.ID}}/retract" hx-include="#admCsrf" hx-target="#adminUserDetails" hx-select="#adminUserDetails" hx-swap="outerHTML" hx-sync="#adminUserDetails:drop" hx-confirm="Retract this moderation action?">
-                                            <span>Retract</span>
+                                        <button type="button" class="primary hpyinf hpyinl hpysm" hx-post="/admin/users/{{$.TargetUser.ID}}/modhist/{{.ID}}/retract" hx-include="#admCsrf" hx-target="#adminUserDetails" hx-select="#adminUserDetails" hx-swap="outerHTML" hx-sync="#adminUserDetails:drop" hx-confirm="{{if eq .ActionType "ban"}}Lift this ban?{{else}}Retract this moderation action?{{end}}">
+                                            <span>{{if eq .ActionType "ban"}}Lift Ban{{else}}Retract{{end}}</span>
                                         </button>
                                         {{end}}
                                     </td>
                                 </tr>
                                 {{else}}
                                 <tr>
-                                    <td colspan="7" class="adm-tblemt">No moderation records found</td>
+                                    <td colspan="8" class="adm-tblemt">No moderation records found</td>
                                 </tr>
                                 {{end}}
                             </tbody>

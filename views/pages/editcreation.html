@@ -23,7 +23,7 @@
                         <section class="crtforml">
                             <div class="setcrd">
                                 <h1 class="setttl" id="creationEditTitle">Edit {{.SavedName}}</h1>
-                                <form class="crtformel" method="post" action="{{.Path}}" hx-boost="false">
+                                <form class="crtformel" method="post" action="{{.Path}}" hx-boost="false"{{if .FileAccept}} enctype="multipart/form-data"{{end}}>
                                     <input type="hidden" name="csrf" value="{{$csrf}}">
                                     <input type="hidden" name="revision" value="{{.Revision}}">
                                     <div class="crtfld">
@@ -40,7 +40,37 @@
                                             <textarea class="setarea" id="creationEditDescription" name="description" maxlength="{{.DescriptionLimit}}">{{.Description}}</textarea>
                                         </div>
                                     </div>
-                                    {{if .ViewPath}}
+                                    {{if .FileAccept}}
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditFile">Asset File</label>
+                                        <label class="crtupload">
+                                            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                                            <span class="crtupmsg">Choose a replacement file</span>
+                                            <input type="file" id="creationEditFile" name="file" accept="{{.FileAccept}}"
+                                                aria-describedby="creationEditFileNote" onchange="this.nextElementSibling.textContent = this.files[0]?.name || ''">
+                                            <span class="crtupname" aria-live="polite"></span>
+                                        </label>
+                                    </div>
+                                    {{if .TextureAccept}}
+                                    <div class="crtfld">
+                                        <label class="crtlbl" for="creationEditTexture">Mesh Texture</label>
+                                        <label class="crtupload">
+                                            <i class="fa-solid fa-image" aria-hidden="true"></i>
+                                            <span class="crtupmsg">Choose a new texture</span>
+                                            <input type="file" id="creationEditTexture" name="texture" accept="{{.TextureAccept}}"
+                                                aria-describedby="creationEditFileNote" onchange="this.nextElementSibling.textContent = this.files[0]?.name || ''">
+                                            <span class="crtupname" aria-live="polite"></span>
+                                        </label>
+                                        {{if .HasTexture}}
+                                        <label class="frmchkgrp creation-edit-remove">
+                                            <input type="checkbox" name="remove_texture" value="1" aria-describedby="creationEditFileNote">
+                                            <span>Remove current texture</span>
+                                        </label>
+                                        {{end}}
+                                    </div>
+                                    {{end}}
+                                    <small class="shpitm-price-note" id="creationEditFileNote">Changing a file sends this asset back for approval.</small>
+                                    {{else if .ViewPath}}
                                     <div class="crtfld">
                                         <label class="crtlbl" for="creationEditVertices">Price in Vertices</label>
                                         <div class="setinbox">
@@ -58,7 +88,7 @@
                                     </div>
                                     {{end}}
                                     {{if .Error}}<span class="frminerr visible" role="alert">{{.Error}}</span>{{end}}
-                                    {{if .Saved}}<span class="frminsuc visible" role="status">Changes saved.</span>{{end}}
+                                    {{if .Saved}}<span class="frminsuc visible" role="status">{{if .FilesSubmitted}}Files submitted for approval.{{else}}Changes saved.{{end}}</span>{{end}}
                                     <button type="submit" class="primary hpyprim hpyinl hpysm"><span>Save Changes</span></button>
                                 </form>
                             </div>

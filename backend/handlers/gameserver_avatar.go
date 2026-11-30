@@ -79,7 +79,7 @@ func GameserverAvatarBundleGet(c fiber.Ctx) error {
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-	if user == nil {
+	if user == nil || !service.AccountAccessAllowed(user.ID) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "User not found"})
 	}
 
@@ -160,6 +160,9 @@ func serveGameserverShopFile(c fiber.Ctx, ext string) error {
 	if err != nil || itemID <= 0 {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid item ID")
 	}
+	if err := allowShopMedia(c, itemID); err != nil {
+		return err
+	}
 
 	var fileName string
 	var contentType string
@@ -183,10 +186,9 @@ func serveGameserverShopFile(c fiber.Ctx, ext string) error {
 		clean := filepath.Clean(candidate)
 		if fi, err := os.Stat(clean); err == nil && !fi.IsDir() && fi.Size() > 0 {
 			c.Set("Content-Type", contentType)
-			c.Set("Cache-Control", "public, max-age=86400")
 			c.Set("X-Avatar-Asset-Type", normType)
 			c.Set("X-Avatar-Asset-ID", strconv.Itoa(itemID))
-			return c.SendFile(clean)
+			return c.SendFile(clean, fiber.SendFile{CacheDuration: -1})
 		}
 	}
 	return c.Status(fiber.StatusNotFound).SendString("Avatar asset not found")

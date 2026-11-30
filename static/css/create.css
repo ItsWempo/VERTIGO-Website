@@ -632,6 +632,30 @@
     box-shadow: var(--focus-ring);
 }
 
+.creation-edit-main .crtupload {
+    position: relative;
+}
+
+.creation-edit-main .crtupload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.creation-edit-main .crtupname:empty {
+    display: none;
+}
+
+.creation-edit-main .crtupload:focus-within {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.creation-edit-main .creation-edit-remove {
+    margin: 0;
+}
+
 .creation-edit-main .avtitmimg img {
     object-fit: contain;
 }

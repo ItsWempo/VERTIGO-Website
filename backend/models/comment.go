@@ -38,15 +38,16 @@ type Comment struct {
 }
 
 type CommentSection struct {
-	TargetType string
-	TargetID   int
-	Comments   []*Comment
-	HasMore    bool
-	CanPost    bool
-	IsLoggedIn bool
-	ViewerID   int
-	CSRF       string
-	Error      string
+	TargetType      string
+	TargetID        int
+	Comments        []*Comment
+	HasMore         bool
+	CanPost         bool
+	IsLoggedIn      bool
+	ViewerID        int
+	CanScrubContent bool
+	CSRF            string
+	Error           string
 }
 
 func (s *CommentSection) PostURL() string {

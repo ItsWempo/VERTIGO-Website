@@ -111,6 +111,10 @@ type reportReader interface {
 }
 
 func findReportTarget(ctx context.Context, db reportReader, kind string, id int64, viewerID int) (ReportTarget, error) {
+	return readReportTarget(ctx, db, kind, id, viewerID, "")
+}
+
+func readReportTarget(ctx context.Context, db reportReader, kind string, id int64, viewerID int, lock string) (ReportTarget, error) {
 	q, ok := reportQueries[kind]
 	if !ok || id <= 0 {
 		return ReportTarget{}, sql.ErrNoRows
@@ -123,10 +127,10 @@ func findReportTarget(ctx context.Context, db reportReader, kind string, id int6
 		args = []any{viewerID, id}
 	}
 	var target ReportTarget
-	err := db.QueryRowContext(ctx, query, args...).Scan(&target.AuthorID, &target.Title, &target.Body, &target.ParentID, &target.Section)
+	err := db.QueryRowContext(ctx, query+lock, args...).Scan(&target.AuthorID, &target.Title, &target.Body, &target.ParentID, &target.Section)
 	if kind == "item" && errors.Is(err, sql.ErrNoRows) {
 		err = db.QueryRowContext(ctx, `SELECT COALESCE(s.creator_id, 0), s.name, COALESCE(s.description, '')
-			FROM shop s WHERE s.id = ? AND NOT EXISTS (SELECT 1 FROM shopitem i WHERE i.id = s.id AND i.deleted = 0)`, id).
+			FROM shop s WHERE s.id = ? AND NOT EXISTS (SELECT 1 FROM shopitem i WHERE i.id = s.id AND i.deleted = 0)`+lock, id).
 			Scan(&target.AuthorID, &target.Title, &target.Body)
 	}
 	return target, err

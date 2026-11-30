@@ -13,6 +13,7 @@ import (
 	"vertexia-frontend/backend/database"
 	"vertexia-frontend/backend/models"
 	"vertexia-frontend/backend/renderer"
+	"vertexia-frontend/backend/repository"
 	"vertexia-frontend/backend/service"
 )
 
@@ -32,13 +33,20 @@ func refreshAvatarRendersAsync(userID int) {
 		service.Avatar.InvalidateRenderCache(userID)
 	}
 	go func() {
+		if database.DB == nil {
+			return
+		}
+		avatar, filtered, err := repository.NewAvatarRepository(database.DB).GetAvatarForRender(userID)
+		if err != nil || filtered {
+			return
+		}
 		fullPath := service.AvatarFullPath(userID)
 		headPath := service.AvatarHeadPath(userID)
 		_ = os.MkdirAll(filepath.Dir(fullPath), 0755)
-		if imgBytes, err := renderer.RenderUser(database.DB, userID); err == nil && len(imgBytes) > 0 {
+		if imgBytes, err := renderer.RenderAvatar(avatar, ""); err == nil && len(imgBytes) > 0 {
 			_ = os.WriteFile(fullPath, imgBytes, 0644)
 		}
-		if imgBytes, err := renderer.RenderUserHeadshot(database.DB, userID); err == nil && len(imgBytes) > 0 {
+		if imgBytes, err := renderer.RenderAvatar(avatar, "faces"); err == nil && len(imgBytes) > 0 {
 			_ = os.WriteFile(headPath, imgBytes, 0644)
 		}
 	}()
@@ -59,32 +67,51 @@ func serveAvatar(c fiber.Ctx, isHeadshot bool) error {
 		targetCache = cachePathHead
 	}
 
-	if fi, err := os.Stat(targetCache); err == nil && fi.Size() > 0 {
-		if avatarNotModified(c, fi.ModTime()) {
-			setAvatarRevalidate(c, fi.ModTime())
-			return c.SendStatus(fiber.StatusNotModified)
-		}
-		if imgBytes, err := os.ReadFile(targetCache); err == nil && len(imgBytes) > 0 {
-			setAvatarRevalidate(c, fi.ModTime())
-			return c.Send(imgBytes)
+	avatar, filtered, err := repository.NewAvatarRepository(database.DB).GetAvatarForRender(userID)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
+	}
+	if !filtered {
+		if fi, err := os.Stat(targetCache); err == nil && fi.Size() > 0 {
+			if avatarNotModified(c, fi.ModTime()) {
+				setAvatarRevalidate(c, fi.ModTime())
+				return c.SendStatus(fiber.StatusNotModified)
+			}
+			if imgBytes, err := os.ReadFile(targetCache); err == nil && len(imgBytes) > 0 {
+				setAvatarRevalidate(c, fi.ModTime())
+				return c.Send(imgBytes)
+			}
 		}
 	}
 
-	if service.User != nil {
-		exists, err := service.User.UserExists(userID)
-		if err != nil || !exists {
-			return c.Status(fiber.StatusNotFound).SendString("User not found")
-		}
-	} else {
+	if service.User == nil || database.DB == nil {
 		return c.Status(fiber.StatusInternalServerError).SendString("Database offline")
 	}
+	exists, err := service.User.UserExists(userID)
+	if err != nil || !exists {
+		return c.Status(fiber.StatusNotFound).SendString("User not found")
+	}
 
-	imgBytesFull, err := renderer.RenderUser(database.DB, userID)
+	if filtered {
+		previewType := ""
+		if isHeadshot {
+			previewType = "faces"
+		}
+		imgBytes, err := renderer.RenderAvatar(avatar, previewType)
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
+		}
+		c.Set("Content-Type", "image/png")
+		c.Set("Cache-Control", "no-store")
+		return c.Send(imgBytes)
+	}
+
+	imgBytesFull, err := renderer.RenderAvatar(avatar, "")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
 	}
 
-	imgBytesHead, err := renderer.RenderUserHeadshot(database.DB, userID)
+	imgBytesHead, err := renderer.RenderAvatar(avatar, "faces")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
 	}
@@ -128,12 +155,14 @@ func ShopRenderGet(c fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid item type")
 	}
 	idParam = strconv.Itoa(itemID)
+	if err := allowShopMedia(c, itemID); err != nil {
+		return err
+	}
 
 	cachePath := filepath.Join("static", "renders", "shop", normType, idParam+".png")
 	if fi, err := os.Stat(cachePath); err == nil && fi.Size() > 0 {
 		if imgBytes, err := os.ReadFile(cachePath); err == nil && len(imgBytes) > 0 {
 			c.Set("Content-Type", "image/png")
-			c.Set("Cache-Control", "public, max-age=86400")
 			return c.Send(imgBytes)
 		}
 	}
@@ -166,7 +195,6 @@ func ShopRenderGet(c fiber.Ctx) error {
 	}
 
 	c.Set("Content-Type", "image/png")
-	c.Set("Cache-Control", "public, max-age=86400")
 	return c.Send(imgBytes)
 }
 
@@ -176,22 +204,30 @@ func AvatarOutfitGet(c fiber.Ctx) error {
 	if err != nil || outfitID <= 0 {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid outfit ID")
 	}
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	avatar, filtered, err := repository.NewAvatarRepository(database.DB).GetOutfitForRender(outfitID)
+	if err != nil {
+		recordInternalError(c, err)
+		return fiber.ErrInternalServerError
+	}
+	if avatar == nil {
+		return fiber.ErrNotFound
+	}
 
-	cachePath := filepath.Join("static", "renders", "outfits", idParam+".png")
-	if fi, err := os.Stat(cachePath); err == nil && fi.Size() > 0 {
+	cachePath := filepath.Join("static", "renders", "outfits", strconv.Itoa(outfitID)+".png")
+	if !filtered {
 		if imgBytes, err := os.ReadFile(cachePath); err == nil && len(imgBytes) > 0 {
 			c.Set("Content-Type", "image/png")
-			c.Set("Cache-Control", "public, max-age=86400")
 			return c.Send(imgBytes)
 		}
 	}
 
-	imgBytes, err := renderer.RenderOutfit(database.DB, outfitID)
+	imgBytes, err := renderer.RenderAvatar(avatar, "")
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
 	}
 
-	if len(imgBytes) > 0 {
+	if !filtered && len(imgBytes) > 0 {
 		_ = os.MkdirAll(filepath.Dir(cachePath), 0755)
 		tmpPath := cachePath + ".tmp"
 		if err := os.WriteFile(tmpPath, imgBytes, 0644); err == nil {
@@ -202,7 +238,6 @@ func AvatarOutfitGet(c fiber.Ctx) error {
 	}
 
 	c.Set("Content-Type", "image/png")
-	c.Set("Cache-Control", "public, max-age=86400")
 	return c.Send(imgBytes)
 }
 

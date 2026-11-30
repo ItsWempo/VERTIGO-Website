@@ -27,6 +27,8 @@ type AuthService struct {
 	replayCache *models.ReplayCache
 }
 
+var ErrAccountBanned = errors.New("Account banned")
+
 func NewAuthService(userRepo *repository.UserRepository) *AuthService {
 	return &AuthService{
 		userRepo:    userRepo,
@@ -126,7 +128,7 @@ func (s *AuthService) GenerateAltchaChallenge() (map[string]any, error) {
 	}, nil
 }
 
-func (s *AuthService) AuthenticateUser(identifier, password string) (*models.User, error) {
+func (s *AuthService) AuthenticateUser(identifier, password string) (*models.User, *models.AccountBan, error) {
 	var user *models.User
 	var err error
 
@@ -137,21 +139,23 @@ func (s *AuthService) AuthenticateUser(identifier, password string) (*models.Use
 	}
 
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	if user == nil || !AccountAccessAllowed(user.ID) {
-		return nil, errors.New("invalid username/email or password")
+	if user == nil || VerifyPassword(user.Password, password) != nil {
+		return nil, nil, errors.New("invalid username/email or password")
 	}
 
-	err = VerifyPassword(user.Password, password)
+	ban, err := CheckAccountAccess(user.ID)
 	if err != nil {
-		return nil, errors.New("invalid username/email or password")
+		return nil, nil, errors.New("invalid username/email or password")
 	}
 
-	_ = s.userRepo.UpdateLastOnline(user.ID)
+	if ban == nil {
+		_ = s.userRepo.UpdateLastOnline(user.ID)
+	}
 
-	return user, nil
+	return user, ban, nil
 }
 
 func (s *AuthService) RegisterUser(username, displayname, email, password, passwordConfirm, ip string) (*models.User, error) {
@@ -290,24 +294,24 @@ func (s *AuthService) CreateRememberToken(userID int, duration time.Duration) (s
 	return base64.StdEncoding.EncodeToString([]byte(payload)), nil
 }
 
-func (s *AuthService) ValidateRememberToken(encodedCookie string) (*models.User, error) {
+func (s *AuthService) ValidateRememberToken(encodedCookie string) (*models.User, *models.AccountBan, error) {
 	if encodedCookie == "" {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	decodedBytes, err := base64.StdEncoding.DecodeString(encodedCookie)
 	if err != nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	parts := strings.SplitN(string(decodedBytes), ":", 2)
 	if len(parts) != 2 {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	userID, err := strconv.Atoi(parts[0])
 	if err != nil || userID <= 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	rawToken := parts[1]
@@ -316,21 +320,27 @@ func (s *AuthService) ValidateRememberToken(encodedCookie string) (*models.User,
 
 	expiresAt, err := s.userRepo.GetRememberTokenExpiry(userID, tokenHash)
 	if err != nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	if time.Now().After(expiresAt) {
 		_ = s.userRepo.DeleteRememberToken(tokenHash)
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	user, err := s.userRepo.GetByID(userID)
-	if err != nil || user == nil || !AccountAccessAllowed(user.ID) {
-		return nil, nil
+	if err != nil || user == nil {
+		return nil, nil, nil
 	}
 
-	_ = s.userRepo.UpdateLastOnline(user.ID)
-	return user, nil
+	ban, err := CheckAccountAccess(user.ID)
+	if err != nil {
+		return nil, nil, nil
+	}
+	if ban == nil {
+		_ = s.userRepo.UpdateLastOnline(user.ID)
+	}
+	return user, ban, nil
 }
 
 func (s *AuthService) RevokeRememberToken(encodedCookie string) {
@@ -373,8 +383,15 @@ func (s *AuthService) ValidateUkey(apiKey, ukey string) (*models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	if user == nil || !AccountAccessAllowed(user.ID) {
+	if user == nil {
 		return nil, errors.New("not found")
+	}
+	ban, err := CheckAccountAccess(user.ID)
+	if err != nil {
+		return nil, errors.New("not found")
+	}
+	if ban != nil {
+		return nil, ErrAccountBanned
 	}
 
 	return user, nil

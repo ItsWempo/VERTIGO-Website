@@ -16,34 +16,35 @@ import (
 	"github.com/fogleman/fauxgl"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"vertexia-frontend/backend/models"
+	"vertexia-frontend/backend/repository"
 )
 
 const (
-	Width          = 330
-	Height         = 330
-	ScaleFactor    = 4
-	Brightness     = 0.52
-	Roughness      = 0.6
-	CamPosX        = 2.0
-	CamPosY        = 3.8
-	CamPosZ        = 5.3
-	CamLookX       = 0.0
-	CamLookY       = 1.6
-	CamLookZ       = 0.0
-	BaseFOV        = 95.0
-	DefaultZoom    = 2.2
-	AutoZoomMargin = 1.20
+	Width             = 330
+	Height            = 330
+	ScaleFactor       = 4
+	Brightness        = 0.52
+	Roughness         = 0.6
+	CamPosX           = 2.0
+	CamPosY           = 3.8
+	CamPosZ           = 5.3
+	CamLookX          = 0.0
+	CamLookY          = 1.6
+	CamLookZ          = 0.0
+	BaseFOV           = 95.0
+	DefaultZoom       = 2.2
+	AutoZoomMargin    = 1.20
 	maxAutoZoomFactor = 1.6
 	maxFov            = 78.0
-	AssetPath      = "./assets/char/"
-	FacePath       = "./assets/faces/"
-	HeadFile       = "Head.obj"
-	TorsoFile      = "Torso.obj"
-	LArmFile       = "LeftArm.obj"
-	RArmFile       = "RightArm.obj"
-	LLegFile       = "LeftLeg.obj"
-	RLegFile       = "RightLeg.obj"
-	TShirtFile     = "TShirt.obj"
+	AssetPath         = "./assets/char/"
+	FacePath          = "./assets/faces/"
+	HeadFile          = "Head.obj"
+	TorsoFile         = "Torso.obj"
+	LArmFile          = "LeftArm.obj"
+	RArmFile          = "RightArm.obj"
+	LLegFile          = "LeftLeg.obj"
+	RLegFile          = "RightLeg.obj"
+	TShirtFile        = "TShirt.obj"
 )
 
 const (
@@ -217,61 +218,25 @@ func submitRenderJob(req RenderRequest, timeoutMsg string) ([]byte, error) {
 	}
 }
 
-func RenderUser(db *sql.DB, userID int) ([]byte, error) {
-	return RenderUserWithPreviewType(db, userID, "")
-}
-
-func RenderUserHeadshot(db *sql.DB, userID int) ([]byte, error) {
-	return RenderUserWithPreviewType(db, userID, "faces")
-}
-
-func RenderUserWithPreviewType(db *sql.DB, userID int, previewType string) ([]byte, error) {
-	if db == nil {
-		return nil, errors.New("database is not connected")
-	}
-
-	var headColor, larmColor, rarmColor, torsoColor, llegColor, rlegColor string
-	var hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face int
-
-	err := db.QueryRow(
-		"SELECT head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color, hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face FROM avatar WHERE id = ?",
-		userID,
-	).Scan(
-		&headColor, &larmColor, &rarmColor, &torsoColor, &llegColor, &rlegColor,
-		&hat1, &hat2, &hat3, &hat4, &hat5, &tool, &shirt, &tshirt, &pants, &face,
-	)
-
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			headColor = models.DefaultHeadColor
-			larmColor = models.DefaultArmColor
-			rarmColor = models.DefaultArmColor
-			torsoColor = models.DefaultTorsoColor
-			llegColor = models.DefaultLegColor
-			rlegColor = models.DefaultLegColor
-		} else {
-			return nil, err
-		}
-	}
-
+func RenderAvatar(avatar *models.Avatar, previewType string) ([]byte, error) {
 	req := RenderRequest{
-		HeadColor:     headColor,
-		TorsoColor:    torsoColor,
-		LeftArmColor:  larmColor,
-		RightArmColor: rarmColor,
-		LeftLegColor:  llegColor,
-		RightLegColor: rlegColor,
-		IsTool:        tool > 0,
-		ToolID:        tool,
-		FaceID:        face,
-		ShirtID:       shirt,
-		PantsID:       pants,
-		TShirtID:      tshirt,
-		Hat1ID:        hat1,
-		Hat2ID:        hat2,
-		Hat3ID:        hat3,
-		Hat4ID:        hat4,
-		Hat5ID:        hat5,
+		HeadColor:     avatar.HeadColor,
+		TorsoColor:    avatar.TorsoColor,
+		LeftArmColor:  avatar.LArmColor,
+		RightArmColor: avatar.RArmColor,
+		LeftLegColor:  avatar.LLegColor,
+		RightLegColor: avatar.RLegColor,
+		IsTool:        avatar.Tool > 0,
+		ToolID:        avatar.Tool,
+		FaceID:        avatar.Face,
+		ShirtID:       avatar.Shirt,
+		PantsID:       avatar.Pants,
+		TShirtID:      avatar.TShirt,
+		Hat1ID:        avatar.Hat1,
+		Hat2ID:        avatar.Hat2,
+		Hat3ID:        avatar.Hat3,
+		Hat4ID:        avatar.Hat4,
+		Hat5ID:        avatar.Hat5,
 		PreviewType:   previewType,
 	}
 
@@ -352,43 +317,12 @@ func RenderCreatePreview(category string, filePath string, texturePath string) (
 }
 
 func RenderOutfit(db *sql.DB, outfitID int) ([]byte, error) {
-	if db == nil {
-		return nil, errors.New("database is not connected")
-	}
-
-	var headColor, larmColor, rarmColor, torsoColor, llegColor, rlegColor string
-	var hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face int
-
-	err := db.QueryRow(
-		"SELECT head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color, hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face FROM outfits WHERE id = ?",
-		outfitID,
-	).Scan(
-		&headColor, &larmColor, &rarmColor, &torsoColor, &llegColor, &rlegColor,
-		&hat1, &hat2, &hat3, &hat4, &hat5, &tool, &shirt, &tshirt, &pants, &face,
-	)
+	avatar, _, err := repository.NewAvatarRepository(db).GetOutfitForRender(outfitID)
 	if err != nil {
 		return nil, err
 	}
-
-	req := RenderRequest{
-		HeadColor:     headColor,
-		TorsoColor:    torsoColor,
-		LeftArmColor:  larmColor,
-		RightArmColor: rarmColor,
-		LeftLegColor:  llegColor,
-		RightLegColor: rlegColor,
-		IsTool:        tool > 0,
-		ToolID:        tool,
-		FaceID:        face,
-		ShirtID:       shirt,
-		PantsID:       pants,
-		TShirtID:      tshirt,
-		Hat1ID:        hat1,
-		Hat2ID:        hat2,
-		Hat3ID:        hat3,
-		Hat4ID:        hat4,
-		Hat5ID:        hat5,
+	if avatar == nil {
+		return nil, sql.ErrNoRows
 	}
-
-	return submitRenderJob(req, "outfit render timeout")
+	return RenderAvatar(avatar, "")
 }

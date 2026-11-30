@@ -16,6 +16,8 @@ const (
 	PowerHeadManager  = 3
 	PowerVertexiaTeam = 4
 	PowerOwner        = 5
+
+	PowerAssetCreator = -2
 )
 
 type User struct {
@@ -71,23 +73,31 @@ func (u *User) RoleName() string {
 		return "moderator"
 	case u.Power == PowerTrainee:
 		return "trainee"
+	case u.Power == PowerAssetCreator:
+		return "asset-creator"
 	default:
 		return "member"
 	}
 }
 
 func (u *User) RoleDisplayName() string {
+	return RoleDisplayName(u.Power)
+}
+
+func RoleDisplayName(role int) string {
 	switch {
-	case u.Power >= PowerOwner:
+	case role >= PowerOwner:
 		return "Owner"
-	case u.Power == PowerVertexiaTeam:
+	case role == PowerVertexiaTeam:
 		return "VERTEXIA Team"
-	case u.Power == PowerHeadManager:
+	case role == PowerHeadManager:
 		return "Head Manager"
-	case u.Power == PowerModerator:
+	case role == PowerModerator:
 		return "Moderator"
-	case u.Power == PowerTrainee:
+	case role == PowerTrainee:
 		return "Trainee"
+	case role == PowerAssetCreator:
+		return "Asset creator"
 	default:
 		return "Member"
 	}
@@ -101,8 +111,23 @@ func (u *User) HasPower(required int) bool {
 	return u.Power >= required
 }
 
+func (u *User) HasAssetCreationPrivileges() bool {
+	return u.Power == PowerAssetCreator || u.HasAdminAccess()
+}
+
+func IsAdminRole(rolePower int) bool {
+	return rolePower == PowerAssetCreator || (rolePower >= PowerTrainee && rolePower <= PowerOwner)
+}
+
 func CanGrantAdminRole(actorPower, rolePower int) bool {
-	return actorPower >= PowerOwner && rolePower >= PowerTrainee && rolePower <= PowerOwner && rolePower < actorPower
+	return actorPower >= PowerOwner && IsAdminRole(rolePower) && rolePower < actorPower
+}
+
+func CanPromoteAdminRole(currentPower, rolePower int) bool {
+	if rolePower == PowerAssetCreator {
+		return currentPower == PowerMember
+	}
+	return IsAdminRole(rolePower) && rolePower > currentPower
 }
 
 func (u *User) Name() string {

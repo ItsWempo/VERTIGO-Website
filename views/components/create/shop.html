@@ -73,7 +73,7 @@
                             </div>
                         </div>
                     </div>
-                    {{if .IsAdmin}}
+                    {{if .CanCreateSpecialItems}}
                     <input type="hidden" name="csrf" value="{{.CSRF}}">
                     <div class="crtfld">
                         <label class="crtlbl">

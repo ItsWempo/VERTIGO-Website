@@ -13,6 +13,8 @@ type AssetService struct {
 	assetRepo *repository.AssetRepository
 }
 
+var ErrAssetReviewChanged = errors.New("The asset changed. Review the current file before deciding.")
+
 func NewAssetService(assetRepo *repository.AssetRepository) *AssetService {
 	return &AssetService{assetRepo: assetRepo}
 }
@@ -55,8 +57,8 @@ func (s *AssetService) GetByID(id int) (*models.Asset, error) {
 	return s.assetRepo.GetByID(id)
 }
 
-func (s *AssetService) UpdateDetails(asset *models.Asset, name, description string) (bool, error) {
-	return s.assetRepo.UpdateDetails(asset, name, description)
+func (s *AssetService) UpdateDetails(asset *models.Asset, name, description, replacementPath string) (bool, error) {
+	return s.assetRepo.UpdateDetails(asset, name, description, replacementPath)
 }
 
 func (s *AssetService) GetQueue(assetType string, page, limit int) ([]*models.Asset, int, error) {
@@ -80,11 +82,11 @@ func (s *AssetService) GetQueue(assetType string, page, limit int) ([]*models.As
 	return s.assetRepo.GetQueue(filter, limit, (page-1)*limit)
 }
 
-func (s *AssetService) Review(id int, state string, reviewerID int, note string) error {
+func (s *AssetService) Review(asset *models.Asset, state string, reviewerID int, note string) error {
 	if s.assetRepo == nil {
 		return errors.New("asset service unavailable")
 	}
-	if id <= 0 {
+	if asset == nil || asset.ID <= 0 {
 		return errors.New("invalid asset ID")
 	}
 
@@ -101,19 +103,16 @@ func (s *AssetService) Review(id int, state string, reviewerID int, note string)
 		return errors.New("review note is too long")
 	}
 
-	asset, err := s.assetRepo.GetByID(id)
-	if err != nil {
-		return err
-	}
-	if asset == nil {
-		return errors.New("asset not found")
-	}
 	if !asset.IsPending() {
-		return errors.New("asset has already been reviewed")
+		return ErrAssetReviewChanged
 	}
 
 	if err := CheckModerationText(context.Background(), note); err != nil {
 		return err
 	}
-	return s.assetRepo.UpdateApproval(id, state, reviewerID, note)
+	updated, err := s.assetRepo.UpdateApproval(asset, state, reviewerID, note)
+	if err == nil && !updated {
+		return ErrAssetReviewChanged
+	}
+	return err
 }

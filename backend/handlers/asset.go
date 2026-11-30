@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/subtle"
 	"errors"
-	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -136,7 +135,7 @@ func isOwnerOrAdminForAsset(c fiber.Ctx, asset *models.Asset) bool {
 
 	if providedUkey != "" && service.User != nil {
 		user, err := service.User.GetUserByUnikey(providedUkey)
-		if err == nil && user != nil {
+		if err == nil && user != nil && service.AccountAccessAllowed(user.ID) {
 			if user.ID == asset.UID || user.HasAdminAccess() {
 				return true
 			}
@@ -209,7 +208,7 @@ func isAuthorizedForAsset(c fiber.Ctx, asset *models.Asset) bool {
 
 	if providedUkey != "" && service.User != nil {
 		user, err := service.User.GetUserByUnikey(providedUkey)
-		if err == nil && user != nil {
+		if err == nil && user != nil && service.AccountAccessAllowed(user.ID) {
 			if user.ID == asset.UID || user.HasAdminAccess() {
 				return true
 			}
@@ -230,6 +229,7 @@ func isAuthorizedForAsset(c fiber.Ctx, asset *models.Asset) bool {
 }
 
 func AssetsPage(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
 	username := GetActiveUser(c)
 	if username == "" || service.User == nil {
 		return c.Redirect().To("/login")
@@ -324,159 +324,41 @@ func AssetUploadPost(c fiber.Ctx) error {
 
 	accountAge := time.Since(user.CreationDate)
 	if assetType == models.AssetTypeImage {
-		if accountAge < 3*24*time.Hour && !user.HasAdminAccess() {
+		if accountAge < imageAssetMinAge && !user.HasAssetCreationPrivileges() {
 			return fail("Your account must be at least 3 days old to upload image assets", fiber.StatusForbidden)
 		}
 	} else if assetType == models.AssetTypeMesh || assetType == models.AssetTypeSound {
-		if accountAge < 7*24*time.Hour && !user.HasAdminAccess() {
+		if accountAge < meshSoundAssetMinAge && !user.HasAssetCreationPrivileges() {
 			return fail("Your account must be at least 7 days old to upload "+models.AssetTypeNames[assetType]+" assets", fiber.StatusForbidden)
 		}
 	}
 
-	extensions, ok := assetTypeExtensions[assetType]
-	if !ok {
-		return fail("Invalid asset type", fiber.StatusBadRequest)
+	if service.Asset == nil {
+		return fail("Asset service unavailable", fiber.StatusInternalServerError)
 	}
-
-	fileHeader, err := c.FormFile("file")
+	file, err := c.FormFile("file")
 	if err != nil {
 		return fail("Missing file", fiber.StatusBadRequest)
 	}
-
-	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
-	if !extensions[ext] {
-		return fail("Invalid file type for "+models.AssetTypeNames[assetType], fiber.StatusBadRequest)
-	}
-
-	if fileHeader.Size <= 0 {
-		return fail("Empty file", fiber.StatusBadRequest)
-	}
-	if fileHeader.Size > assetSizeLimits[assetType] {
-		return fail("File is too large", fiber.StatusBadRequest)
-	}
-
-	src, err := fileHeader.Open()
+	asset := &models.Asset{UID: user.ID, Type: assetType}
+	texture, _ := c.FormFile("texture")
+	asset.FilePath, err = stageAssetFiles(asset, file, texture, false)
 	if err != nil {
-		return fail("Could not read upload", fiber.StatusBadRequest)
-	}
-	defer src.Close()
-
-	header := make([]byte, 512)
-	n, _ := io.ReadFull(src, header)
-	header = header[:n]
-	if _, err := src.Seek(0, io.SeekStart); err != nil {
-		return fail("Could not read upload", fiber.StatusBadRequest)
-	}
-
-	if err := validateAssetContent(assetType, ext, header); err != nil {
-		return fail(err.Error(), fiber.StatusBadRequest)
-	}
-
-	fileName, err := models.GenerateRandomString(24)
-	if err != nil {
+		var inputErr *fiber.Error
+		if errors.As(err, &inputErr) {
+			return fail(inputErr.Message, inputErr.Code)
+		}
 		recordInternalError(c, err)
 		return fail("Could not save upload", fiber.StatusInternalServerError)
 	}
-
-	dir := filepath.Join(assetUploadDir, strconv.Itoa(user.ID))
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		recordInternalError(c, err)
-		return fail("Could not save upload", fiber.StatusInternalServerError)
-	}
-
-	relPath := filepath.Join(strconv.Itoa(user.ID), fileName+ext)
-	fullSavedPath := filepath.Join(assetUploadDir, relPath)
-	dst, err := os.Create(fullSavedPath)
+	assetID, err := service.Asset.CreateAsset(user.ID, c.FormValue("name"), c.FormValue("description"), assetType, asset.FilePath)
 	if err != nil {
-		recordInternalError(c, err)
-		return fail("Could not save upload", fiber.StatusInternalServerError)
-	}
-
-	if _, err := io.Copy(dst, src); err != nil {
-		dst.Close()
-		os.Remove(fullSavedPath)
-		recordInternalError(c, err)
-		return fail("Could not save upload", fiber.StatusInternalServerError)
-	}
-	dst.Close()
-
-	var relTexPath string
-	if assetType == models.AssetTypeMesh {
-		if texHeader, err := c.FormFile("texture"); err == nil && texHeader != nil && texHeader.Size > 0 {
-			texExt := strings.ToLower(filepath.Ext(texHeader.Filename))
-			if validExtensions := assetTypeExtensions[models.AssetTypeImage]; validExtensions[texExt] {
-				if texHeader.Size <= assetSizeLimits[models.AssetTypeImage] {
-					if texSrc, err := texHeader.Open(); err == nil {
-						texHdr := make([]byte, 512)
-						tn, _ := io.ReadFull(texSrc, texHdr)
-						texHdr = texHdr[:tn]
-						_, _ = texSrc.Seek(0, io.SeekStart)
-						if err := validateAssetContent(models.AssetTypeImage, texExt, texHdr); err == nil {
-							relTexPath = filepath.Join(strconv.Itoa(user.ID), fileName+"_tex"+texExt)
-							fullTexPath := filepath.Join(assetUploadDir, relTexPath)
-							if dstTex, err := os.Create(fullTexPath); err == nil {
-								_, _ = io.Copy(dstTex, texSrc)
-								dstTex.Close()
-							}
-						}
-						texSrc.Close()
-					}
-				}
-			}
-		}
-	}
-
-	if assetType == models.AssetTypeMesh {
-		triangles, err := renderer.MeshTriangleCount(fullSavedPath)
-		if err != nil || triangles == 0 {
-			os.Remove(fullSavedPath)
-			if relTexPath != "" {
-				os.Remove(filepath.Join(assetUploadDir, relTexPath))
-			}
-			return fail("Invalid mesh file", fiber.StatusBadRequest)
-		}
-		if triangles > assetMeshMaxTriangles {
-			os.Remove(fullSavedPath)
-			if relTexPath != "" {
-				os.Remove(filepath.Join(assetUploadDir, relTexPath))
-			}
-			return fail("Mesh has too many triangles (max 16384)", fiber.StatusBadRequest)
-		}
-	}
-
-	if service.Asset == nil {
-		os.Remove(fullSavedPath)
-		if relTexPath != "" {
-			os.Remove(filepath.Join(assetUploadDir, relTexPath))
-		}
-		return fail("Asset service unavailable", fiber.StatusInternalServerError)
-	}
-
-	assetID, err := service.Asset.CreateAsset(user.ID, c.FormValue("name"), c.FormValue("description"), assetType, relPath)
-	if err != nil {
-		os.Remove(fullSavedPath)
-		if relTexPath != "" {
-			os.Remove(filepath.Join(assetUploadDir, relTexPath))
-		}
+		removeAssetRevision(asset)
 		return fail(err.Error(), submissionErrorStatus(err, fiber.StatusBadRequest))
 	}
-
 	if assetType == models.AssetTypeMesh {
-		meshPath := fullSavedPath
-		texPath := ""
-		if relTexPath != "" {
-			texPath = filepath.Join(assetUploadDir, relTexPath)
-		}
 		go func() {
-			var fullTexPath string
-			if texPath != "" {
-				fullTexPath = texPath
-			}
-			if imgBytes, err := renderer.RenderMeshWithTexture(meshPath, fullTexPath); err == nil && len(imgBytes) > 0 {
-				cachePath := filepath.Join("static", "renders", "meshes", strconv.Itoa(assetID)+".png")
-				_ = os.MkdirAll(filepath.Dir(cachePath), 0755)
-				_ = os.WriteFile(cachePath, imgBytes, 0644)
-			}
+			_, _ = renderAssetMesh(asset)
 		}()
 	}
 
@@ -484,52 +366,11 @@ func AssetUploadPost(c fiber.Ctx) error {
 }
 
 func AssetFileGet(c fiber.Ctx) error {
-	assetID, err := parseAssetID(c.Params("id"))
-	if err != nil || assetID <= 0 {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid asset ID")
-	}
-
-	if service.Asset == nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("Asset service unavailable")
-	}
-
-	asset, err := service.Asset.GetByID(assetID)
-	if err != nil || asset == nil {
-		return c.Status(fiber.StatusNotFound).SendString("Asset not found")
-	}
-
-	if !isAuthorizedForAsset(c, asset) {
-		return c.Status(fiber.StatusUnauthorized).SendString("Unauthorized")
-	}
-
-	if asset.ApprovalState == models.AssetApprovalRejected {
-		c.Set("Content-Type", "image/png")
-		c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		c.Set("X-Asset-Status", models.AssetApprovalRejected)
-		c.Set("X-Asset-Fallback", "true")
-		return c.SendFile(fallbackRejectPath)
-	}
-
-	if asset.ApprovalState != models.AssetApprovalApproved && !isOwnerOrAdminForAsset(c, asset) {
-		c.Set("Content-Type", "image/png")
-		c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		c.Set("X-Asset-Status", models.AssetApprovalPending)
-		c.Set("X-Asset-Fallback", "true")
-		return c.SendFile(fallbackTimePath)
-	}
-
-	path := filepath.Join(assetUploadDir, filepath.Clean(asset.FilePath))
-	if !strings.HasPrefix(filepath.Clean(path), filepath.Clean(assetUploadDir)+string(os.PathSeparator)) {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid asset path")
-	}
-
-	c.Set("Content-Type", assetContentType(filepath.Ext(asset.FilePath)))
-	c.Set("Cache-Control", "public, max-age=86400")
-	c.Set("X-Asset-Status", asset.ApprovalState)
-	return c.SendFile(path)
+	return serveAsset(c, false)
 }
 
 func AssetStatusGet(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
 	assetID, err := parseAssetID(c.Params("id"))
 	if err != nil || assetID <= 0 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid asset ID"})
@@ -553,93 +394,100 @@ func AssetStatusGet(c fiber.Ctx) error {
 }
 
 func AssetRenderGet(c fiber.Ctx) error {
+	return serveAsset(c, true)
+}
+
+func serveAsset(c fiber.Ctx, render bool) error {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
 	assetID, err := parseAssetID(c.Params("id"))
 	if err != nil || assetID <= 0 {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid asset ID")
 	}
-
 	if service.Asset == nil {
 		return c.Status(fiber.StatusInternalServerError).SendString("Asset service unavailable")
 	}
-
 	asset, err := service.Asset.GetByID(assetID)
 	if err != nil || asset == nil {
 		return c.Status(fiber.StatusNotFound).SendString("Asset not found")
 	}
-
 	if !isAuthorizedForAsset(c, asset) {
 		return c.Status(fiber.StatusUnauthorized).SendString("Unauthorized")
 	}
-
-	if asset.ApprovalState == models.AssetApprovalRejected {
-		c.Set("Content-Type", "image/png")
-		c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		c.Set("X-Asset-Status", models.AssetApprovalRejected)
-		c.Set("X-Asset-Fallback", "true")
-		return c.SendFile(fallbackRejectPath)
+	if revision := c.Query("revision"); revision != "" && revision != asset.FileRevision() {
+		return c.Status(fiber.StatusConflict).SendString("The asset file changed")
 	}
 
-	if asset.ApprovalState != models.AssetApprovalApproved && !isOwnerOrAdminForAsset(c, asset) {
-		c.Set("Content-Type", "image/png")
-		c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		c.Set("X-Asset-Status", models.AssetApprovalPending)
-		c.Set("X-Asset-Fallback", "true")
-		return c.SendFile(fallbackTimePath)
-	}
-
-	if asset.Type == models.AssetTypeImage {
-		return AssetFileGet(c)
-	}
-
-	if asset.Type != models.AssetTypeMesh {
+	c.Set("X-Asset-Status", asset.ApprovalState)
+	switch {
+	case asset.ApprovalState == models.AssetApprovalRejected:
+		return sendAssetPlaceholder(c, fallbackRejectPath)
+	case asset.ApprovalState != models.AssetApprovalApproved && !isOwnerOrAdminForAsset(c, asset):
+		return sendAssetPlaceholder(c, fallbackTimePath)
+	case !render || asset.Type == models.AssetTypeImage:
+		path, err := assetStoragePath(asset.FilePath)
+		if err != nil {
+			return c.Status(fiber.StatusBadRequest).SendString("Invalid asset path")
+		}
+		c.Set(fiber.HeaderContentType, assetContentType(filepath.Ext(path)))
+		return c.SendFile(path, fiber.SendFile{ByteRange: true, CacheDuration: -1})
+	case asset.Type != models.AssetTypeMesh:
 		return c.Status(fiber.StatusBadRequest).SendString("Asset is not a mesh")
 	}
 
-	cachePath := filepath.Join("static", "renders", "meshes", strconv.Itoa(assetID)+".png")
-	if fi, err := os.Stat(cachePath); err == nil && fi.Size() > 0 {
-		if imgBytes, err := os.ReadFile(cachePath); err == nil && len(imgBytes) > 0 {
-			c.Set("Content-Type", "image/png")
-			c.Set("Cache-Control", "public, max-age=86400")
-			return c.Send(imgBytes)
-		}
-	}
-
-	fullPath := filepath.Join(assetUploadDir, filepath.Clean(asset.FilePath))
-	if !strings.HasPrefix(filepath.Clean(fullPath), filepath.Clean(assetUploadDir)+string(os.PathSeparator)) {
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid asset path")
-	}
-
-	var fullTexPath string
-	baseWithoutExt := strings.TrimSuffix(fullPath, filepath.Ext(fullPath))
-	for _, ext := range []string{".png", ".jpg", ".jpeg", ".webp"} {
-		possibleTex := baseWithoutExt + "_tex" + ext
-		if _, err := os.Stat(possibleTex); err == nil {
-			fullTexPath = possibleTex
-			break
-		}
-	}
-
-	imgBytes, err := renderer.RenderMeshWithTexture(fullPath, fullTexPath)
+	img, err := renderAssetMesh(asset)
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
+		recordInternalError(c, err)
+		return c.Status(fiber.StatusInternalServerError).SendString("Could not render mesh")
+	}
+	c.Set(fiber.HeaderContentType, "image/png")
+	return c.Send(img)
+}
+
+func sendAssetPlaceholder(c fiber.Ctx, path string) error {
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		path = "./static/useful/icons/missing.png"
+	}
+	c.Set(fiber.HeaderContentType, "image/png")
+	c.Set("X-Asset-Fallback", "true")
+	return c.SendFile(path)
+}
+
+func renderAssetMesh(asset *models.Asset) ([]byte, error) {
+	path, err := assetStoragePath(asset.FilePath)
+	if err != nil {
+		return nil, err
+	}
+	cachePath := path + ".render.png"
+	if img, err := os.ReadFile(cachePath); err == nil && len(img) > 0 {
+		return img, nil
+	}
+	texturePath, err := assetTexturePath(path)
+	if err != nil {
+		return nil, err
+	}
+	img, err := renderer.RenderMeshWithTexture(path, texturePath)
+	if err != nil {
+		return nil, err
 	}
 
-	if len(imgBytes) > 0 {
-		_ = os.MkdirAll(filepath.Dir(cachePath), 0755)
-		tmpPath := cachePath + ".tmp"
-		if err := os.WriteFile(tmpPath, imgBytes, 0644); err == nil {
-			_ = os.Rename(tmpPath, cachePath)
-		} else {
-			_ = os.Remove(tmpPath)
+	if file, err := os.CreateTemp(filepath.Dir(cachePath), "render-*.tmp"); err == nil {
+		defer os.Remove(file.Name())
+		_, writeErr := file.Write(img)
+		closeErr := file.Close()
+		if writeErr == nil && closeErr == nil {
+			_ = os.Rename(file.Name(), cachePath)
 		}
 	}
+	return img, nil
+}
 
-	c.Set("Content-Type", "image/png")
-	c.Set("Cache-Control", "public, max-age=86400")
-	return c.Send(imgBytes)
+type assetReviewEntry struct {
+	*models.Asset
+	Revision string `json:"revision"`
 }
 
 func AdminAssetsAPI(c fiber.Ctx) error {
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
 	_, err := getAdminUser(c)
 	if err != nil {
 		return adminAPIError(c, err)
@@ -669,8 +517,12 @@ func AdminAssetsAPI(c fiber.Ctx) error {
 		totalPages = (total + limit - 1) / limit
 	}
 
+	entries := make([]assetReviewEntry, 0, len(assets))
+	for _, asset := range assets {
+		entries = append(entries, assetReviewEntry{Asset: asset, Revision: asset.FileRevision()})
+	}
 	return c.JSON(fiber.Map{
-		"assets":      assets,
+		"assets":      entries,
 		"total":       total,
 		"page":        page,
 		"limit":       limit,
@@ -701,6 +553,9 @@ func AdminAssetReviewPost(c fiber.Ctx) error {
 	if err != nil || asset == nil {
 		return adminModerationError(c, "Asset not found")
 	}
+	if c.FormValue("revision") != asset.FileRevision() {
+		return c.Status(fiber.StatusConflict).SendString(service.ErrAssetReviewChanged.Error())
+	}
 
 	action := c.Params("action")
 	state := models.AssetApprovalPending
@@ -717,7 +572,10 @@ func AdminAssetReviewPost(c fiber.Ctx) error {
 	}
 
 	note := strings.TrimSpace(c.FormValue("note"))
-	if err := service.Asset.Review(assetID, state, adminUser.ID, note); err != nil {
+	if err := service.Asset.Review(asset, state, adminUser.ID, note); err != nil {
+		if errors.Is(err, service.ErrAssetReviewChanged) {
+			return c.Status(fiber.StatusConflict).SendString(err.Error())
+		}
 		return c.Status(submissionErrorStatus(err, fiber.StatusBadRequest)).SendString(err.Error())
 	}
 

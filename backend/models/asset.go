@@ -1,6 +1,8 @@
 package models
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"time"
 )
@@ -78,4 +80,9 @@ func (a *Asset) ApprovalLabel() string {
 
 func (a *Asset) IsPending() bool {
 	return a.ApprovalState == AssetApprovalPending
+}
+
+func (a *Asset) FileRevision() string {
+	sum := sha256.Sum256([]byte(a.FilePath))
+	return hex.EncodeToString(sum[:])
 }
