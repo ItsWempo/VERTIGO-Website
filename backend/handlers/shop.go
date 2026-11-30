@@ -546,7 +546,8 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 }
 
 func AdminShopQueueAPI(c fiber.Ctx) error {
-	if _, err := getAdminUser(c); err != nil {
+	admin, err := getAdminUser(c)
+	if err != nil {
 		return adminAPIError(c, err)
 	}
 
@@ -580,12 +581,13 @@ func AdminShopQueueAPI(c fiber.Ctx) error {
 		"page":                  page,
 		"limit":                 limit,
 		"total_pages":           totalPages,
-		"discord_announcements": shopDiscordWebhookURL() != "",
+		"discord_announcements": shopDiscordWebhookURL(admin) != "",
 	})
 }
 
 func AdminShopReviewPost(c fiber.Ctx) error {
-	if _, err := getAdminUser(c); err != nil {
+	admin, err := getAdminUser(c)
+	if err != nil {
 		return adminAuthError(c, err)
 	}
 
@@ -622,7 +624,7 @@ func AdminShopReviewPost(c fiber.Ctx) error {
 	}
 
 	var warning string
-	if webhookURL := shopDiscordWebhookURL(); state == models.ShopApprovalApproved && webhookURL != "" && c.FormValue("post_to_discord") != "false" {
+	if webhookURL := shopDiscordWebhookURL(admin); state == models.ShopApprovalApproved && webhookURL != "" && c.FormValue("post_to_discord") != "false" {
 		item, err := service.Shop.GetShopItemByID(itemID)
 		if err == nil && item != nil && item.ApprovalState == state && item.MediaRevision == revision && item.Deleted == 0 {
 			err = postShopDiscordAnnouncement(webhookURL, config.PublicSiteURL(), item)

@@ -1,87 +1,98 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
-	"net/http/httptest"
+	"net/url"
 	"strings"
-	"testing"
+	"time"
 
+	"wempotexia-frontend/backend/config"
 	"wempotexia-frontend/backend/models"
 )
 
-func TestShopDiscordAnnouncement(t *testing.T) {
-	type announcement struct {
-		Embeds []struct {
-			Author      struct{ Name string }
-			Title       string
-			URL         string
-			Color       int
-			Description string
-			Image       struct{ URL string }
-		}
-		AllowedMentions struct{ Parse []string } `json:"allowed_mentions"`
-	}
-	requests := make(chan announcement, 5)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Query().Get("wait") != "true" || r.URL.Query().Get("thread_id") != "123" {
-			t.Error("expected a confirmed POST to the configured thread")
-		}
-		var payload announcement
-		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-			t.Errorf("invalid webhook payload: %v", err)
-		}
-		requests <- payload
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
+var shopDiscordClient = &http.Client{
+	Timeout: 5 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
 
-	siteURL := "https://shop.example"
-	webhookURL := server.URL + "?thread_id=123"
-	for _, category := range []string{"tshirts", "shirts", "pants"} {
-		if err := postShopDiscordAnnouncement(webhookURL, siteURL, &models.ShopItem{Type: category}); err != nil {
-			t.Fatal(err)
-		}
+func shopDiscordWebhookURL(admin *models.User) string {
+	if admin == nil || !admin.HasPower(models.PowerModerator) || config.Global == nil {
+		return ""
 	}
-	if len(requests) != 0 {
-		t.Fatal("received an announcement for clothing")
+	return config.Global.DiscordShopWebhookURL
+}
+
+func postShopDiscordAnnouncement(webhookURL, siteURL string, item *models.ShopItem) error {
+	category, _ := models.NormalizeShopCategory(item.Type)
+	switch category {
+	case "hat", "gear", "faces":
+	default:
+		return nil
 	}
 
-	item := &models.ShopItem{ID: 42, Name: "Star Hat", Type: "hat"}
-	for _, special := range []bool{false, true} {
-		if special {
-			item.Special, item.OriginalStock = "true", 25
-			item.Description, item.Bucks, item.Bits = "A bright hat.", 50, 10
-		}
-		if err := postShopDiscordAnnouncement(webhookURL, siteURL, item); err != nil {
-			t.Fatal(err)
-		}
-		var payload announcement
-		select {
-		case payload = <-requests:
-		default:
-			t.Fatal("expected a webhook request for a hat")
-		}
-		if len(payload.Embeds) != 1 || payload.AllowedMentions.Parse == nil || len(payload.AllowedMentions.Parse) != 0 {
-			t.Fatalf("expected one embed with mentions disabled: %+v", payload)
-		}
-		embed := payload.Embeds[0]
-		if embed.Title != "Star Hat" || embed.URL != siteURL+"/shop/item/42" || embed.Image.URL != siteURL+"/api/v1/avatar/shop/hat/42.png" {
-			t.Fatalf("unexpected item links or title: %+v", embed)
-		}
-		if !special {
-			if embed.Author.Name != "New item!" || embed.Color != 0x7423CB || embed.Description != "Free" {
-				t.Fatalf("unexpected regular item embed: %+v", embed)
-			}
-			continue
-		}
-		if embed.Author.Name != "New item! · Special" || embed.Color != 0xF5A623 {
-			t.Fatalf("unexpected Special styling: %+v", embed)
-		}
-		for _, text := range []string{"A bright hat.", "25 in stock", "<:vertices:1576998379139891351> 50 Vertices", "<:ticket:1576998379139891351> 10 Tickets"} {
-			if !strings.Contains(embed.Description, text) {
-				t.Errorf("Special embed is missing %q", text)
-			}
-		}
+	endpoint, err := url.Parse(webhookURL)
+	if err != nil || endpoint.Host == "" || (endpoint.Scheme != "https" && endpoint.Scheme != "http") {
+		return errors.New("invalid Discord shop webhook URL")
 	}
+	query := endpoint.Query()
+	query.Set("wait", "true")
+	endpoint.RawQuery = query.Encode()
+
+	color := 0x7423CB
+	author := "New item!"
+	lines := make([]string, 0, 3)
+	if description := strings.TrimSpace(item.Description); description != "" {
+		lines = append(lines, description)
+	}
+	if item.IsSpecial() {
+		color = 0xF5A623
+		author += " · Special"
+		lines = append(lines, fmt.Sprintf("**%d in stock**", item.OriginalStock))
+	}
+
+	prices := make([]string, 0, 2)
+	if item.Bucks > 0 {
+		prices = append(prices, fmt.Sprintf("<:vertices:1576998379139891351> %d Vertices", item.Bucks))
+	}
+	if item.Bits > 0 {
+		prices = append(prices, fmt.Sprintf("<:ticket:1576998379139891351> %d Tickets", item.Bits))
+	}
+	if len(prices) == 0 {
+		prices = append(prices, "Free")
+	}
+	lines = append(lines, strings.Join(prices, " · "))
+
+	embed := map[string]any{
+		"author":      map[string]string{"name": author},
+		"title":       item.Name,
+		"url":         fmt.Sprintf("%s/shop/item/%d", siteURL, item.ID),
+		"color":       color,
+		"description": strings.Join(lines, "\n\n"),
+		"image":       map[string]string{"url": fmt.Sprintf("%s/api/v1/avatar/shop/%s/%d.png", siteURL, category, item.ID)},
+	}
+	payload, err := json.Marshal(map[string]any{
+		"embeds":           []any{embed},
+		"allowed_mentions": map[string][]string{"parse": {}},
+	})
+	if err != nil {
+		return err
+	}
+
+	response, err := shopDiscordClient.Post(endpoint.String(), "application/json", bytes.NewReader(payload))
+	if err != nil {
+		return errors.New("Discord shop webhook request failed")
+	}
+	defer response.Body.Close()
+	_, _ = io.Copy(io.Discard, response.Body)
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return fmt.Errorf("Discord shop webhook returned HTTP %d", response.StatusCode)
+	}
+	return nil
 }

@@ -22,8 +22,8 @@ var shopDiscordClient = &http.Client{
 	},
 }
 
-func shopDiscordWebhookURL() string {
-	if config.Global == nil {
+func shopDiscordWebhookURL(admin *models.User) string {
+	if admin == nil || !admin.HasPower(models.PowerModerator) || config.Global == nil {
 		return ""
 	}
 	return config.Global.DiscordShopWebhookURL
