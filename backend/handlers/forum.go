@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func normalizeForumSort(raw string) string {
@@ -50,14 +50,14 @@ func ForumIndexGet(c fiber.Ctx) error {
 
 	boards, err := service.Forum.GetBoards()
 	if err != nil {
-		return internalErrorPage(c, fmt.Errorf("VERTEXIA DB Error: Failed to fetch forum boards: %v", err))
+		return internalErrorPage(c, fmt.Errorf("WEMPOTEXIA DB Error: Failed to fetch forum boards: %v", err))
 	}
 	if boards == nil {
 		boards = []*models.ForumBoard{}
 	}
 
 	return Render(c, "pages/forum", fiber.Map{
-		"Title":  "Forum - VERTEXIA",
+		"Title":  "Forum - WEMPOTEXIA",
 		"Boards": boards,
 	})
 }
@@ -81,7 +81,7 @@ func ForumMyThreadsGet(c fiber.Ctx) error {
 	}
 	enrichForumThreadTags(threads)
 	return Render(c, "pages/forum_my_threads", fiber.Map{
-		"Title": "My Threads - Forum - VERTEXIA", "Threads": threads, "ThreadCount": total,
+		"Title": "My Threads - Forum - WEMPOTEXIA", "Threads": threads, "ThreadCount": total,
 		"Page": page, "Pages": pages, "PrevPage": page - 1, "NextPage": page + 1,
 	})
 }
@@ -101,7 +101,7 @@ func ForumBoardGet(c fiber.Ctx) error {
 		if errors.Is(err, service.ErrForumBoardNotFound) {
 			return serveErrorPage(c, fiber.StatusNotFound)
 		}
-		return internalErrorPage(c, fmt.Errorf("VERTEXIA DB Error: Failed to fetch forum board %d: %v", boardID, err))
+		return internalErrorPage(c, fmt.Errorf("WEMPOTEXIA DB Error: Failed to fetch forum board %d: %v", boardID, err))
 	}
 	if board == nil {
 		return serveErrorPage(c, fiber.StatusNotFound)
@@ -115,7 +115,7 @@ func ForumBoardGet(c fiber.Ctx) error {
 	page, pages := forumPage(c.Query("page"), total)
 	threads, err := service.Forum.GetThreadsByBoard(board.ID, sortBy, forumPageSize, (page-1)*forumPageSize)
 	if err != nil {
-		return internalErrorPage(c, fmt.Errorf("VERTEXIA DB Error: Failed to fetch threads for board %d: %v", board.ID, err))
+		return internalErrorPage(c, fmt.Errorf("WEMPOTEXIA DB Error: Failed to fetch threads for board %d: %v", board.ID, err))
 	}
 	enrichForumThreadTags(threads)
 
@@ -126,7 +126,7 @@ func ForumBoardGet(c fiber.Ctx) error {
 	flashError := strings.TrimSpace(c.Query("error"))
 
 	return Render(c, "pages/forum_board", fiber.Map{
-		"Title":       board.Name + " - Forum - VERTEXIA",
+		"Title":       board.Name + " - Forum - WEMPOTEXIA",
 		"Board":       board,
 		"Threads":     threads,
 		"ThreadCount": total,
@@ -241,7 +241,7 @@ func ForumThreadGet(c fiber.Ctx) error {
 			reply.Tag = wornClanTag(reply.UserID)
 		}
 	}
-	return Render(c, "pages/forum_thread", fiber.Map{"Title": thread.Title + " - Forum - VERTEXIA", "Board": board, "Thread": thread, "Replies": replies, "Page": page, "Pages": pages, "PrevPage": page - 1, "NextPage": page + 1, "FlashError": strings.TrimSpace(c.Query("error")), "ImagesPending": c.Query("images") == "pending"})
+	return Render(c, "pages/forum_thread", fiber.Map{"Title": thread.Title + " - Forum - WEMPOTEXIA", "Board": board, "Thread": thread, "Replies": replies, "Page": page, "Pages": pages, "PrevPage": page - 1, "NextPage": page + 1, "FlashError": strings.TrimSpace(c.Query("error")), "ImagesPending": c.Query("images") == "pending"})
 }
 func ForumReplyCreatePost(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))

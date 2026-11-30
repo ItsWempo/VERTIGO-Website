@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/service"
 )
 
 func MusicSearchGet(c fiber.Ctx) error {

@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func TestReportsMySQL(t *testing.T) {
-	dsn := os.Getenv("VERTEXIA_REPORT_TEST_DSN")
+	dsn := os.Getenv("WEMPOTEXIA_REPORT_TEST_DSN")
 	if dsn == "" {
-		t.Skip("set VERTEXIA_REPORT_TEST_DSN to a disposable MariaDB server")
+		t.Skip("set WEMPOTEXIA_REPORT_TEST_DSN to a disposable MariaDB server")
 	}
 	cfg, err := mysql.ParseDSN(dsn)
 	if err != nil {
@@ -28,7 +28,7 @@ func TestReportsMySQL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer server.Close()
-	name := fmt.Sprintf("vertexia_report_test_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("wempotexia_report_test_%d", time.Now().UnixNano())
 	if _, err := server.Exec("CREATE DATABASE " + name); err != nil {
 		t.Fatal(err)
 	}

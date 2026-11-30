@@ -29,7 +29,7 @@ func PolicyPage(markdown []byte, relatedPath, relatedTitle string) (fiber.Handle
 	return func(c fiber.Ctx) error {
 		c.Vary("HX-Request")
 		return Render(c, "pages/policy", fiber.Map{
-			"Title":        heading + " - VERTEXIA",
+			"Title":        heading + " - WEMPOTEXIA",
 			"Heading":      heading,
 			"Content":      content,
 			"RelatedPath":  relatedPath,

@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fogleman/fauxgl"
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 const (
@@ -110,7 +110,7 @@ func ShopGet(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/shop", fiber.Map{
-		"Title":         "Shop - VERTEXIA",
+		"Title":         "Shop - WEMPOTEXIA",
 		"Items":         items,
 		"TotalItems":    totalItems,
 		"TotalPages":    totalPages,
@@ -225,14 +225,14 @@ func ShopItemPage(c fiber.Ctx) error {
 		sales = service.Shop.GetSalesCount(item.ID)
 	}
 	canViewFull := item.ApprovalState == models.ShopApprovalApproved ||
-		(item.IsPending() && isLoggedIn && currentUserID != 0 && currentUserID == creatorID)
+		(item.IsPending() && canPreviewUnapprovedMedia(c, shopMediaOwner(item)))
 	unavailableLabel := models.ScrubbedDescription
 	if item.IsPending() {
 		unavailableLabel = "[Content Pending]"
 	}
-	pageTitle := item.Name + " - VERTEXIA"
+	pageTitle := item.Name + " - WEMPOTEXIA"
 	if !canViewFull {
-		pageTitle = unavailableLabel + " - VERTEXIA"
+		pageTitle = unavailableLabel + " - WEMPOTEXIA"
 	}
 	data := fiber.Map{
 		"Title":            pageTitle,
@@ -393,8 +393,7 @@ func saveShopItemImage(src io.Reader, dstPath string) error {
 	if err != nil {
 		return errors.New("could not save upload")
 	}
-	defer dst.Close()
-	if err := png.Encode(dst, img); err != nil {
+	if err := errors.Join(png.Encode(dst, img), dst.Close()); err != nil {
 		return errors.New("could not save upload")
 	}
 	return nil
@@ -510,93 +509,29 @@ func ShopItemCreatePost(c fiber.Ctx) error {
 		return fail("Could not save upload", fiber.StatusInternalServerError)
 	}
 
-	imagePath := filepath.Join(dir, strconv.Itoa(itemID)+".png")
-	saveImageField := func(field, kind string) error {
-		header, err := c.FormFile(field)
-		if err != nil {
-			return errors.New("missing " + kind)
+	uploadFailed := func(err error) error {
+		cleanup()
+		message, status := creationUploadError(err)
+		if status == fiber.StatusInternalServerError {
+			recordInternalError(c, err)
 		}
-		ext := strings.ToLower(filepath.Ext(header.Filename))
-		if !shopItemImageExtensions[ext] {
-			return errors.New("invalid " + kind + " file type")
-		}
-		if header.Size <= 0 {
-			return errors.New("empty " + kind + " file")
-		}
-		if header.Size > shopItemMaxImageBytes {
-			return errors.New(kind + " file is too large")
-		}
-		src, err := header.Open()
-		if err != nil {
-			return errors.New("could not read " + kind)
-		}
-		defer src.Close()
-		if err := saveShopItemImage(src, imagePath); err != nil {
-			return err
-		}
-		savedPaths = append(savedPaths, imagePath)
-		return nil
+		return fail(message, status)
 	}
-
-	if itemType == "hat" || itemType == "gear" {
-		modelHeader, err := c.FormFile("model")
-		if err != nil {
-			cleanup()
-			return fail("Missing 3D model", fiber.StatusBadRequest)
-		}
-		if strings.ToLower(filepath.Ext(modelHeader.Filename)) != ".obj" {
-			cleanup()
-			return fail("Invalid 3D model file type", fiber.StatusBadRequest)
-		}
-		if modelHeader.Size <= 0 {
-			cleanup()
-			return fail("Empty 3D model file", fiber.StatusBadRequest)
-		}
-		if modelHeader.Size > shopItemMaxModelBytes {
-			cleanup()
-			return fail("3D model file is too large", fiber.StatusBadRequest)
-		}
-		modelSrc, err := modelHeader.Open()
-		if err != nil {
-			cleanup()
-			return fail("Could not read 3D model", fiber.StatusBadRequest)
-		}
+	imageKind := "image"
+	if models.IsShopModel(itemType) {
+		imageKind = "texture"
+		modelHeader, _ := c.FormFile("model")
 		modelPath := filepath.Join(dir, strconv.Itoa(itemID)+".obj")
-		modelDst, err := os.Create(modelPath)
-		if err != nil {
-			modelSrc.Close()
-			cleanup()
-			recordInternalError(c, err)
-			return fail("Could not save upload", fiber.StatusInternalServerError)
-		}
-		if _, err := io.Copy(modelDst, modelSrc); err != nil {
-			modelSrc.Close()
-			modelDst.Close()
-			cleanup()
-			recordInternalError(c, err)
-			return fail("Could not save upload", fiber.StatusInternalServerError)
-		}
-		modelSrc.Close()
-		modelDst.Close()
 		savedPaths = append(savedPaths, modelPath)
-
-		if mesh, err := fauxgl.LoadOBJ(modelPath); err != nil || mesh == nil || len(mesh.Triangles) == 0 {
-			cleanup()
-			return fail("Invalid 3D model file", fiber.StatusBadRequest)
-		} else if len(mesh.Triangles) > shopItemMaxModelTriangles {
-			cleanup()
-			return fail("3D model has too many triangles (max 8192)", fiber.StatusBadRequest)
+		if err := writeShopModel(modelHeader, modelPath); err != nil {
+			return uploadFailed(err)
 		}
-
-		if err := saveImageField("file", "texture"); err != nil {
-			cleanup()
-			return fail(err.Error(), fiber.StatusBadRequest)
-		}
-	} else {
-		if err := saveImageField("file", "image"); err != nil {
-			cleanup()
-			return fail(err.Error(), fiber.StatusBadRequest)
-		}
+	}
+	imageHeader, _ := c.FormFile("file")
+	imagePath := filepath.Join(dir, strconv.Itoa(itemID)+".png")
+	savedPaths = append(savedPaths, imagePath)
+	if err := writeShopImage(imageHeader, imageKind, imagePath); err != nil {
+		return uploadFailed(err)
 	}
 
 	if stock == 0 {
@@ -640,11 +575,12 @@ func AdminShopQueueAPI(c fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"items":       items,
-		"total":       total,
-		"page":        page,
-		"limit":       limit,
-		"total_pages": totalPages,
+		"items":                 items,
+		"total":                 total,
+		"page":                  page,
+		"limit":                 limit,
+		"total_pages":           totalPages,
+		"discord_announcements": shopDiscordWebhookURL() != "",
 	})
 }
 
@@ -677,17 +613,37 @@ func AdminShopReviewPost(c fiber.Ctx) error {
 		return adminModerationError(c, "Unknown review action")
 	}
 
-	if err := service.Shop.ReviewItem(itemID, state); err != nil {
+	revision := c.FormValue("revision")
+	if err := service.Shop.ReviewItem(itemID, state, revision); err != nil {
+		if errors.Is(err, models.ErrShopReviewChanged) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
 		return adminModerationError(c, err.Error())
 	}
 
+	var warning string
+	if webhookURL := shopDiscordWebhookURL(); state == models.ShopApprovalApproved && webhookURL != "" && c.FormValue("post_to_discord") != "false" {
+		item, err := service.Shop.GetShopItemByID(itemID)
+		if err == nil && item != nil && item.ApprovalState == state && item.MediaRevision == revision && item.Deleted == 0 {
+			err = postShopDiscordAnnouncement(webhookURL, config.PublicSiteURL(), item)
+		}
+		if err != nil {
+			log.Printf("Shop item %d Discord announcement failed: %v", itemID, err)
+			warning = "Item approved, but Discord delivery could not be confirmed."
+		}
+	}
+
 	if c.Get("Accept") == "application/json" || c.Get("X-Requested-With") == "XMLHttpRequest" || strings.HasPrefix(c.Path(), "/api/") {
-		return c.JSON(fiber.Map{
+		response := fiber.Map{
 			"success": true,
 			"id":      itemID,
 			"state":   state,
 			"action":  action,
-		})
+		}
+		if warning != "" {
+			response["warning"] = warning
+		}
+		return c.JSON(response)
 	}
 
 	return c.Redirect().To("/admin")

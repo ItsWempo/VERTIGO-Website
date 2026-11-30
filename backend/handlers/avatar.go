@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 	"os"
@@ -10,11 +11,11 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/database"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/renderer"
-	"vertexia-frontend/backend/repository"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/database"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/renderer"
+	"wempotexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/service"
 )
 
 func setAvatarRevalidate(c fiber.Ctx, modified time.Time) {
@@ -26,6 +27,30 @@ func setAvatarRevalidate(c fiber.Ctx, modified time.Time) {
 func avatarNotModified(c fiber.Ctx, modified time.Time) bool {
 	since, err := http.ParseTime(c.Get("If-Modified-Since"))
 	return err == nil && !modified.Truncate(time.Second).After(since)
+}
+
+func revisedRenderPath(path, dir string, avatar *models.Avatar) string {
+	if len(avatar.ShopMediaRevisions) == 0 {
+		return path
+	}
+	hash := sha256.Sum256(fmt.Appendf(nil, "%+v", *avatar))
+	base := strings.TrimSuffix(filepath.Base(path), ".png")
+	return filepath.Join(dir, fmt.Sprintf("%s-%x.png", base, hash[:16]))
+}
+
+func writeRenderCache(path string, image []byte) {
+	if len(image) == 0 || os.MkdirAll(filepath.Dir(path), 0755) != nil {
+		return
+	}
+	file, err := os.CreateTemp(filepath.Dir(path), ".render-")
+	if err != nil {
+		return
+	}
+	defer os.Remove(file.Name())
+	_, writeErr := file.Write(image)
+	if closeErr := file.Close(); writeErr == nil && closeErr == nil {
+		_ = os.Rename(file.Name(), path)
+	}
 }
 
 func refreshAvatarRendersAsync(userID int) {
@@ -40,14 +65,14 @@ func refreshAvatarRendersAsync(userID int) {
 		if err != nil || filtered {
 			return
 		}
-		fullPath := service.AvatarFullPath(userID)
-		headPath := service.AvatarHeadPath(userID)
-		_ = os.MkdirAll(filepath.Dir(fullPath), 0755)
+		dir := service.AvatarRevisionCacheDir(userID)
+		fullPath := revisedRenderPath(service.AvatarFullPath(userID), dir, avatar)
+		headPath := revisedRenderPath(service.AvatarHeadPath(userID), dir, avatar)
 		if imgBytes, err := renderer.RenderAvatar(avatar, ""); err == nil && len(imgBytes) > 0 {
-			_ = os.WriteFile(fullPath, imgBytes, 0644)
+			writeRenderCache(fullPath, imgBytes)
 		}
 		if imgBytes, err := renderer.RenderAvatar(avatar, "faces"); err == nil && len(imgBytes) > 0 {
-			_ = os.WriteFile(headPath, imgBytes, 0644)
+			writeRenderCache(headPath, imgBytes)
 		}
 	}()
 }
@@ -59,26 +84,36 @@ func serveAvatar(c fiber.Ctx, isHeadshot bool) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid user ID")
 	}
 
-	cachePathFull := service.AvatarFullPath(userID)
-	cachePathHead := service.AvatarHeadPath(userID)
+	avatar, filtered, err := repository.NewAvatarRepository(database.DB).GetAvatarForRender(userID)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
+	}
+	revised := len(avatar.ShopMediaRevisions) > 0
+	dir := service.AvatarRevisionCacheDir(userID)
+	cachePathFull := revisedRenderPath(service.AvatarFullPath(userID), dir, avatar)
+	cachePathHead := revisedRenderPath(service.AvatarHeadPath(userID), dir, avatar)
+	setCacheHeaders := func(modified time.Time) {
+		if revised {
+			c.Set(fiber.HeaderContentType, "image/png")
+			c.Set(fiber.HeaderCacheControl, "no-store")
+		} else {
+			setAvatarRevalidate(c, modified)
+		}
+	}
 
 	targetCache := cachePathFull
 	if isHeadshot {
 		targetCache = cachePathHead
 	}
 
-	avatar, filtered, err := repository.NewAvatarRepository(database.DB).GetAvatarForRender(userID)
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
-	}
 	if !filtered {
 		if fi, err := os.Stat(targetCache); err == nil && fi.Size() > 0 {
-			if avatarNotModified(c, fi.ModTime()) {
-				setAvatarRevalidate(c, fi.ModTime())
+			if !revised && avatarNotModified(c, fi.ModTime()) {
+				setCacheHeaders(fi.ModTime())
 				return c.SendStatus(fiber.StatusNotModified)
 			}
 			if imgBytes, err := os.ReadFile(targetCache); err == nil && len(imgBytes) > 0 {
-				setAvatarRevalidate(c, fi.ModTime())
+				setCacheHeaders(fi.ModTime())
 				return c.Send(imgBytes)
 			}
 		}
@@ -116,12 +151,10 @@ func serveAvatar(c fiber.Ctx, isHeadshot bool) error {
 		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
 	}
 
-	_ = os.MkdirAll(filepath.Dir(cachePathFull), 0755)
-	_ = os.MkdirAll(filepath.Dir(cachePathHead), 0755)
-	_ = os.WriteFile(cachePathFull, imgBytesFull, 0644)
-	_ = os.WriteFile(cachePathHead, imgBytesHead, 0644)
+	writeRenderCache(cachePathFull, imgBytesFull)
+	writeRenderCache(cachePathHead, imgBytesHead)
 
-	setAvatarRevalidate(c, time.Now())
+	setCacheHeaders(time.Now())
 	if isHeadshot {
 		return c.Send(imgBytesHead)
 	}
@@ -155,11 +188,17 @@ func ShopRenderGet(c fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid item type")
 	}
 	idParam = strconv.Itoa(itemID)
-	if err := allowShopMedia(c, itemID); err != nil {
+	media, err := shopMediaForRequest(c, itemID, true)
+	if err != nil {
 		return err
 	}
-
+	if media.category != "all" {
+		normType = media.category
+	}
 	cachePath := filepath.Join("static", "renders", "shop", normType, idParam+".png")
+	if media.revision != "" {
+		cachePath = models.ShopMediaRevisionPath(itemID, media.revision, ".render.png")
+	}
 	if fi, err := os.Stat(cachePath); err == nil && fi.Size() > 0 {
 		if imgBytes, err := os.ReadFile(cachePath); err == nil && len(imgBytes) > 0 {
 			c.Set("Content-Type", "image/png")
@@ -167,32 +206,23 @@ func ShopRenderGet(c fiber.Ctx) error {
 		}
 	}
 
-	if service.Shop == nil {
-		return c.Status(fiber.StatusServiceUnavailable).SendString("Shop service unavailable")
-	}
-	item, err := service.Shop.GetShopItemByID(itemID)
-	if err != nil || item == nil || item.Deleted != 0 {
-		return c.Status(fiber.StatusNotFound).SendString("Item not found")
-	}
-	if itemType, _ := models.NormalizeShopCategory(item.Type); itemType != "all" {
-		normType = itemType
-		cachePath = filepath.Join("static", "renders", "shop", normType, idParam+".png")
+	if media.category == "all" {
+		if service.Shop == nil {
+			return fiber.ErrServiceUnavailable
+		}
+		item, err := service.Shop.GetShopItemByID(itemID)
+		if err != nil || item == nil {
+			return fiber.ErrNotFound
+		}
+		normType = item.Type
 	}
 
-	imgBytes, err := renderer.RenderShopItem(normType, itemID)
+	imgBytes, err := renderer.RenderShopItem(normType, itemID, media.revision)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
 	}
 
-	if len(imgBytes) > 0 {
-		_ = os.MkdirAll(filepath.Dir(cachePath), 0755)
-		tmpPath := cachePath + ".tmp"
-		if err := os.WriteFile(tmpPath, imgBytes, 0644); err == nil {
-			_ = os.Rename(tmpPath, cachePath)
-		} else {
-			_ = os.Remove(tmpPath)
-		}
-	}
+	writeRenderCache(cachePath, imgBytes)
 
 	c.Set("Content-Type", "image/png")
 	return c.Send(imgBytes)
@@ -215,6 +245,7 @@ func AvatarOutfitGet(c fiber.Ctx) error {
 	}
 
 	cachePath := filepath.Join("static", "renders", "outfits", strconv.Itoa(outfitID)+".png")
+	cachePath = revisedRenderPath(cachePath, service.OutfitRevisionCacheDir(outfitID), avatar)
 	if !filtered {
 		if imgBytes, err := os.ReadFile(cachePath); err == nil && len(imgBytes) > 0 {
 			c.Set("Content-Type", "image/png")
@@ -227,14 +258,8 @@ func AvatarOutfitGet(c fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
 	}
 
-	if !filtered && len(imgBytes) > 0 {
-		_ = os.MkdirAll(filepath.Dir(cachePath), 0755)
-		tmpPath := cachePath + ".tmp"
-		if err := os.WriteFile(tmpPath, imgBytes, 0644); err == nil {
-			_ = os.Rename(tmpPath, cachePath)
-		} else {
-			_ = os.Remove(tmpPath)
-		}
+	if !filtered {
+		writeRenderCache(cachePath, imgBytes)
 	}
 
 	c.Set("Content-Type", "image/png")
@@ -335,7 +360,7 @@ func AvatarEditorPage(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/avatar", fiber.Map{
-		"Title":     "Avatar Editor - VERTEXIA",
+		"Title":     "Avatar Editor - WEMPOTEXIA",
 		"User":      user,
 		"Avatar":    avatarData,
 		"Inventory": inventory,

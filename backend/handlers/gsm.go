@@ -13,9 +13,9 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/service"
-	"vertexia-frontend/backend/service/gsm"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/service"
+	"wempotexia-frontend/backend/service/gsm"
 )
 
 type gsView struct {
@@ -128,7 +128,7 @@ func GameJoinPost(c fiber.Ctx) error {
 		"server":      toGSView(server),
 		"ukey":        user.Unikey,
 		"client_args": "--ip " + server.Host + " --port " + strconv.Itoa(server.Port) + " --ukey " + user.Unikey,
-		"client_uri":  "vertexia-client://play?ip=" + url.QueryEscape(server.Host) + "&port=" + strconv.Itoa(server.Port) + "&ukey=" + url.QueryEscape(user.Unikey),
+		"client_uri":  "wempotexia-client://play?ip=" + url.QueryEscape(server.Host) + "&port=" + strconv.Itoa(server.Port) + "&ukey=" + url.QueryEscape(user.Unikey),
 	})
 }
 
@@ -179,7 +179,7 @@ func GameJoinProgressPost(c fiber.Ctx) error {
 			return
 		}
 		syncGamePlaying(gameID, "", -1)
-		send(fiber.Map{"stage": "joining", "client_uri": "vertexia-client://play?ip=" + url.QueryEscape(server.Host) + "&port=" + strconv.Itoa(server.Port) + "&ukey=" + url.QueryEscape(ukey)})
+		send(fiber.Map{"stage": "joining", "client_uri": "wempotexia-client://play?ip=" + url.QueryEscape(server.Host) + "&port=" + strconv.Itoa(server.Port) + "&ukey=" + url.QueryEscape(ukey)})
 	})
 }
 

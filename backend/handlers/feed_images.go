@@ -7,8 +7,8 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func serveFeedImage(c fiber.Ctx, pending bool) error {

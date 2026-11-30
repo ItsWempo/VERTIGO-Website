@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func savePostImage(tx *sql.Tx, ownerID int, image models.ForumImageUpload) (int64, error) {

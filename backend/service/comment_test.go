@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type fakeCommentStore struct {

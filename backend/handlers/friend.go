@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/service"
 )
 
 func isSafeRedirect(ref string) bool {
@@ -107,7 +107,7 @@ func FriendsGet(c fiber.Ctx) error {
 				return c.Status(fiber.StatusInternalServerError).SendString("Error loading friends list")
 			}
 			return Render(c, "pages/friends", fiber.Map{
-				"Title":            targetUser.DisplayName + " (@" + targetUser.Username + ")'s Friends - VERTEXIA",
+				"Title":            targetUser.DisplayName + " (@" + targetUser.Username + ")'s Friends - WEMPOTEXIA",
 				"ActiveTab":        "friends",
 				"FriendsList":      friends,
 				"IsOwnFriendsPage": false,
@@ -123,7 +123,7 @@ func FriendsGet(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/friends", fiber.Map{
-		"Title":            "Friends & Requests - VERTEXIA",
+		"Title":            "Friends & Requests - WEMPOTEXIA",
 		"ActiveTab":        "requests",
 		"IncomingRequests": incoming,
 		"OutgoingRequests": outgoing,
@@ -200,7 +200,7 @@ func FollowsGet(c fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).SendString("Error loading follow list")
 	}
 	return Render(c, "pages/follows", fiber.Map{
-		"Title":      "Followers - VERTEXIA",
+		"Title":      "Followers - WEMPOTEXIA",
 		"TargetUser": target,
 		"ActiveTab":  tab,
 		"Followers":  followers,

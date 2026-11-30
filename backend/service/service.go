@@ -6,11 +6,11 @@ import (
 	"log"
 	"time"
 
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
-	filtersvc "vertexia-frontend/backend/service/filter"
-	"vertexia-frontend/backend/service/gsm"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
+	filtersvc "wempotexia-frontend/backend/service/filter"
+	"wempotexia-frontend/backend/service/gsm"
 )
 
 var (

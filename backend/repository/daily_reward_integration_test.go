@@ -13,9 +13,9 @@ import (
 )
 
 func TestDailyRewardsMySQL(t *testing.T) {
-	dsn := os.Getenv("VERTEXIA_ACCOUNT_TEST_DSN")
+	dsn := os.Getenv("WEMPOTEXIA_ACCOUNT_TEST_DSN")
 	if dsn == "" {
-		t.Skip("set VERTEXIA_ACCOUNT_TEST_DSN to use a disposable MySQL or MariaDB server")
+		t.Skip("set WEMPOTEXIA_ACCOUNT_TEST_DSN to use a disposable MySQL or MariaDB server")
 	}
 	cfg, err := mysql.ParseDSN(dsn)
 	if err != nil {

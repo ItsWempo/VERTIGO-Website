@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/renderer"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/renderer"
 )
 
 var assetTextureExtensions = []string{".png", ".jpg", ".jpeg", ".webp", ".gif"}

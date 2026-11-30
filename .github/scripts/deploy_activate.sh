@@ -11,23 +11,23 @@ if [ ! -f "$DEPLOY_PATH/release-new.tar.gz" ]; then
 fi
 
 has_prev=false
-if [ -f "$DEPLOY_PATH/vertexia-frontend" ]; then
-  cp "$DEPLOY_PATH/vertexia-frontend" "$DEPLOY_PATH/vertexia-frontend.prev"
+if [ -f "$DEPLOY_PATH/wempotexia-frontend" ]; then
+  cp "$DEPLOY_PATH/wempotexia-frontend" "$DEPLOY_PATH/wempotexia-frontend.prev"
   has_prev=true
 fi
 
-rm -f "$DEPLOY_PATH/vertexia-frontend"
+rm -f "$DEPLOY_PATH/wempotexia-frontend"
 
 if ! tar -xzf "$DEPLOY_PATH/release-new.tar.gz" -C "$DEPLOY_PATH"; then
   echo "::error::Failed to extract release into $DEPLOY_PATH"
   if [ "$has_prev" = "true" ]; then
-    cp "$DEPLOY_PATH/vertexia-frontend.prev" "$DEPLOY_PATH/vertexia-frontend"
-    chmod +x "$DEPLOY_PATH/vertexia-frontend"
+    cp "$DEPLOY_PATH/wempotexia-frontend.prev" "$DEPLOY_PATH/wempotexia-frontend"
+    chmod +x "$DEPLOY_PATH/wempotexia-frontend"
   fi
   exit 1
 fi
 
-chmod +x "$DEPLOY_PATH/vertexia-frontend"
+chmod +x "$DEPLOY_PATH/wempotexia-frontend"
 
 supervisorctl_bin() {
   if command -v supervisorctl >/dev/null 2>&1; then
@@ -39,7 +39,7 @@ supervisorctl_bin() {
 
 site_pids() {
   local pid cwd
-  for pid in $(pgrep -f vertexiafrontend || true); do
+  for pid in $(pgrep -f wempotexiafrontend || true); do
     cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
     if [ "$cwd" = "${DEPLOY_PATH%/}" ]; then
       echo "$pid"
@@ -84,9 +84,9 @@ if ! restart_service; then
   echo "::error::Failed to restart '$SERVICE_NAME' for commit $RELEASE_SHA"
   echo "::error::try 'sudo systemctl restart $SERVICE_NAME' or verify the aaPanel Go project name matches vars.SERVICE_NAME"
   if [ "$has_prev" = "true" ]; then
-    rm -f "$DEPLOY_PATH/vertexia-frontend"
-    cp "$DEPLOY_PATH/vertexia-frontend.prev" "$DEPLOY_PATH/vertexia-frontend"
-    chmod +x "$DEPLOY_PATH/vertexia-frontend"
+    rm -f "$DEPLOY_PATH/wempotexia-frontend"
+    cp "$DEPLOY_PATH/wempotexia-frontend.prev" "$DEPLOY_PATH/wempotexia-frontend"
+    chmod +x "$DEPLOY_PATH/wempotexia-frontend"
     restart_service || true
   fi
   exit 1
@@ -105,9 +105,9 @@ if [ "$ok" != "true" ]; then
   echo "::error::Health check on $HEALTH_URL failed for commit $RELEASE_SHA"
   echo "::error::Rolling back to the previous release"
   if [ "$has_prev" = "true" ]; then
-    rm -f "$DEPLOY_PATH/vertexia-frontend"
-    cp "$DEPLOY_PATH/vertexia-frontend.prev" "$DEPLOY_PATH/vertexia-frontend"
-    chmod +x "$DEPLOY_PATH/vertexia-frontend"
+    rm -f "$DEPLOY_PATH/wempotexia-frontend"
+    cp "$DEPLOY_PATH/wempotexia-frontend.prev" "$DEPLOY_PATH/wempotexia-frontend"
+    chmod +x "$DEPLOY_PATH/wempotexia-frontend"
     restart_service || true
   else
     echo "::error::no previous release available to restore"

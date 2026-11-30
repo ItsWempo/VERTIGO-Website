@@ -7,7 +7,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
-	"vertexia-frontend/backend/config"
+	"wempotexia-frontend/backend/config"
 )
 
 const (
@@ -76,7 +76,7 @@ func RateLimitReached(c fiber.Ctx) error {
 	}
 	c.Status(fiber.StatusTooManyRequests)
 	return Render(c, "pages/errors/429", fiber.Map{
-		"Title":      "429 - Too Many Requests - VERTEXIA",
+		"Title":      "429 - Too Many Requests - WEMPOTEXIA",
 		"RetryAfter": retryAfter,
 	})
 }

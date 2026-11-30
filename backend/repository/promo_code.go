@@ -7,7 +7,7 @@ import (
 	"math"
 
 	"github.com/go-sql-driver/mysql"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func duplicateKey(err error) bool {
@@ -20,11 +20,11 @@ func (r *ShopRepository) CreatePromoCode(ctx context.Context, adminID int, promo
 	var err error
 	if promo.ItemID > 0 {
 		result, err = r.db.ExecContext(ctx, `INSERT INTO promo_codes (code, created_by, item_id)
-			SELECT ?, ?, id FROM shopitem WHERE id = ? AND deleted = 0 AND approval_state = 'approved'`,
+		SELECT ?, ?, id FROM shopitem WHERE id = ? AND deleted = 0 AND approval_state = 'approved'`,
 			promo.Code, adminID, promo.ItemID)
 	} else {
 		result, err = r.db.ExecContext(ctx, `INSERT INTO promo_codes (code, created_by, vertices, tickets)
-			VALUES (?, ?, ?, ?)`, promo.Code, adminID, promo.Vertices, promo.Tickets)
+		VALUES (?, ?, ?, ?)`, promo.Code, adminID, promo.Vertices, promo.Tickets)
 	}
 	if duplicateKey(err) {
 		return models.ErrPromoCodeTaken
@@ -41,9 +41,9 @@ func (r *ShopRepository) CreatePromoCode(ctx context.Context, adminID int, promo
 
 func (r *ShopRepository) RecentPromoCodes(ctx context.Context) ([]models.PromoCode, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT p.code, COALESCE(p.item_id, 0), COALESCE(s.name, ''), p.vertices, p.tickets,
-		(SELECT COUNT(*) FROM promo_code_redemptions WHERE promo_code_id = p.id)
-		FROM promo_codes p LEFT JOIN shopitem s ON s.id = p.item_id
-		ORDER BY p.id DESC LIMIT 25`)
+				       (SELECT COUNT(*) FROM promo_code_redemptions WHERE promo_code_id = p.id)
+	FROM promo_codes p LEFT JOIN shopitem s ON s.id = p.item_id
+	ORDER BY p.id DESC LIMIT 25`)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code s
 	var special bool
 	if promo.ItemID > 0 {
 		err = tx.QueryRowContext(ctx, `SELECT name, stock, original_stock, special = 'true' FROM shopitem
-			WHERE id = ? AND deleted = 0 AND approval_state = 'approved' FOR UPDATE`, promo.ItemID).
+		WHERE id = ? AND deleted = 0 AND approval_state = 'approved' FOR UPDATE`, promo.ItemID).
 			Scan(&promo.ItemName, &stock, &originalStock, &special)
 		if errors.Is(err, sql.ErrNoRows) {
 			return promo, models.ErrPromoItemUnavailable
@@ -108,10 +108,14 @@ func (r *ShopRepository) RedeemPromoCode(ctx context.Context, userID int, code s
 		if (originalStock > 0 && stock <= 0) || (special && (originalStock <= 0 || r.specialAvailable() != nil)) {
 			return promo, models.ErrPromoItemUnavailable
 		}
-		_, err = addShopCopy(ctx, tx, userID, promo.ItemID, models.BoughtViaAwarded, 0, stock, originalStock, special)
+		err = ensureCrateCopyAvailable(ctx, tx, userID, promo.ItemID)
 		if errors.Is(err, errShopOwned) {
 			return promo, models.ErrPromoItemOwned
 		}
+		if err != nil {
+			return promo, err
+		}
+		_, err = addShopCopy(ctx, tx, userID, promo.ItemID, models.BoughtViaAwarded, 0, stock, originalStock, special)
 		if errors.Is(err, errShopOutOfStock) {
 			return promo, models.ErrPromoItemUnavailable
 		}

@@ -18,21 +18,21 @@
         <div class="feedemt">No public owners to show.</div>
         {{end}}
     {{else}}
-        {{if .OwnCopy}}
+        {{range .OwnCopies}}
         <div class="prfbox-card shpitm-market-manage">
-            <h2 class="shpitm-relatedttl">Your serial #{{.OwnCopy.Serial}}</h2>
-            {{if .OwnCopy.Price}}<span>Listed for {{.OwnCopy.Price}} Vertices</span>{{end}}
-            <form method="post" action="/shop/item/{{.Item.ID}}/resale/{{.OwnCopy.Serial}}/list" hx-boost="false" onsubmit="return window.submitShopResale(event)">
-                <input type="hidden" name="csrf" value="{{.CSRF}}">
-                <input type="hidden" name="version" value="{{.OwnCopy.Version}}">
-                <label for="shpitmResalePrice">Price in Vertices</label>
+            <h2 class="shpitm-relatedttl">Your serial #{{.Serial}}</h2>
+            {{if .Price}}<span>Listed for {{.Price}} Vertices</span>{{end}}
+            <form method="post" action="/shop/item/{{$.Item.ID}}/resale/{{.Serial}}/list" hx-boost="false" onsubmit="return window.submitShopResale(event)">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <input type="hidden" name="version" value="{{.Version}}">
+                <label for="shpitmResalePrice-{{.Serial}}">Price in Vertices</label>
                 <div class="shpitm-market-fields">
                     <div class="setinbox">
-                        <input type="number" class="setin" id="shpitmResalePrice" name="price" min="1" max="{{.MaxResalePrice}}" step="1" required{{if .OwnCopy.Price}} value="{{.OwnCopy.Price}}"{{end}}>
+                        <input type="number" class="setin" id="shpitmResalePrice-{{.Serial}}" name="price" min="1" max="{{$.MaxResalePrice}}" step="1" required{{if .Price}} value="{{.Price}}"{{end}}>
                     </div>
-                    <button type="submit" class="primary hpyprim hpyinl hpysm"><span>{{if .OwnCopy.Price}}Update Price{{else}}List Serial{{end}}</span></button>
-                    {{if .OwnCopy.Price}}
-                    <button type="submit" class="primary hpyinf hpyinl hpysm" formaction="/shop/item/{{.Item.ID}}/resale/{{.OwnCopy.Serial}}/remove" formnovalidate><span>Remove Listing</span></button>
+                    <button type="submit" class="primary hpyprim hpyinl hpysm"><span>{{if .Price}}Update Price{{else}}List Serial{{end}}</span></button>
+                    {{if .Price}}
+                    <button type="submit" class="primary hpyinf hpyinl hpysm" formaction="/shop/item/{{$.Item.ID}}/resale/{{.Serial}}/remove" formnovalidate><span>Remove Listing</span></button>
                     {{end}}
                 </div>
             </form>
@@ -45,7 +45,7 @@
             <li class="prfbox-card shpitm-market-row">
                 <div class="shpitm-market-copy">
                     <span class="shpitm-serial">#{{.Serial}}</span>
-                    {{if and $.OwnCopy (eq .Serial $.OwnCopy.Serial)}}
+                    {{if .IsOwnListing}}
                         <span>Your listing</span>
                     {{else if .SellerID}}
                         <a href="/user/{{.SellerID}}" class="adm-owner-link shpitm-market-user">
@@ -63,7 +63,7 @@
                     </span>
                     {{if not $.IsLoggedIn}}
                         <a href="/login?next={{printf "/shop/item/%d?tab=resellers" $.Item.ID | urlquery}}" class="primary hpyprim hpyinl hpysm"><span>Log In to Buy</span></a>
-                    {{else if not $.IsOwned}}
+                    {{else if not .IsOwnListing}}
                         <form method="post" action="/shop/item/{{$.Item.ID}}/resale/{{.Serial}}/buy" data-serial="{{.Serial}}" data-price="{{.Price}}" hx-boost="false" onsubmit="return window.submitShopResale(event)">
                             <input type="hidden" name="csrf" value="{{$.CSRF}}">
                             <input type="hidden" name="version" value="{{.Version}}">

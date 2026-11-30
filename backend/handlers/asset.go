@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/renderer"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/renderer"
+	"wempotexia-frontend/backend/service"
 )
 
 const (
@@ -276,7 +276,7 @@ func AssetsPage(c fiber.Ctx) error {
 	}
 	_, notice := takeClanNotice(c)
 	return Render(c, "pages/assets", fiber.Map{
-		"Title": "My Assets - VERTEXIA", "ActiveTab": tab,
+		"Title": "My Assets - WEMPOTEXIA", "ActiveTab": tab,
 		"Assets": assets, "Items": items, "Games": games,
 		"Owned": owned, "Joined": crews, "WornClanID": user.PrimaryClan,
 		"Notice": notice,

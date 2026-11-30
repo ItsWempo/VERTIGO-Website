@@ -151,7 +151,7 @@
     background: var(--grad-accent) !important;
 }
 
-.adm-badge-vertexia-team {
+.adm-badge-wempotexia-team {
     background: var(--grad-info) !important;
 }
 
@@ -652,8 +652,8 @@
 
 #adminPromoForm .setinbox:focus-within,
 #adminBanForm .setinbox:focus-within {
-    border-color: var(--accent) !important;
-    box-shadow: var(--focus-ring);
+border-color: var(--accent) !important;
+box-shadow: var(--focus-ring);
 }
 
 .adm-modbtns {
@@ -661,6 +661,13 @@
     flex-wrap: wrap !important;
     align-items: center !important;
     gap: 8px !important;
+}
+
+.adm-discord-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
 }
 
 .adm-usrtbl td .primary {

@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"crypto/sha256"
-	"errors"
 	"fmt"
 	"maps"
 	"mime/multipart"
@@ -13,8 +12,8 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 const creationEditConflict = "This was edited after you opened it. Review the latest details and try again."
@@ -25,6 +24,7 @@ type creationEdit struct {
 	SavedName, TypeName, ApprovalState, Status         string
 	PreviewURL, Revision, Error                        string
 	FileAccept, TextureAccept                          string
+	FileLabel, TextureLabel                            string
 	ReviewNote                                         *string
 	CreatedAt                                          time.Time
 	ID, NameLimit, DescriptionLimit, BucksMax, BitsMax int
@@ -88,7 +88,15 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		page.BitsMax = max(item.Bits, models.MaxShopItemPrice)
 		page.TypeName, page.CreatedAt = item.TypeName, item.CreatedAt
 		page.ApprovalState, page.Status = item.ApprovalState, item.ApprovalLabel()
-		page.PreviewURL = fmt.Sprintf("/avatar/shop/%s/%d", item.Type, id)
+		page.PreviewURL = fmt.Sprintf("/avatar/shop/%s/%d?revision=%s", item.Type, id, item.MediaRevision)
+		fileRevision = item.MediaRevision
+		if category, _ := models.NormalizeShopCategory(item.Type); category != "all" {
+			page.FileAccept, page.FileLabel = "image/png,image/jpeg", "Item Image"
+			if models.IsShopModel(category) {
+				page.FileAccept, page.FileLabel = ".obj", "3D Model"
+				page.TextureAccept, page.TextureLabel = "image/png,image/jpeg", "Model Texture"
+			}
+		}
 	} else {
 		if service.Asset == nil {
 			return serveErrorPage(c, fiber.StatusNotFound)
@@ -106,11 +114,13 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		page.IsSound = asset.Type == models.AssetTypeSound
 		page.SoundUnavailable = page.IsSound && asset.ApprovalState == models.AssetApprovalRejected
 		page.FileAccept = strings.Join(slices.Sorted(maps.Keys(assetTypeExtensions[asset.Type])), ",")
+		page.FileLabel = "Asset File"
 		fileRevision = asset.FileRevision()
 		preview := "file"
 		if asset.Type == models.AssetTypeMesh {
 			preview = "render"
 			page.TextureAccept = strings.Join(assetTextureExtensions, ",")
+			page.TextureLabel = "Mesh Texture"
 			if path, err := assetStoragePath(asset.FilePath); err == nil {
 				texture, _ := assetTexturePath(path)
 				page.HasTexture = texture != ""
@@ -122,7 +132,7 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 	page.Revision = fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q %q %s %s %s", page.Name, page.Description, page.Bucks, page.Bits, fileRevision)))
 
 	if c.Method() != fiber.MethodPost {
-		page.FilesSubmitted = asset != nil && c.Query("saved") == "files"
+		page.FilesSubmitted = c.Query("saved") == "files"
 		page.Saved = page.FilesSubmitted || c.Query("saved") == "1"
 		return renderCreationEdit(c, page)
 	}
@@ -165,8 +175,8 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		}
 	}
 
-	replacementPath := ""
-	if asset != nil && strings.HasPrefix(c.Get(fiber.HeaderContentType), fiber.MIMEMultipartForm) {
+	replacementPath, shopRevision := "", ""
+	if strings.HasPrefix(c.Get(fiber.HeaderContentType), fiber.MIMEMultipartForm) {
 		form, err := c.MultipartForm()
 		if err != nil {
 			return fail("Could not read upload", fiber.StatusBadRequest)
@@ -184,21 +194,27 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		}
 		removeTexture := c.FormValue("remove_texture") == "1"
 		if file != nil || texture != nil || removeTexture {
-			replacementPath, err = stageAssetFiles(asset, file, texture, removeTexture)
+			switch {
+			case asset != nil:
+				replacementPath, err = stageAssetFiles(asset, file, texture, removeTexture)
+			case removeTexture:
+				return fail("Shop items require a texture", fiber.StatusBadRequest)
+			default:
+				shopRevision, err = stageShopFiles(item, file, texture)
+			}
 			if err != nil {
-				var inputErr *fiber.Error
-				if errors.As(err, &inputErr) {
-					return fail(inputErr.Message, inputErr.Code)
+				message, status := creationUploadError(err)
+				if status == fiber.StatusInternalServerError {
+					recordInternalError(c, err)
 				}
-				recordInternalError(c, err)
-				return fail("Could not save upload", fiber.StatusInternalServerError)
+				return fail(message, status)
 			}
 		}
 	}
 	saved := true
 	switch {
-	case item != nil && (textChanged || bucks != item.Bucks || bits != item.Bits):
-		saved, err = service.Shop.UpdateDetails(item, page.Name, page.Description, bucks, bits)
+	case item != nil && (textChanged || bucks != item.Bucks || bits != item.Bits || shopRevision != ""):
+		saved, err = service.Shop.UpdateDetails(item, page.Name, page.Description, bucks, bits, shopRevision)
 	case asset != nil && (textChanged || replacementPath != ""):
 		saved, err = service.Asset.UpdateDetails(asset, page.Name, page.Description, replacementPath)
 	}
@@ -206,10 +222,17 @@ func editCreation(c fiber.Ctx, isItem bool) error {
 		return internalErrorPage(c, err)
 	}
 	if !saved {
+		if shopRevision != "" {
+			removeShopMediaRevision(item.ID, shopRevision)
+		}
 		if replacementPath != "" {
 			removeAssetRevision(&models.Asset{UID: asset.UID, FilePath: replacementPath})
 		}
 		return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?changed=1")
+	}
+	if shopRevision != "" {
+		removeShopMediaRevision(item.ID, item.MediaRevision)
+		return c.Redirect().Status(fiber.StatusSeeOther).To(page.Path + "?saved=files")
 	}
 	if replacementPath != "" {
 		removeAssetRevision(asset)
@@ -223,7 +246,7 @@ func renderCreationEdit(c fiber.Ctx, page creationEdit) error {
 		page.Error = creationEditConflict
 	}
 	return Render(c, "pages/editcreation", fiber.Map{
-		"Title":   "Edit " + page.SavedName + " - VERTEXIA",
+		"Title":   "Edit " + page.SavedName + " - WEMPOTEXIA",
 		"Partial": c.Get("HX-Request") == "true",
 		"Edit":    page,
 	})

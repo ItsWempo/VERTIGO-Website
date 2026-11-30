@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func ProfileRedirect(c fiber.Ctx) error {
@@ -177,7 +177,7 @@ func ProfileGet(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/profile", fiber.Map{
-		"Title":            html.EscapeString(targetUser.DisplayName) + " (@" + html.EscapeString(targetUser.Username) + ") - VERTEXIA",
+		"Title":            html.EscapeString(targetUser.DisplayName) + " (@" + html.EscapeString(targetUser.Username) + ") - WEMPOTEXIA",
 		"ProfileUser":      targetUser,
 		"ProfileBanned":    ban != nil,
 		"IsOwnProfile":     isOwnProfile,

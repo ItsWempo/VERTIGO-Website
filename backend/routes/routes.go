@@ -9,8 +9,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/fiber/v3/middleware/static"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/handlers"
+	"wempoexia-frontend/backend/handlers"
+	"wempotexia-frontend/backend/config"
 )
 
 func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
@@ -88,7 +88,7 @@ func Setup(app *fiber.App, termsMarkdown, privacyMarkdown []byte) error {
 			}
 			return c.Next()
 		}
-		log.Printf("WS /ws/feed rejected: missing upgrade headers from %s (session_cookie=%t remember_cookie=%t)", c.IP(), c.Cookies("session_id") != "", c.Cookies("vertexia_remember") != "")
+		log.Printf("WS /ws/feed rejected: missing upgrade headers from %s (session_cookie=%t remember_cookie=%t)", c.IP(), c.Cookies("session_id") != "", c.Cookies("wempotexia_remember") != "")
 		return fiber.ErrUpgradeRequired
 	})
 	app.Get("/ws/feed", websocket.New(handlers.FeedWS))

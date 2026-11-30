@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 var promoCodePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)

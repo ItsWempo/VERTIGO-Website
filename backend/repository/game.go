@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type GameRepository struct {
@@ -16,9 +16,9 @@ func NewGameRepository(db *sql.DB) *GameRepository {
 	return &GameRepository{db: db}
 }
 
-const gameSelectColumns = "g.id, g.name, g.description, g.creatorid, COALESCE(u.username, 'VERTEXIA'), g.genre, g.visits, g.playing, g.max_players, g.trigger_warnings, g.server, g.private, g.locked, g.createdat, g.editedat, g.tags, (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '1'), (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '-1')"
+const gameSelectColumns = "g.id, g.name, g.description, g.creatorid, COALESCE(u.username, 'WEMPOTEXIA'), g.genre, g.visits, g.playing, g.max_players, g.trigger_warnings, g.server, g.private, g.locked, g.createdat, g.editedat, g.tags, (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '1'), (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '-1')"
 
-const gameSelectColumnsLegacy = "g.id, g.name, g.description, g.creatorid, COALESCE(u.username, 'VERTEXIA'), g.genre, g.visits, g.playing, g.server, g.private, g.locked, g.createdat, g.editedat, g.tags, (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '1'), (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '-1')"
+const gameSelectColumnsLegacy = "g.id, g.name, g.description, g.creatorid, COALESCE(u.username, 'WEMPOTEXIA'), g.genre, g.visits, g.playing, g.server, g.private, g.locked, g.createdat, g.editedat, g.tags, (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '1'), (SELECT COUNT(*) FROM game_ratings r WHERE r.game_id = g.id AND r.rating = '-1')"
 
 func finalizeScannedGame(g *models.Game) {
 	if g.MaxPlayers <= 0 {
@@ -91,8 +91,6 @@ func isMissingTriggerWarningsColumn(err error) bool {
 	}
 	return strings.Contains(err.Error(), "trigger_warnings")
 }
-
-
 
 func (r *GameRepository) queryGames(query string, args ...any) ([]*models.Game, error) {
 	if r.db == nil {
@@ -218,7 +216,7 @@ func (r *GameRepository) CreateWithMaxPlayers(creatorID int, name, description, 
 		if err != nil {
 			return 0, err
 		}
-	} 
+	}
 	id, err := res.LastInsertId()
 	if err != nil {
 		return 0, err
@@ -266,8 +264,6 @@ func (r *GameRepository) Delete(id int) error {
 	_, err := r.db.Exec("DELETE FROM games WHERE id = ?", id)
 	return err
 }
-
-
 
 func (r *GameRepository) GetByCreator(uid int) ([]*models.Game, error) {
 	return r.queryGames("SELECT "+gameSelectColumns+" FROM games g LEFT JOIN users u ON g.creatorid = u.id WHERE g.creatorid = ? ORDER BY g.createdat DESC, g.id DESC", uid)

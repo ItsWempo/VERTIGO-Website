@@ -7,8 +7,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 const (

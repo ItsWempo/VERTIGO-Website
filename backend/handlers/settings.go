@@ -10,8 +10,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func isAJAXRequest(c fiber.Ctx) bool {
@@ -97,7 +97,7 @@ func SettingsGet(c fiber.Ctx) error {
 
 	tradesEnabled, tradeErr := service.Trades.Preference(c.Context(), user.ID)
 	return Render(c, "pages/settings", fiber.Map{
-		"Title":               "Settings - VERTEXIA",
+		"Title":               "Settings - WEMPOTEXIA",
 		"Error":               c.Query("error"),
 		"Success":             c.Query("success"),
 		"ActiveTab":           c.Query("tab", "account"),
@@ -194,7 +194,7 @@ func SettingsPasswordPost(c fiber.Ctx) error {
 		if sess := session.FromContext(c); sess != nil {
 			_ = sess.Regenerate()
 		}
-		if c.Cookies("vertexia_remember") != "" {
+		if c.Cookies("wempotexia_remember") != "" {
 			SetHashedCookie(c, user.ID)
 		}
 	}

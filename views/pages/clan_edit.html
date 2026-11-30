@@ -191,6 +191,25 @@
                                                     </label>
                                                     {{end}}
                                                 </div>
+                                                <div class="crtfld">
+                                                    <label class="crtlbl" for="clnEditBanner">Banner</label>
+                                                    <label class="crtupload cln-banner-upload" for="clnEditBanner">
+                                                        <input type="file" id="clnEditBanner" name="banner" accept="image/png,image/jpeg" aria-describedby="clnEditBannerHelp" onchange="window.updateClanEditBanner(event)">
+                                                        <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                                                        <span class="crtupmsg" id="clnEditBannerMsg" data-default="{{if or .Clan.HasBanner .Clan.HasPendingBanner}}Choose a new banner{{else}}Choose a PNG or JPG{{end}}">{{if or .Clan.HasBanner .Clan.HasPendingBanner}}Choose a new banner{{else}}Choose a PNG or JPG{{end}}</span>
+                                                        <span class="crtupname" id="clnEditBannerName"></span>
+                                                    </label>
+                                                    <span class="setinf" id="clnEditBannerHelp">A wide PNG or JPG works best. Up to 8 MB. New banners appear after admin approval.</span>
+                                                    {{if .Clan.HasPendingBanner}}
+                                                    <span class="cln-note"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> A banner is awaiting admin approval.</span>
+                                                    {{end}}
+                                                    {{if or .Clan.HasBanner .Clan.HasPendingBanner}}
+                                                    <label class="frmchkgrp">
+                                                        <input type="checkbox" id="clnEditBannerClear" name="clear_banner" value="1" onchange="window.updateClanEditBanner(event)">
+                                                        <span>{{if and .Clan.HasBanner .Clan.HasPendingBanner}}Remove the current and pending banners{{else if .Clan.HasBanner}}Remove the current banner{{else}}Cancel the pending banner{{end}}</span>
+                                                    </label>
+                                                    {{end}}
+                                                </div>
                                                 <button type="submit" class="primary hpyprim hpyinl hpysm" id="clnProfileSubmit"><span>Save Changes</span></button>
                                             </form>
                                             {{else}}
@@ -219,7 +238,9 @@
                                     <div class="crtformr">
                                         <div class="setcrd">
                                             <h3 class="setttl">Preview</h3>
-                                            <span class="setinf">How your clan appears in listings</span>
+                                            <div class="cln-crt-banner" id="clnEditPreviewBanner"{{if not .Clan.HasBanner}} hidden{{end}}>
+                                                <img data-original-src="{{.Clan.BannerURL}}"{{if .Clan.HasBanner}} src="{{.Clan.BannerURL}}"{{end}} alt="Clan banner">
+                                            </div>
                                             <div class="cln-card cln-crt-prev">
                                                 <div class="cln-crest" id="clnEditPreviewCrest">
                                                     <span class="cln-crtltr" id="clnEditPreviewLetter">{{.Clan.Letter}}</span>

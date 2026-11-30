@@ -1,5 +1,9 @@
+> **Note:** This is **WEMPOTEXIA**, an independent fork of VERTIGO / Wempotexia, and is not affiliated with or connected to the upstream project in any way.
+
+---
+
 # VERTIGO-Website
 
-As the first surge of popularity hit our website, we knew PHP wasn't gonna cut it. Not because PHP is a bad language, but also because PHP is a bad language (especially raw PHP)... while I do know about Laravel and CakePHP and all these other frameworks, I also hate working with them. They definitely are good for somebody and something, but that somebody isn't me and that something we don't think is VERTEXIA... And, having prior experience (a lot, of prior experience) in GO and many VERTEXIA components being already built in GO, we thought: "why not just... rewrite it in GO?". This brought us here!
+As the first surge of popularity hit our website, we knew PHP wasn't gonna cut it. Not because PHP is a bad language, but also because PHP is a bad language (especially raw PHP)... while I do know about Laravel and CakePHP and all these other frameworks, I also hate working with them. They definitely are good for somebody and something, but that somebody isn't me and that something we don't think is WEMPOTEXIA... And, having prior experience (a lot, of prior experience) in GO and many WEMPOTEXIA components being already built in GO, we thought: "why not just... rewrite it in GO?". This brought us here!
 
-GO is very fast, and it is also very easy. Not only is GO very easy, but Fiber (the library we picked) is also very easy and perfect for VERTEXIA, since we are moving (sorta) from Express.JS (Fiber is quite similar to it).
+GO is very fast, and it is also very easy. Not only is GO very easy, but Fiber (the library we picked) is also very easy and perfect for WEMPOTEXIA, since we are moving (sorta) from Express.JS (Fiber is quite similar to it).

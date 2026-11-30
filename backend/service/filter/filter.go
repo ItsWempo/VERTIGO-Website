@@ -371,7 +371,7 @@ func (c *classifier) ask(ctx context.Context, content string, evidence bool) (*s
 	payload := systemOneRequest{
 		Model: c.model,
 		State: requestState{
-			Platform: "VERTEXIA, an online gaming social platform",
+			Platform: "WEMPOTEXIA, an online gaming social platform",
 			Content:  content,
 		},
 		Questions: buildQuestions(),

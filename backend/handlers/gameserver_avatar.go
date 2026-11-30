@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func gameserverKeyValid(c fiber.Ctx) bool {
@@ -160,27 +160,28 @@ func serveGameserverShopFile(c fiber.Ctx, ext string) error {
 	if err != nil || itemID <= 0 {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid item ID")
 	}
-	if err := allowShopMedia(c, itemID); err != nil {
+	media, err := shopMediaForRequest(c, itemID, false)
+	if err != nil {
 		return err
 	}
 
-	var fileName string
 	var contentType string
 	switch ext {
 	case "png":
-		fileName = strconv.Itoa(itemID) + ".png"
 		contentType = "image/png"
 	case "obj":
-		fileName = strconv.Itoa(itemID) + ".obj"
 		contentType = "text/plain"
 	default:
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid asset extension")
 	}
 
-	candidates := []string{
-		filepath.Join("assets", "uploads", "shop", normType, fileName),
-		filepath.Join("static", "uploads", "shop", normType, fileName),
-		filepath.Join("uploads", "shop", normType, fileName),
+	candidates := models.LegacyShopMediaPaths(normType, itemID, "."+ext)
+	if media.revision != "" {
+		if !media.matches(normType, "."+ext) {
+			return fiber.ErrNotFound
+		}
+		candidates = []string{models.ShopMediaRevisionPath(itemID, media.revision, "."+ext)}
+		c.Request().Header.Del(fiber.HeaderIfModifiedSince)
 	}
 	for _, candidate := range candidates {
 		clean := filepath.Clean(candidate)

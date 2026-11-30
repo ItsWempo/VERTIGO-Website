@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type AccountRepository struct {

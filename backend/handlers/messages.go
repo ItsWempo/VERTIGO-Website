@@ -13,9 +13,9 @@ import (
 
 	"github.com/gofiber/contrib/v3/websocket"
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/service"
 )
 
 const maxMessageLength = 2000
@@ -39,7 +39,7 @@ func MessagesPage(c fiber.Ctx) error {
 		return fiber.ErrNotFound
 	}
 	return Render(c, "pages/messages", fiber.Map{
-		"Title": "Messages - VERTEXIA", "MessagePeer": id, "MessageGroup": group,
+		"Title": "Messages - WEMPOTEXIA", "MessagePeer": id, "MessageGroup": group,
 		"MessageArchived": archived,
 		"MessageLimit":    maxMessageLength, "MessageGroupLimit": models.MessageGroupLimit,
 		"MessageGroupNameLimit": models.MessageGroupNameLimit, "MessagesAvailable": service.Messages != nil,

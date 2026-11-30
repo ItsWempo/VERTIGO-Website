@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/repository"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/service"
 )
 
 func EnforceAccountBan(c fiber.Ctx) error {
@@ -49,7 +49,7 @@ func BannedGet(c fiber.Ctx) error {
 		return c.Redirect().To("/")
 	}
 	return Render(c.Status(fiber.StatusForbidden), "pages/banned", fiber.Map{
-		"Title": "Account Banned - VERTEXIA",
+		"Title": "Account Banned - WEMPOTEXIA",
 		"Ban":   ban,
 	}, "layouts/main")
 }

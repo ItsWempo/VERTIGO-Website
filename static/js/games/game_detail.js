@@ -48,7 +48,7 @@ window.gameDetailGameId = function() {
 };
 
 window.buildClientJoinUri = function(host, port, ukey) {
-    return 'vertexia-client://play?ip=' + encodeURIComponent(host || '') + '&port=' + encodeURIComponent(String(port == null ? '' : port)) + '&ukey=' + encodeURIComponent(ukey || '');
+    return 'wempotexia-client://play?ip=' + encodeURIComponent(host || '') + '&port=' + encodeURIComponent(String(port == null ? '' : port)) + '&ukey=' + encodeURIComponent(ukey || '');
 };
 
 window.launchClientJoinUri = function(uri) {

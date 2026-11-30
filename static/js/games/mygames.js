@@ -10,7 +10,7 @@ window.editGame = function(id) {
 };
 
 window.buildStudioEditUri = function(id) {
-    return 'vertexia-studio://edit?game=' + encodeURIComponent(id) + '&base=' + encodeURIComponent(window.location.origin);
+    return 'wempotexia-studio://edit?game=' + encodeURIComponent(id) + '&base=' + encodeURIComponent(window.location.origin);
 };
 
 window.editInStudio = function(id) {

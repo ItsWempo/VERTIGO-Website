@@ -71,10 +71,10 @@ var errorPages = map[int]struct {
 	Template string
 	Title    string
 }{
-	fiber.StatusNotFound:            {"pages/errors/404", "404 - Page Not Found - VERTEXIA"},
-	fiber.StatusForbidden:           {"pages/errors/403", "403 - Access Denied - VERTEXIA"},
-	fiber.StatusTooManyRequests:     {"pages/errors/429", "429 - Too Many Requests - VERTEXIA"},
-	fiber.StatusInternalServerError: {"pages/errors/500", "500 - Internal Server Error - VERTEXIA"},
+	fiber.StatusNotFound:            {"pages/errors/404", "404 - Page Not Found - WEMPOTEXIA"},
+	fiber.StatusForbidden:           {"pages/errors/403", "403 - Access Denied - WEMPOTEXIA"},
+	fiber.StatusTooManyRequests:     {"pages/errors/429", "429 - Too Many Requests - WEMPOTEXIA"},
+	fiber.StatusInternalServerError: {"pages/errors/500", "500 - Internal Server Error - WEMPOTEXIA"},
 }
 
 func serveErrorPage(c fiber.Ctx, code int) error {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type AvatarRepository struct {
@@ -55,8 +55,8 @@ func filterAvatarItems(db avatarReader, avatar *models.Avatar) (bool, error) {
 	if len(itemIDs) == 0 {
 		return false, nil
 	}
-	rows, err := db.Query(`SELECT id FROM shopitem
-		WHERE id IN (?`+strings.Repeat(", ?", len(itemIDs)-1)+`) AND COALESCE(approval_state, '') <> 'approved'`, itemIDs...)
+	rows, err := db.Query(`SELECT id, COALESCE(approval_state, ''), media_revision FROM shopitem
+	WHERE id IN (?`+strings.Repeat(", ?", len(itemIDs)-1)+`)`, itemIDs...)
 	if err != nil {
 		return false, err
 	}
@@ -65,8 +65,18 @@ func filterAvatarItems(db avatarReader, avatar *models.Avatar) (bool, error) {
 	filtered := false
 	for rows.Next() {
 		var id int
-		if err := rows.Scan(&id); err != nil {
+		var state, revision string
+		if err := rows.Scan(&id, &state, &revision); err != nil {
 			return false, err
+		}
+		if state == models.ShopApprovalApproved {
+			if revision != "" {
+				if avatar.ShopMediaRevisions == nil {
+					avatar.ShopMediaRevisions = make(map[int]string)
+				}
+				avatar.ShopMediaRevisions[id] = revision
+			}
+			continue
 		}
 		for _, slot := range slots {
 			if *slot == id {
@@ -83,8 +93,8 @@ func filterAvatarItems(db avatarReader, avatar *models.Avatar) (bool, error) {
 
 func readAvatar(db interface{ QueryRow(string, ...any) *sql.Row }, userID int) (*models.Avatar, error) {
 	query := `SELECT head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color,
-	                 hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face
-              FROM avatar WHERE id = ?`
+	hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face
+	FROM avatar WHERE id = ?`
 
 	var a models.Avatar
 	a.ID = userID
@@ -308,16 +318,16 @@ func (r *AvatarRepository) lookupShopItems(ids []int) map[int]*models.InventoryI
 		args = append(args, id)
 	}
 
-	query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
-              FROM shopitem s
-              LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
-              WHERE s.id IN (` + strings.Join(placeholders, ",") + `)`
+	query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'WEMPOTEXIA')
+	FROM shopitem s
+	LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+	WHERE s.id IN (` + strings.Join(placeholders, ",") + `)`
 	rows, err := r.db.Query(query, args...)
 	if err != nil {
-		legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
-              FROM shop s
-              LEFT JOIN users u ON s.creator_id = u.id
-              WHERE s.id IN (` + strings.Join(placeholders, ",") + `)`
+		legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'WEMPOTEXIA')
+		FROM shop s
+		LEFT JOIN users u ON s.creator_id = u.id
+		WHERE s.id IN (` + strings.Join(placeholders, ",") + `)`
 		rows, err = r.db.Query(legacyQuery, args...)
 		if err != nil {
 			return found
@@ -376,18 +386,18 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 	var items []*models.InventoryItem
 
 	if r.db != nil {
-		query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
-	              FROM crate c
-	              JOIN shopitem s ON c.iid = s.id
-	              LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
-	              WHERE c.uid = ? AND s.approval_state = 'approved'`
+		query := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'WEMPOTEXIA')
+		FROM crate c
+		JOIN shopitem s ON c.iid = s.id
+		LEFT JOIN users u ON s.cid = u.id AND s.creator_type = 'user'
+		WHERE c.uid = ? AND s.approval_state = 'approved'`
 		rows, err := r.db.Query(query, userID)
 		if err != nil {
-			fallback := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
-	              FROM crate c
-	              JOIN shopitem s ON c.iid = s.id
-	              LEFT JOIN users u ON s.cid = u.id
-	              WHERE c.uid = ? AND s.approval_state = 'approved'`
+			fallback := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'WEMPOTEXIA')
+			FROM crate c
+			JOIN shopitem s ON c.iid = s.id
+			LEFT JOIN users u ON s.cid = u.id
+			WHERE c.uid = ? AND s.approval_state = 'approved'`
 			rows, err = r.db.Query(fallback, userID)
 		}
 		if err == nil {
@@ -404,11 +414,11 @@ func (r *AvatarRepository) GetInventory(userID int, category, search string) ([]
 				}
 			}
 		} else {
-			legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'VERTEXIA')
-	              FROM inventory i
-	              JOIN shop s ON i.item_id = s.id
-	              LEFT JOIN users u ON s.creator_id = u.id
-	              WHERE i.user_id = ?`
+			legacyQuery := `SELECT s.id, s.name, s.type, COALESCE(s.description, ''), COALESCE(u.username, 'WEMPOTEXIA')
+			FROM inventory i
+			JOIN shop s ON i.item_id = s.id
+			LEFT JOIN users u ON s.creator_id = u.id
+			WHERE i.user_id = ?`
 			if rows2, err2 := r.db.Query(legacyQuery, userID); err2 == nil {
 				defer rows2.Close()
 				seen2 := make(map[int]bool)
@@ -540,8 +550,8 @@ func (r *AvatarRepository) GetOutfits(userID int) ([]*models.Outfit, error) {
 	}
 
 	query := `SELECT id, user_id, name, head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color,
-	                 hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face, created_at
-              FROM outfits WHERE user_id = ? ORDER BY id DESC`
+	hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face, created_at
+	FROM outfits WHERE user_id = ? ORDER BY id DESC`
 
 	rows, err := r.db.Query(query, userID)
 	if err != nil {
@@ -568,8 +578,8 @@ func (r *AvatarRepository) GetOutfitByID(outfitID int) (*models.Outfit, error) {
 	}
 
 	query := `SELECT id, user_id, name, head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color,
-	                 hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face, created_at
-              FROM outfits WHERE id = ?`
+	hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face, created_at
+	FROM outfits WHERE id = ?`
 
 	var o models.Outfit
 	err := r.db.QueryRow(query, outfitID).Scan(
@@ -611,7 +621,7 @@ func (r *AvatarRepository) CreateOutfit(userID int, name string) (*models.Outfit
 	}
 
 	query := `INSERT INTO outfits (user_id, name, head_color, larm_color, rarm_color, torso_color, lleg_color, rleg_color, hat1, hat2, hat3, hat4, hat5, tool, shirt, tshirt, pants, face)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	res, err := r.db.Exec(query,
 		userID, name, av.HeadColor, av.LArmColor, av.RArmColor, av.TorsoColor, av.LLegColor, av.RLegColor,
 		av.Hat1, av.Hat2, av.Hat3, av.Hat4, av.Hat5, av.Tool, av.Shirt, av.TShirt, av.Pants, av.Face,
@@ -673,7 +683,7 @@ func (r *AvatarRepository) WearOutfit(userID, outfitID int) error {
 	}
 	var unapprovedItem int
 	err = tx.QueryRow(`SELECT id FROM shopitem WHERE id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		AND COALESCE(approval_state, '') <> 'approved' LIMIT 1 FOR UPDATE`,
+	AND COALESCE(approval_state, '') <> 'approved' LIMIT 1 FOR UPDATE`,
 		outfit.Hat1, outfit.Hat2, outfit.Hat3, outfit.Hat4, outfit.Hat5, outfit.Tool, outfit.Shirt, outfit.TShirt, outfit.Pants, outfit.Face).
 		Scan(&unapprovedItem)
 	if err == nil {
@@ -684,8 +694,8 @@ func (r *AvatarRepository) WearOutfit(userID, outfitID int) error {
 	}
 	var missingSpecial bool
 	err = tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM shopitem s
-		WHERE s.special = 'true' AND s.id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		AND NOT EXISTS (SELECT 1 FROM crate c WHERE c.uid = ? AND c.iid = s.id))`,
+	WHERE s.special = 'true' AND s.id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	AND NOT EXISTS (SELECT 1 FROM crate c WHERE c.uid = ? AND c.iid = s.id))`,
 		outfit.Hat1, outfit.Hat2, outfit.Hat3, outfit.Hat4, outfit.Hat5, outfit.Tool, outfit.Shirt, outfit.TShirt, outfit.Pants, outfit.Face,
 		userID).Scan(&missingSpecial)
 	if err != nil {
@@ -695,10 +705,10 @@ func (r *AvatarRepository) WearOutfit(userID, outfitID int) error {
 		return errors.New("this outfit contains a special item you no longer own")
 	}
 
-	query := `UPDATE avatar SET 
-	          head_color = ?, larm_color = ?, rarm_color = ?, torso_color = ?, lleg_color = ?, rleg_color = ?,
-	          hat1 = ?, hat2 = ?, hat3 = ?, hat4 = ?, hat5 = ?, tool = ?, shirt = ?, tshirt = ?, pants = ?, face = ?
-	          WHERE id = ?`
+	query := `UPDATE avatar SET
+		   head_color = ?, larm_color = ?, rarm_color = ?, torso_color = ?, lleg_color = ?, rleg_color = ?,
+		   hat1 = ?, hat2 = ?, hat3 = ?, hat4 = ?, hat5 = ?, tool = ?, shirt = ?, tshirt = ?, pants = ?, face = ?
+		   WHERE id = ?`
 	_, err = tx.Exec(query,
 		outfit.HeadColor, outfit.LArmColor, outfit.RArmColor, outfit.TorsoColor, outfit.LLegColor, outfit.RLegColor,
 		outfit.Hat1, outfit.Hat2, outfit.Hat3, outfit.Hat4, outfit.Hat5, outfit.Tool, outfit.Shirt, outfit.TShirt, outfit.Pants, outfit.Face,
@@ -727,9 +737,9 @@ func (r *AvatarRepository) ResetAvatar(userID int) error {
 		return errors.New("database connection is offline")
 	}
 	query := `UPDATE avatar SET
-	          head_color = 'f3b700', larm_color = 'f3b700', rarm_color = 'f3b700', torso_color = 'c60000', lleg_color = '650013', rleg_color = '650013',
-	          hat1 = 0, hat2 = 0, hat3 = 0, hat4 = 0, hat5 = 0, tool = 0, shirt = 0, tshirt = 0, pants = 0, face = 0
-	          WHERE id = ?`
+	head_color = 'f3b700', larm_color = 'f3b700', rarm_color = 'f3b700', torso_color = 'c60000', lleg_color = '650013', rleg_color = '650013',
+	hat1 = 0, hat2 = 0, hat3 = 0, hat4 = 0, hat5 = 0, tool = 0, shirt = 0, tshirt = 0, pants = 0, face = 0
+	WHERE id = ?`
 	_, err := r.db.Exec(query, userID)
 	return err
 }

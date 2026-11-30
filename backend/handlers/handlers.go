@@ -12,9 +12,9 @@ import (
 
 	"github.com/gofiber/contrib/v3/websocket"
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 type FeedPost struct {
@@ -165,7 +165,7 @@ func Home(c fiber.Ctx) error {
 		var err error
 		games, err = service.Game.GetPopularGames(12)
 		if err != nil {
-			log.Printf("VERTEXIA DB Error: Failed to fetch popular games: %v", err)
+			log.Printf("WEMPOTEXIA DB Error: Failed to fetch popular games: %v", err)
 		}
 	}
 
@@ -221,7 +221,7 @@ func Home(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/home", fiber.Map{
-		"Title":           "VERTEXIA",
+		"Title":           "WEMPOTEXIA",
 		"UserCount":       count,
 		"Games":           games,
 		"Greeting":        greeting,
@@ -325,7 +325,7 @@ func FeedSinglePage(c fiber.Ctx) error {
 		var gerr error
 		games, gerr = service.Game.GetPopularGames(12)
 		if gerr != nil {
-			log.Printf("VERTEXIA DB Error: Failed to fetch popular games: %v", gerr)
+			log.Printf("WEMPOTEXIA DB Error: Failed to fetch popular games: %v", gerr)
 		}
 	}
 
@@ -401,7 +401,7 @@ func FeedSinglePage(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/home", fiber.Map{
-		"Title":           fmt.Sprintf("@%s - VERTEXIA", post.Username),
+		"Title":           fmt.Sprintf("@%s - WEMPOTEXIA", post.Username),
 		"UserCount":       count,
 		"Games":           games,
 		"Greeting":        greeting,

@@ -8,8 +8,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
-	"vertexia-frontend/backend/repository"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/service"
 )
 
 const currencyNoticeKey = "currency_notice"
@@ -104,7 +104,7 @@ func renderCurrency(c fiber.Ctx, exchangeError, notice, from string, amount int6
 		}
 	}
 	return Render(c, "pages/currency", fiber.Map{
-		"Title":          "Currency Exchange - VERTEXIA",
+		"Title":          "Currency Exchange - WEMPOTEXIA",
 		"Partial":        c.Get("HX-Request") == "true",
 		"CurrencyForms":  forms,
 		"ExchangeRate":   service.TicketsPerVertex,

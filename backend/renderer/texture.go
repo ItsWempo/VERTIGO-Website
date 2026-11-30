@@ -14,10 +14,11 @@ import (
 	"time"
 
 	"github.com/fogleman/fauxgl"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
 )
 
 var (
-	bsurl         = "https://vertexia.xyz"
 	httpClient    = &http.Client{Timeout: 5 * time.Second}
 	downloadMutex sync.Mutex
 	fileLocks     = make(map[string]*sync.Mutex)
@@ -162,17 +163,8 @@ func getFileLock(path string) *sync.Mutex {
 	return lock
 }
 
-func shopBaseURL() string {
-	for _, key := range []string{"VERTEXIA_BASE_URL", "SITE_URL", "BASE_URL"} {
-		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-			return strings.TrimRight(v, "/")
-		}
-	}
-	return bsurl
-}
-
 func assetURL(itemType string, id int, ext string) string {
-	return fmt.Sprintf("%s/assets/uploads/shop/%s/%d.%s?v=%d", shopBaseURL(), itemType, id, ext, time.Now().UnixNano())
+	return fmt.Sprintf("%s/assets/uploads/shop/%s/%d.%s?v=%d", config.PublicSiteURL(), itemType, id, ext, time.Now().UnixNano())
 }
 
 func exeDir() string {
@@ -215,21 +207,19 @@ func downloadFile(url string, dest string) error {
 	return err
 }
 
-func fetchTexture(itemType string, id int, fallback string) (fauxgl.Texture, error) {
+func fetchTexture(itemType string, id int, fallback, revision string) (fauxgl.Texture, error) {
 	if id <= 0 {
 		if fallback != "" {
 			return loadTextureCached(fallback)
 		}
 		return nil, fmt.Errorf("invalid id")
 	}
+	if revision != "" {
+		return loadTextureCached(models.ShopMediaRevisionPath(id, revision, ".png"))
+	}
 	cleanType := strings.ToLower(filepath.Base(strings.TrimSpace(itemType)))
 
-	localCandidates := expandCandidates([]string{
-		filepath.Join("assets", "uploads", "shop", cleanType, fmt.Sprintf("%d.png", id)),
-		filepath.Join("assets", "shop", cleanType, fmt.Sprintf("%d.png", id)),
-		filepath.Join("static", "uploads", "shop", cleanType, fmt.Sprintf("%d.png", id)),
-		filepath.Join("uploads", "shop", cleanType, fmt.Sprintf("%d.png", id)),
-	})
+	localCandidates := expandCandidates(models.LegacyShopMediaPaths(cleanType, id, ".png"))
 
 	for _, localPath := range localCandidates {
 		if _, err := os.Stat(localPath); err == nil {
@@ -265,18 +255,16 @@ func fetchTexture(itemType string, id int, fallback string) (fauxgl.Texture, err
 	return tex, err
 }
 
-func fetchMesh(itemType string, id int) (*fauxgl.Mesh, error) {
+func fetchMesh(itemType string, id int, revision string) (*fauxgl.Mesh, error) {
 	if id <= 0 {
 		return nil, fmt.Errorf("invalid id")
 	}
+	if revision != "" {
+		return loadMeshCached(models.ShopMediaRevisionPath(id, revision, ".obj"))
+	}
 	cleanType := strings.ToLower(filepath.Base(strings.TrimSpace(itemType)))
 
-	localCandidates := expandCandidates([]string{
-		filepath.Join("assets", "uploads", "shop", cleanType, fmt.Sprintf("%d.obj", id)),
-		filepath.Join("assets", "shop", cleanType, fmt.Sprintf("%d.obj", id)),
-		filepath.Join("static", "uploads", "shop", cleanType, fmt.Sprintf("%d.obj", id)),
-		filepath.Join("uploads", "shop", cleanType, fmt.Sprintf("%d.obj", id)),
-	})
+	localCandidates := expandCandidates(models.LegacyShopMediaPaths(cleanType, id, ".obj"))
 
 	for _, localPath := range localCandidates {
 		if _, err := os.Stat(localPath); err == nil {

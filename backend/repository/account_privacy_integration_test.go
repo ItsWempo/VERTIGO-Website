@@ -17,9 +17,9 @@ import (
 )
 
 func TestAccountPrivacyMySQL(t *testing.T) {
-	dsn := os.Getenv("VERTEXIA_ACCOUNT_TEST_DSN")
+	dsn := os.Getenv("WEMPOTEXIA_ACCOUNT_TEST_DSN")
 	if dsn == "" {
-		t.Skip("set VERTEXIA_ACCOUNT_TEST_DSN to use a disposable MySQL or MariaDB server")
+		t.Skip("set WEMPOTEXIA_ACCOUNT_TEST_DSN to use a disposable MySQL or MariaDB server")
 	}
 	cfg, err := mysql.ParseDSN(dsn)
 	if err != nil {
@@ -31,7 +31,7 @@ func TestAccountPrivacyMySQL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer admin.Close()
-	name := fmt.Sprintf("vertexia_account_test_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("wempotexia_account_test_%d", time.Now().UnixNano())
 	if _, err := admin.Exec("CREATE DATABASE " + name); err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestAccountPrivacyMySQL(t *testing.T) {
 		t.Fatalf("non-member archive access: %v", err)
 	}
 	archive, err := messages.ArchivedHistory(ctx, 1, 2, 0)
-	if err != nil || len(archive.Messages) != 1 || archive.Messages[0].SenderName != "Vertexia System" {
+	if err != nil || len(archive.Messages) != 1 || archive.Messages[0].SenderName != "Wempotexia System" {
 		t.Fatalf("incorrect system archive: %+v, %v", archive, err)
 	}
 	archive, err = messages.ArchivedHistory(ctx, 2, 1, 2)

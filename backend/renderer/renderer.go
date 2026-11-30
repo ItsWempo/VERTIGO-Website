@@ -15,8 +15,8 @@ import (
 
 	"github.com/fogleman/fauxgl"
 	"github.com/shirou/gopsutil/v3/cpu"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 const (
@@ -106,6 +106,8 @@ type RenderRequest struct {
 	PreviewObj     string
 	MeshPath       string
 	TexturePath    string
+
+	ShopMediaRevisions map[int]string
 }
 
 type RenderJob struct {
@@ -238,12 +240,14 @@ func RenderAvatar(avatar *models.Avatar, previewType string) ([]byte, error) {
 		Hat4ID:        avatar.Hat4,
 		Hat5ID:        avatar.Hat5,
 		PreviewType:   previewType,
+
+		ShopMediaRevisions: avatar.ShopMediaRevisions,
 	}
 
 	return submitRenderJob(req, "render timeout")
 }
 
-func RenderShopItem(itemType string, itemID int) ([]byte, error) {
+func RenderShopItem(itemType string, itemID int, revision string) ([]byte, error) {
 	req := RenderRequest{
 		HeadColor:     "B3B3B3",
 		TorsoColor:    "B3B3B3",
@@ -251,6 +255,9 @@ func RenderShopItem(itemType string, itemID int) ([]byte, error) {
 		RightArmColor: "B3B3B3",
 		LeftLegColor:  "B3B3B3",
 		RightLegColor: "B3B3B3",
+	}
+	if revision != "" {
+		req.ShopMediaRevisions = map[int]string{itemID: revision}
 	}
 
 	switch strings.ToLower(strings.TrimSpace(itemType)) {

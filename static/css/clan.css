@@ -337,20 +337,20 @@
 
 #clnShelves,
 #clnSearch {
-    animation: shpCardIn 0.3s var(--ease-pop);
+animation: shpCardIn 0.3s var(--ease-pop);
 }
 
 #clanEmpty {
-    margin-top: 0 !important;
-    animation: shpCardIn 0.22s var(--ease-pop) backwards;
+margin-top: 0 !important;
+animation: shpCardIn 0.22s var(--ease-pop) backwards;
 }
 
 #clanResultCount {
-    white-space: nowrap;
+white-space: nowrap;
 }
 
 #myClansGrid .cln-mine-card[hidden] {
-    display: none !important;
+display: none !important;
 }
 
 .cln-empty {
@@ -928,7 +928,7 @@
 }
 
 #clnEditPage .settabcnt {
-    max-width: 100% !important;
+max-width: 100% !important;
 }
 
 .cln-roles-board {
@@ -1117,26 +1117,26 @@
 #clnRoleForm[hidden],
 #clnRoleDefaultNote[hidden],
 #clnRoleDelete[hidden] {
-    display: none !important;
+display: none !important;
 }
 
 #clnRoleOwner {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+display: flex;
+flex-direction: column;
+gap: 16px;
 }
 
 #clnRoleOwner .cln-perm-grid {
-    margin-top: 16px;
+margin-top: 16px;
 }
 
 #clnRoleForm .setinf,
 #clnRoleOwner .setinf {
-    margin-bottom: 0 !important;
+margin-bottom: 0 !important;
 }
 
 #clnRoleEditor.is-swapping > :not([hidden]) {
-    animation: clnEditorIn 0.3s var(--ease-pop) both;
+animation: clnEditorIn 0.3s var(--ease-pop) both;
 }
 
 @keyframes clnEditorIn {
@@ -1241,23 +1241,23 @@
 }
 
 #clnRoleColorPop {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    z-index: 40;
-    width: max-content;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
-    transform-origin: top left;
+position: absolute;
+top: calc(100% + 8px);
+left: 0;
+z-index: 40;
+width: max-content;
+box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+transform-origin: top left;
 }
 
 #clnRoleRank::-webkit-outer-spin-button,
 #clnRoleRank::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+-webkit-appearance: none;
+margin: 0;
 }
 
 #clnRoleRank {
-    -moz-appearance: textfield;
+-moz-appearance: textfield;
 }
 
 .cln-roleperms-hdr {
@@ -1455,6 +1455,22 @@
     background: var(--surface);
     overflow: hidden;
     pointer-events: none;
+}
+
+.cln-banner-upload {
+    position: relative;
+}
+
+.cln-banner-upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.cln-banner-upload:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .cln-crt-banner[hidden] {
@@ -1835,7 +1851,7 @@
     .cln-perm-sw,
     .cln-perm-swknob,
     #clnRoleEditor.is-swapping > :not([hidden]) {
-        animation: none !important;
-        transition: none !important;
+    animation: none !important;
+    transition: none !important;
     }
 }

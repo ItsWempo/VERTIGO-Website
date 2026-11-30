@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
 )
 
 var ErrMessageContact = errors.New("conversation unavailable")

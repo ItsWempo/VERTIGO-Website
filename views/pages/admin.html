@@ -242,7 +242,7 @@
                                                     </div>
                                                 </div>
                                                 <div class="adm-crdmeta">
-                                                    <span class="adm-badge adm-badge-{{if eq .RoleName "head manager"}}head-manager{{else if eq .RoleName "vertexia-team"}}vertexia-team{{else}}{{.RoleName}}{{end}}">{{.RoleDisplay}}</span>
+                                                    <span class="adm-badge adm-badge-{{if eq .RoleName "head manager"}}head-manager{{else if eq .RoleName "wempotexia-team"}}wempotexia-team{{else}}{{.RoleName}}{{end}}">{{.RoleDisplay}}</span>
                                                     <span>Joined {{.CreationDate}}</span>
                                                 </div>
                                                 <div class="frnact">
@@ -399,10 +399,11 @@
                                         <input type="hidden" name="csrf" value="{{.CSRF}}" id="admShopCsrf">
                                     </div>
 
+                                    <div class="frminerr" id="admShopReviewError" role="alert"></div>
                                     <div id="admShopItemListContainer">
                                         <div class="adm-grid" id="admShopItemsGrid">
                                             {{range .ShopItems}}
-                                            <div class="adm-card" data-id="{{.ID}}">
+                                            <div class="adm-card" data-id="{{.ID}}" data-revision="{{.MediaRevision}}">
                                                 <div class="adm-cardhdr">
                                                     <h3 class="adm-cardttl">
                                                         <i class="fa-solid {{if eq .Type "faces"}}fa-face-smile{{else if or (eq .Type "shirts") (eq .Type "tshirts") (eq .Type "pants")}}fa-shirt{{else}}fa-cube{{end}}"></i>
@@ -411,21 +412,21 @@
                                                     <span class="adm-badge adm-badge-{{.Type}}">{{.TypeName}}</span>
                                                 </div>
                                                 <div class="adm-rendcrd">
-                                                    <img src="/avatar/shop/{{.Type}}/{{.ID}}" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
+                                                    <img src="/avatar/shop/{{.Type}}/{{.ID}}?revision={{.MediaRevision}}" alt="{{.Name}}" class="adm-rendimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
                                                 </div>
                                                 <div class="adm-rowlst">
                                                     <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/{{.CID}}" hx-get="/user/{{.CID}}" hx-target="body" hx-push-url="true" class="adm-owner-link">@{{.CreatorName}}</a></span></div>
-                                                    <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">{{.CreatedAt.Format "Jan 02, 2006 15:04"}}</span></div>
+                                                    <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">{{if .MediaRevision}}{{.UpdatedAt.Format "Jan 02, 2006 15:04"}}{{else}}{{.CreatedAt.Format "Jan 02, 2006 15:04"}}{{end}}</span></div>
                                                     <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">{{if and (eq .Bucks 0) (eq .Bits 0)}}Free{{else}}{{if gt .Bucks 0}}{{.Bucks}} Vertices{{end}}{{if and (gt .Bucks 0) (gt .Bits 0)}} + {{end}}{{if gt .Bits 0}}{{.Bits}} Tickets{{end}}{{end}}</span></div>
                                                     {{if .Description}}
                                                     <div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">{{.Description}}</span></div>
                                                     {{end}}
                                                 </div>
                                                 <div class="adm-modbtns">
-                                                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminShopItem({{.ID}}, 'approve')">
+                                                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminShopItem({{.ID}}, 'approve', this.closest('.adm-card').dataset.revision)">
                                                         <span>Approve</span>
                                                     </button>
-                                                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem({{.ID}}, '{{.Name}}')">
+                                                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(this)">
                                                         <span>Reject</span>
                                                     </button>
                                                     <a href="/shop/item/{{.ID}}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
@@ -566,10 +567,10 @@
                                                     </button>
                                                     {{end}}
                                                     {{if .HasPendingBanner}}
-                                                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminClanMedia({{.ID}}, 'banner', 'approve')">
+                                                    <button type="button" class="primary hpysuc hpyinl hpysm" data-banner="{{.PendingBannerURL}}" onclick="window.reviewAdminClanMedia({{.ID}}, 'banner', 'approve', this.dataset.banner)">
                                                         <span>Approve banner</span>
                                                     </button>
-                                                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="{{.Name}}" onclick="window.promptRejectClanMedia({{.ID}}, 'banner', this.dataset.name)">
+                                                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="{{.Name}}" data-banner="{{.PendingBannerURL}}" onclick="window.promptRejectClanMedia({{.ID}}, 'banner', this.dataset.name, this.dataset.banner)">
                                                         <span>Reject banner</span>
                                                     </button>
                                                     {{end}}

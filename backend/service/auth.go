@@ -17,9 +17,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 type AuthService struct {
@@ -225,7 +225,7 @@ func (s *AuthService) RegisterUser(username, displayname, email, password, passw
 		DisplayName:  displayname,
 		Mail:         email,
 		Password:     hashedPassword,
-		Description:  "I am new to VERTEXIA!",
+		Description:  "I am new to WEMPOTEXIA!",
 		Unikey:       unikey,
 		Power:        0,
 		PrimaryClan:  0,

@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
-	"vertexia-frontend/backend/service/gsm"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
+	"wempotexia-frontend/backend/service/gsm"
 )
 
 type gameserverMemberBody struct {

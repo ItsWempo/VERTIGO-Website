@@ -100,8 +100,8 @@ window.updateItemTabIndicator = function() {
                                 {{if and .CanViewFull .Item.IsSpecial (gt .Item.OriginalStock 0)}}
                                     <span class="shpitm-price-note">Stock {{.Item.Stock}} / {{.Item.OriginalStock}}</span>
                                 {{end}}
-                                {{if .OwnCopy}}
-                                    <span class="shpitm-serial">Your serial #{{.OwnCopy.Serial}} of {{.Item.OriginalStock}}</span>
+                                {{if .OwnCopies}}
+                                    <span class="shpitm-serial">{{if eq (len .OwnCopies) 1}}Your serial{{else}}Your serials{{end}} {{range $i, $copy := .OwnCopies}}{{if $i}}, {{end}}#{{$copy.Serial}}{{end}} of {{.Item.OriginalStock}}</span>
                                 {{end}}
                                 <div class="shpitm-actions" id="shpitmActions"
                                      data-vertices-price="{{.Item.Bucks}}" data-tickets-price="{{.Item.Bits}}"
@@ -138,7 +138,7 @@ window.updateItemTabIndicator = function() {
                                         <a href="/login" hx-get="/login" hx-target="body" hx-push-url="true" class="primary hpyprim hpyinl hpysm" style="text-decoration:none;"><span>Login to Buy</span></a>
                                     {{end}}
                                     {{if and .CanResell (ne .ActiveTab "resellers")}}
-                                        <a href="/shop/item/{{.Item.ID}}?tab=resellers" class="primary hpyinf hpyinl hpysm"><span>{{if .IsOwned}}Manage Listing{{else}}View Resellers{{end}}</span></a>
+                                        <a href="/shop/item/{{.Item.ID}}?tab=resellers" class="primary hpyinf hpyinl hpysm"><span>{{if .IsOwned}}Manage Copies{{else}}View Resellers{{end}}</span></a>
                                     {{end}}
                                 </div>
                                 <div id="shpitmWearMsg" class="shpitm-wearmsg"></div>
@@ -218,4 +218,3 @@ window.updateItemTabIndicator = function() {
 </div>
 <script src="/static/js/elements/modal.js?v={{.AssetV}}"></script>
 <script src="/static/js/item/item.js?v={{.AssetV}}"></script>
-

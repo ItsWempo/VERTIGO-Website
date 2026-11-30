@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/service"
 )
 
 func isValidStudioRedirectURI(uri string) bool {
@@ -18,7 +18,7 @@ func isValidStudioRedirectURI(uri string) bool {
 	if strings.HasPrefix(uri, "https://localhost:") || strings.HasPrefix(uri, "https://127.0.0.1:") {
 		return true
 	}
-	if strings.HasPrefix(uri, "vertexia-studio://") || strings.HasPrefix(uri, "vertexia://") {
+	if strings.HasPrefix(uri, "wempotexia-studio://") || strings.HasPrefix(uri, "wempotexia://") {
 		return true
 	}
 	return false
@@ -47,7 +47,7 @@ func StudioAuthGet(c fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")
 	}
 	if redirectURI == "" {
-		redirectURI = "vertexia-studio://auth"
+		redirectURI = "wempotexia-studio://auth"
 	}
 
 	username := GetActiveUser(c)
@@ -85,7 +85,7 @@ func StudioAuthGet(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/studio_auth", fiber.Map{
-		"Title":       "Authorize VERTEXIA Studio - VERTEXIA",
+		"Title":       "Authorize WEMPOTEXIA Studio - WEMPOTEXIA",
 		"State":       state,
 		"RedirectURI": redirectURI,
 		"Username":    username,
@@ -111,7 +111,7 @@ func StudioAuthAllow(c fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")
 	}
 	if redirectURI == "" {
-		redirectURI = "vertexia-studio://auth"
+		redirectURI = "wempotexia-studio://auth"
 	}
 
 	username := GetActiveUser(c)
@@ -151,7 +151,7 @@ func StudioAuthDeny(c fiber.Ctx) error {
 		redirectURI = c.Query("redirect_uri")
 	}
 	if redirectURI == "" {
-		redirectURI = "vertexia-studio://auth"
+		redirectURI = "wempotexia-studio://auth"
 	}
 	if !isValidStudioRedirectURI(redirectURI) {
 		return c.Status(fiber.StatusBadRequest).SendString("Invalid redirect_uri")

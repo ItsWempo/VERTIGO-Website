@@ -10,12 +10,12 @@ import (
 )
 
 const (
-	PowerMember       = 0
-	PowerTrainee      = 1
-	PowerModerator    = 2
-	PowerHeadManager  = 3
-	PowerVertexiaTeam = 4
-	PowerOwner        = 5
+	PowerMember         = 0
+	PowerTrainee        = 1
+	PowerModerator      = 2
+	PowerHeadManager    = 3
+	PowerWempotexiaTeam = 4
+	PowerOwner          = 5
 
 	PowerAssetCreator = -2
 )
@@ -65,8 +65,8 @@ func (u *User) RoleName() string {
 	switch {
 	case u.Power >= PowerOwner:
 		return "owner"
-	case u.Power == PowerVertexiaTeam:
-		return "vertexia-team"
+	case u.Power == PowerWempotexiaTeam:
+		return "wempotexia-team"
 	case u.Power == PowerHeadManager:
 		return "head manager"
 	case u.Power == PowerModerator:
@@ -88,8 +88,8 @@ func RoleDisplayName(role int) string {
 	switch {
 	case role >= PowerOwner:
 		return "Owner"
-	case role == PowerVertexiaTeam:
-		return "VERTEXIA Team"
+	case role == PowerWempotexiaTeam:
+		return "WEMPOTEXIA Team"
 	case role == PowerHeadManager:
 		return "Head Manager"
 	case role == PowerModerator:

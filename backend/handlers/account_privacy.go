@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/repository"
-	"vertexia-frontend/backend/service"
-	"vertexia-frontend/backend/service/gsm"
+	"wempotexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/service"
+	"wempotexia-frontend/backend/service/gsm"
 )
 
 const accountErasureDelay = 30 * 24 * time.Hour
@@ -45,7 +45,7 @@ func AccountDataPost(c fiber.Ctx) error {
 		return fiber.ErrServiceUnavailable
 	}
 
-	file, err := os.CreateTemp("", "vertexia-account-*.zip")
+	file, err := os.CreateTemp("", "wempotexia-account-*.zip")
 	if err != nil {
 		return internalErrorPage(c, err)
 	}
@@ -81,7 +81,7 @@ func AccountDataPost(c fiber.Ctx) error {
 	}
 	c.Set("Cache-Control", "private, no-store")
 	c.Set("Content-Type", "application/zip")
-	c.Set("Content-Disposition", `attachment; filename="vertexia-data.zip"`)
+	c.Set("Content-Disposition", `attachment; filename="wempotexia-data.zip"`)
 	if err := c.SendStream(download, int(length)); err != nil {
 		return err
 	}

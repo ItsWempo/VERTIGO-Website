@@ -32,13 +32,13 @@ jobs:
           go-version-file: go.mod
 
       - name: Build release binary
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o vertexia-frontend .
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o wempotexia-frontend .
 
       - name: Run tests
         run: go test ./...
 
       - name: Package release
-        run: tar -czf release.tar.gz vertexia-frontend views static assets
+        run: tar -czf release.tar.gz wempotexia-frontend views static assets
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
@@ -54,11 +54,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'beta2.vertexia.xyz' }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'wempotexia.wempos-forum.com' }}
       DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
       DEPLOY_USER: ${{ vars.DEPLOY_USER || 'root' }}
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/www/wwwroot/beta1.vertexia.xyz/' }}
-      SERVICE_NAME: ${{ vars.SERVICE_NAME || 'vertexiafrontend' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/www/wwwroot/wempotexia.wempos-forum.com/' }}
+      SERVICE_NAME: ${{ vars.SERVICE_NAME || 'wempotexiafrontend' }}
       HEALTH_URL: ${{ vars.HEALTH_URL || 'http://127.0.0.1:3000/' }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
       SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}

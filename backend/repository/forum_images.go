@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func (r *ForumRepository) createForumPost(query string, args []any, threadID, userID int, images []models.ForumImageUpload) (int, error) {

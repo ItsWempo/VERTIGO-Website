@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func populateShopItemTabs(c fiber.Ctx, item *models.ShopItem, viewerID int, data fiber.Map) {
@@ -29,12 +29,12 @@ func populateShopItemTabs(c fiber.Ctx, item *models.ShopItem, viewerID int, data
 	data["ActiveTab"] = tab
 
 	if approvedSpecial && viewerID > 0 {
-		copy, err := service.Shop.GetSpecialCopy(item.ID, viewerID)
+		copies, err := service.Shop.GetSpecialCopies(item.ID, viewerID)
 		if err != nil {
 			log.Printf("Shop item %d copy lookup failed: %v", item.ID, err)
-			data["SpecialError"] = "Your serial could not be loaded."
+			data["SpecialError"] = "Your copies could not be loaded."
 		} else {
-			data["OwnCopy"] = copy
+			data["OwnCopies"] = copies
 		}
 	}
 
@@ -51,7 +51,7 @@ func populateShopItemTabs(c fiber.Ctx, item *models.ShopItem, viewerID int, data
 		data["SpecialOwners"] = owners[:min(count, pageSize)]
 	case "resellers":
 		var listings []models.SpecialListing
-		listings, err = service.Shop.GetSpecialListings(item.ID, pageSize+1, offset)
+		listings, err = service.Shop.GetSpecialListings(item.ID, viewerID, pageSize+1, offset)
 		count = len(listings)
 		data["SpecialListings"] = listings[:min(count, pageSize)]
 	default:
@@ -126,7 +126,7 @@ func ShopSpecialPost(c fiber.Ctx) error {
 func shopSpecialError(c fiber.Ctx, err error) error {
 	status := fiber.StatusConflict
 	switch {
-	case errors.Is(err, models.ErrSpecialListingChanged), errors.Is(err, models.ErrSpecialAlreadyOwned):
+	case errors.Is(err, models.ErrSpecialListingChanged):
 	case errors.Is(err, models.ErrSpecialOwnListing), errors.Is(err, models.ErrSpecialNotOwner), errors.Is(err, models.ErrSpecialNotResellable):
 		status = fiber.StatusForbidden
 	case errors.Is(err, models.ErrSpecialInsufficientFunds):

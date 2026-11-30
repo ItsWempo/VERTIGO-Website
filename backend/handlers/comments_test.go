@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/gofiber/template/html/v3"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func TestCommentKindParam(t *testing.T) {

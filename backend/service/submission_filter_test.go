@@ -14,9 +14,9 @@ import (
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
-	filtersvc "vertexia-frontend/backend/service/filter"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
+	filtersvc "wempotexia-frontend/backend/service/filter"
 )
 
 const blockedFixture = "decline this fixture"
@@ -114,9 +114,9 @@ func TestSubmissionFilterChecksLongTextAndModerationEvidence(t *testing.T) {
 }
 
 func TestSubmissionFilterDatabaseSetting(t *testing.T) {
-	dsn := os.Getenv("VERTEXIA_SUBMISSION_FILTER_TEST_DSN")
+	dsn := os.Getenv("WEMPOTEXIA_SUBMISSION_FILTER_TEST_DSN")
 	if dsn == "" {
-		t.Skip("set VERTEXIA_SUBMISSION_FILTER_TEST_DSN to an empty disposable MariaDB database")
+		t.Skip("set WEMPOTEXIA_SUBMISSION_FILTER_TEST_DSN to an empty disposable MariaDB database")
 	}
 	requests := startSubmissionFilterTest(t)
 	db, err := sql.Open("mysql", dsn)

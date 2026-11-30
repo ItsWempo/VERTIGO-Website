@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type AssetRepository struct {
@@ -53,7 +53,7 @@ func (r *AssetRepository) scanAsset(scanner interface{ Scan(dest ...any) error }
 	return &asset, nil
 }
 
-const assetSelectColumns = `a.id, a.uid, COALESCE(u.username, 'VERTEXIA'), a.name, COALESCE(a.description, ''), a.type, a.file_path, a.approval_state, a.reviewer_id, a.review_note, a.created_at, a.reviewed_at`
+const assetSelectColumns = `a.id, a.uid, COALESCE(u.username, 'WEMPOTEXIA'), a.name, COALESCE(a.description, ''), a.type, a.file_path, a.approval_state, a.reviewer_id, a.review_note, a.created_at, a.reviewed_at`
 
 func (r *AssetRepository) Create(uid int, name, description, assetType, filePath string) (int, error) {
 	if r.db == nil {

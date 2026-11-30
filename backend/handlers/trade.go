@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 type tradeSide struct {
@@ -79,7 +79,7 @@ func TradesGet(c fiber.Ctx) error {
 		rows = append(rows, tradeRow{TradeOffer: offer, Partner: partner})
 	}
 	data := fiber.Map{
-		"Title": "Trades - VERTEXIA", "Tab": tab, "Offers": rows,
+		"Title": "Trades - WEMPOTEXIA", "Tab": tab, "Offers": rows,
 		"BulkAction": tab == "inbound" || tab == "outbound",
 	}
 	if page > 1 {
@@ -125,7 +125,7 @@ func renderTrade(c fiber.Ctx, id int64, offerError string) error {
 		back = "outbound"
 	}
 	return Render(c, "pages/trade", fiber.Map{
-		"Title": "Trade Offer - VERTEXIA", "Offer": t, "Sides": []tradeSide{give, receive},
+		"Title": "Trade Offer - WEMPOTEXIA", "Offer": t, "Sides": []tradeSide{give, receive},
 		"Partner": receive.Party, "BackTab": back, "Incoming": incoming, "TradeError": offerError,
 		"CanAccept": incoming && t.State == "pending" && service.Trades.CanTrade(c.Context(), viewer, receive.Party.ID),
 	})
@@ -183,7 +183,7 @@ func renderTradeComposer(c fiber.Ctx, viewer, other int, counterOf int64, key st
 	give := tradeSide{"You give", "give", you, yours, tradeSelection(terms.Give), terms.GiveVertices, max(0, you.Vertices)}
 	receive := tradeSide{"You receive", "receive", peer, theirs, tradeSelection(terms.Receive), terms.ReceiveVertices, math.MaxInt32}
 	return Render(c, "pages/trade_new", fiber.Map{
-		"Title": "Trade Offer - VERTEXIA", "Partner": peer, "Sides": []tradeSide{give, receive},
+		"Title": "Trade Offer - WEMPOTEXIA", "Partner": peer, "Sides": []tradeSide{give, receive},
 		"CounterOf": counterOf, "TradeKey": key, "Slots": models.TradeSlots, "TradeError": offerError, "Blocked": blocked,
 	})
 }
@@ -367,7 +367,7 @@ func tradeLookupError(c fiber.Ctx, err error) error {
 func tradeOfferError(err error) bool {
 	return errors.Is(err, models.ErrTradePrivate) || errors.Is(err, models.ErrTradeTerms) ||
 		errors.Is(err, models.ErrTradeEmpty) || errors.Is(err, models.ErrTradeCopy) ||
-		errors.Is(err, models.ErrTradeDuplicate) || errors.Is(err, models.ErrTradeFunds) ||
+		errors.Is(err, models.ErrTradeFunds) ||
 		errors.Is(err, models.ErrTradeBalance) || errors.Is(err, models.ErrTradeClosed) ||
 		errors.Is(err, models.ErrTradeUnavailable)
 }

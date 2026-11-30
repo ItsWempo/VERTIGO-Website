@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 var (

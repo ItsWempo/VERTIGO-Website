@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	_ "github.com/go-sql-driver/mysql"
-	"vertexia-frontend/backend/config"
+	"wempotexia-frontend/backend/config"
 )
 
 var DB *sql.DB

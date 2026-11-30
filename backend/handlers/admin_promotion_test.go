@@ -9,7 +9,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/template/html/v3"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func TestAdminPromotionControls(t *testing.T) {
@@ -21,19 +21,19 @@ func TestAdminPromotionControls(t *testing.T) {
 		roles       []int
 	}{
 		{"owner viewing member", models.PowerOwner, models.PowerMember, []int{
-			models.PowerAssetCreator, models.PowerTrainee, models.PowerModerator, models.PowerHeadManager, models.PowerVertexiaTeam,
+			models.PowerAssetCreator, models.PowerTrainee, models.PowerModerator, models.PowerHeadManager, models.PowerWempotexiaTeam,
 		}},
 		{"higher than owner viewing member", models.PowerOwner + 1, models.PowerMember, []int{
-			models.PowerAssetCreator, models.PowerTrainee, models.PowerModerator, models.PowerHeadManager, models.PowerVertexiaTeam, models.PowerOwner,
+			models.PowerAssetCreator, models.PowerTrainee, models.PowerModerator, models.PowerHeadManager, models.PowerWempotexiaTeam, models.PowerOwner,
 		}},
-		{"team viewing member", models.PowerVertexiaTeam, models.PowerMember, nil},
+		{"team viewing member", models.PowerWempotexiaTeam, models.PowerMember, nil},
 		{"owner viewing asset creator", models.PowerOwner, models.PowerAssetCreator, []int{
-			models.PowerTrainee, models.PowerModerator, models.PowerHeadManager, models.PowerVertexiaTeam,
+			models.PowerTrainee, models.PowerModerator, models.PowerHeadManager, models.PowerWempotexiaTeam,
 		}},
 		{"owner viewing trainee", models.PowerOwner, models.PowerTrainee, []int{
-			models.PowerModerator, models.PowerHeadManager, models.PowerVertexiaTeam,
+			models.PowerModerator, models.PowerHeadManager, models.PowerWempotexiaTeam,
 		}},
-		{"owner viewing team", models.PowerOwner, models.PowerVertexiaTeam, nil},
+		{"owner viewing team", models.PowerOwner, models.PowerWempotexiaTeam, nil},
 		{"owner viewing owner", models.PowerOwner, models.PowerOwner, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

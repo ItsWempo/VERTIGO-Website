@@ -10,9 +10,9 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 var assetVersion = strconv.FormatInt(time.Now().Unix(), 10)
@@ -77,7 +77,7 @@ func resolveActiveUser(c fiber.Ctx, sess *session.Middleware) activeUser {
 		}
 	}
 
-	cookieVal := c.Cookies("vertexia_remember")
+	cookieVal := c.Cookies("wempotexia_remember")
 	if cookieVal == "" || service.Auth == nil {
 		return activeUser{}
 	}

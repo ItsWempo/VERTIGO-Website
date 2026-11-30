@@ -13,9 +13,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/database"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/database"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 func adminContentScrub(c fiber.Ctx) (*models.User, error) {
@@ -45,7 +45,7 @@ func AdminContentScrubPage(c fiber.Ctx) error {
 }
 
 func renderContentScrub(c fiber.Ctx, admin *models.User, key, rawID, notice string) error {
-	data := fiber.Map{"Title": "Scrub Content - VERTEXIA", "Kinds": repository.ScrubKinds, "Kind": key, "LookupID": rawID, "Notice": notice}
+	data := fiber.Map{"Title": "Scrub Content - WEMPOTEXIA", "Kinds": repository.ScrubKinds, "Kind": key, "LookupID": rawID, "Notice": notice}
 	if c.Query("updated") == "1" {
 		data["Notice"] = "Content scrubbed."
 	}

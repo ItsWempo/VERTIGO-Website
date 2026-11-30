@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/database"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/database"
+	"wempotexia-frontend/backend/models"
 )
 
 var gameMediaPathPattern = regexp.MustCompile(`^(?:[1-9][0-9]*|thumbs/[1-9][0-9]*(?:_[1-9][0-9]*)?)\.png$`)
@@ -34,16 +34,26 @@ func ModeratedMedia(c fiber.Ctx) error {
 	}
 	for _, prefix := range []string{"/assets/uploads/shop/", "/assets/shop/", "/static/uploads/shop/"} {
 		if relative, ok := strings.CutPrefix(canonical, prefix); ok {
-			_, filename, ok := strings.Cut(relative, "/")
-			id, err := strconv.Atoi(strings.TrimSuffix(filename, path.Ext(filename)))
-			if !ok || err != nil || id <= 0 || (path.Ext(filename) != ".png" && path.Ext(filename) != ".obj") {
+			category, filename, ok := strings.Cut(relative, "/")
+			ext := path.Ext(filename)
+			id, err := strconv.Atoi(strings.TrimSuffix(filename, ext))
+			if !ok || err != nil || id <= 0 || (ext != ".png" && ext != ".obj") {
 				return fiber.ErrNotFound
 			}
-			if err := allowShopMedia(c, id); err != nil {
+			media, err := shopMediaForRequest(c, id, true)
+			if err != nil {
 				return err
 			}
+			filePath := strings.TrimPrefix(mediaPath, "/")
+			if media.revision != "" {
+				if !media.matches(category, ext) {
+					return fiber.ErrNotFound
+				}
+				filePath = models.ShopMediaRevisionPath(id, media.revision, ext)
+				c.Request().Header.Del(fiber.HeaderIfModifiedSince)
+			}
 			c.Set("X-Content-Type-Options", "nosniff")
-			return c.SendFile(strings.TrimPrefix(mediaPath, "/"), fiber.SendFile{CacheDuration: -1})
+			return c.SendFile(filePath, fiber.SendFile{CacheDuration: -1})
 		}
 	}
 	switch {
@@ -66,24 +76,44 @@ func ModeratedMedia(c fiber.Ctx) error {
 	return c.SendFile(strings.TrimPrefix(mediaPath, "/"), fiber.SendFile{CacheDuration: -1})
 }
 
-func allowShopMedia(c fiber.Ctx, id int) error {
+type shopMedia struct {
+	category, revision string
+}
+
+func (m shopMedia) matches(category, ext string) bool {
+	requested, _ := models.NormalizeShopCategory(category)
+	return requested != "all" && requested == m.category && (ext != ".obj" || models.IsShopModel(requested))
+}
+
+func shopMediaOwner(item *models.ShopItem) int {
+	if item.CreatorType == "user" {
+		return item.CID
+	}
+	return 0
+}
+
+func shopMediaForRequest(c fiber.Ctx, id int, preview bool) (shopMedia, error) {
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	if database.DB == nil {
-		return fiber.ErrServiceUnavailable
+		return shopMedia{}, fiber.ErrServiceUnavailable
 	}
-	var state string
-	err := database.DB.QueryRowContext(c.Context(), "SELECT approval_state FROM shopitem WHERE id = ?", id).Scan(&state)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
+	var media shopMedia
+	var item models.ShopItem
+	err := database.DB.QueryRowContext(c.Context(), `SELECT type, media_revision, approval_state, deleted, cid, creator_type
+	FROM shopitem WHERE id = ?`, id).Scan(&media.category, &media.revision, &item.ApprovalState, &item.Deleted, &item.CID, &item.CreatorType)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		recordInternalError(c, err)
-		return fiber.ErrInternalServerError
+		return shopMedia{}, fiber.ErrInternalServerError
 	}
-	if state == models.ShopApprovalDeclined || state == "rejected" {
-		return fiber.ErrNotFound
+	if err == nil && (item.Deleted != 0 || (item.ApprovalState != models.ShopApprovalApproved &&
+		!(preview && item.IsPending() && canPreviewUnapprovedMedia(c, shopMediaOwner(&item))))) {
+		return shopMedia{}, fiber.ErrNotFound
 	}
-	return nil
+	if args := c.Request().URI().QueryArgs(); args.Has("revision") && c.Query("revision") != media.revision {
+		return shopMedia{}, fiber.ErrConflict
+	}
+	media.category, _ = models.NormalizeShopCategory(media.category)
+	return media, nil
 }
 
 func allowProfileBanner(c fiber.Ctx, filename string) error {
@@ -120,9 +150,9 @@ func allowClanMedia(c fiber.Ctx, mediaPath string) error {
 	var ownerID int
 	var live, pending bool
 	err = database.DB.QueryRowContext(c.Context(), `SELECT owner_id,
-		? IN (SUBSTRING_INDEX(icon, '?', 1), SUBSTRING_INDEX(banner, '?', 1)),
-		? IN (SUBSTRING_INDEX(icon_pending, '?', 1), SUBSTRING_INDEX(banner_pending, '?', 1))
-		FROM clans WHERE id = ?`, mediaPath, mediaPath, id).Scan(&ownerID, &live, &pending)
+					  ? IN (SUBSTRING_INDEX(icon, '?', 1), SUBSTRING_INDEX(banner, '?', 1)),
+					  ? IN (SUBSTRING_INDEX(icon_pending, '?', 1), SUBSTRING_INDEX(banner_pending, '?', 1))
+	FROM clans WHERE id = ?`, mediaPath, mediaPath, id).Scan(&ownerID, &live, &pending)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return fiber.ErrNotFound
@@ -137,7 +167,7 @@ func allowClanMedia(c fiber.Ctx, mediaPath string) error {
 }
 
 func canPreviewUnapprovedMedia(c fiber.Ctx, ownerID int) bool {
-	if activeUserID(c) == ownerID {
+	if ownerID > 0 && activeUserID(c) == ownerID {
 		return true
 	}
 	_, err := getAdminUser(c)

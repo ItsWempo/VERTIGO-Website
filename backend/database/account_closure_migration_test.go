@@ -11,9 +11,9 @@ import (
 )
 
 func TestAccountClosureMigrationModeratorConstraints(t *testing.T) {
-	dsn := os.Getenv("VERTEXIA_ACCOUNT_TEST_DSN")
+	dsn := os.Getenv("WEMPOTEXIA_ACCOUNT_TEST_DSN")
 	if dsn == "" {
-		t.Skip("set VERTEXIA_ACCOUNT_TEST_DSN to use a disposable MySQL or MariaDB server")
+		t.Skip("set WEMPOTEXIA_ACCOUNT_TEST_DSN to use a disposable MySQL or MariaDB server")
 	}
 	migration, err := os.ReadFile("migrations/006_account_closure_moderation.sql")
 	if os.IsNotExist(err) {
@@ -44,7 +44,7 @@ func TestAccountClosureMigrationModeratorConstraints(t *testing.T) {
 		{name: "existing set null key", nullable: true, constraint: ", CONSTRAINT existing_optional_fk FOREIGN KEY (admin_id) REFERENCES users (id) ON DELETE SET NULL"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			name := fmt.Sprintf("vertexia_moderator_test_%d", time.Now().UnixNano())
+			name := fmt.Sprintf("wempotexia_moderator_test_%d", time.Now().UnixNano())
 			if _, err := admin.Exec("CREATE DATABASE " + name); err != nil {
 				t.Fatal(err)
 			}

@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 const usersPageSize = 10
@@ -164,7 +164,7 @@ func UsersGet(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/users", fiber.Map{
-		"Title":       "Users - VERTEXIA",
+		"Title":       "Users - WEMPOTEXIA",
 		"Users":       users,
 		"Query":       query,
 		"Sort":        sort,

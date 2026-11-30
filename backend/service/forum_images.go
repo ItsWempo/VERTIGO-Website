@@ -1,6 +1,6 @@
 package service
 
-import "vertexia-frontend/backend/models"
+import "wempotexia-frontend/backend/models"
 
 func (s *ForumService) SavedImages(ownerID int, before int64, limit int) ([]models.SavedImage, error) {
 	return s.forumRepo.SavedImages(ownerID, before, limit)

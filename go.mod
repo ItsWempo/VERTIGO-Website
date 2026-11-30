@@ -1,4 +1,4 @@
-module vertexia-frontend
+module wempotexia-frontend
 
 go 1.25.0
 

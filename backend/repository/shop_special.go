@@ -1,16 +1,17 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func (r *ShopRepository) backfillMissingSpecialCopies() error {
 	rows, err := r.db.Query(`SELECT DISTINCT s.id FROM shopitem s
-		JOIN crate c ON c.iid = s.id LEFT JOIN shop_special_copies sc ON sc.crate_id = c.id
-		WHERE s.special = 'true' AND sc.crate_id IS NULL ORDER BY s.id`)
+	JOIN crate c ON c.iid = s.id LEFT JOIN shop_special_copies sc ON sc.crate_id = c.id
+	WHERE s.special = 'true' AND sc.crate_id IS NULL ORDER BY s.id`)
 	if err != nil {
 		return err
 	}
@@ -77,18 +78,26 @@ func (r *ShopRepository) specialAvailable() error {
 	return nil
 }
 
-func (r *ShopRepository) GetSpecialCopy(itemID, userID int) (*models.SpecialCopy, error) {
+func (r *ShopRepository) GetSpecialCopies(itemID, userID int) ([]models.SpecialCopy, error) {
 	if err := r.specialAvailable(); err != nil {
 		return nil, err
 	}
-	var copy models.SpecialCopy
-	err := r.db.QueryRow(`SELECT sc.serial, sc.listing_price, sc.listing_version
-		FROM crate c JOIN shop_special_copies sc ON sc.crate_id = c.id
-		WHERE c.uid = ? AND c.iid = ?`, userID, itemID).Scan(&copy.Serial, &copy.Price, &copy.Version)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+	rows, err := r.db.Query(`SELECT sc.serial, sc.listing_price, sc.listing_version
+	FROM crate c JOIN shop_special_copies sc ON sc.crate_id = c.id
+	WHERE c.uid = ? AND c.iid = ? ORDER BY sc.serial`, userID, itemID)
+	if err != nil {
+		return nil, err
 	}
-	return &copy, err
+	defer rows.Close()
+	var copies []models.SpecialCopy
+	for rows.Next() {
+		var copy models.SpecialCopy
+		if err := rows.Scan(&copy.Serial, &copy.Price, &copy.Version); err != nil {
+			return nil, err
+		}
+		copies = append(copies, copy)
+	}
+	return copies, rows.Err()
 }
 
 func (r *ShopRepository) GetSpecialOwners(itemID, limit, offset int) ([]models.SpecialOwner, error) {
@@ -96,9 +105,9 @@ func (r *ShopRepository) GetSpecialOwners(itemID, limit, offset int) ([]models.S
 		return nil, err
 	}
 	rows, err := r.db.Query(`SELECT sc.serial, u.id, u.username
-		FROM shop_special_copies sc JOIN crate c ON c.id = sc.crate_id JOIN users u ON u.id = c.uid
-		WHERE sc.item_id = ? AND u.hide_inventory = 0
-		ORDER BY sc.serial LIMIT ? OFFSET ?`, itemID, limit, offset)
+	FROM shop_special_copies sc JOIN crate c ON c.id = sc.crate_id JOIN users u ON u.id = c.uid
+	WHERE sc.item_id = ? AND u.hide_inventory = 0
+	ORDER BY sc.serial LIMIT ? OFFSET ?`, itemID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -114,15 +123,15 @@ func (r *ShopRepository) GetSpecialOwners(itemID, limit, offset int) ([]models.S
 	return owners, rows.Err()
 }
 
-func (r *ShopRepository) GetSpecialListings(itemID, limit, offset int) ([]models.SpecialListing, error) {
+func (r *ShopRepository) GetSpecialListings(itemID, viewerID, limit, offset int) ([]models.SpecialListing, error) {
 	if err := r.specialAvailable(); err != nil {
 		return nil, err
 	}
 	rows, err := r.db.Query(`SELECT sc.serial, sc.listing_price, sc.listing_version,
-			IF(u.hide_inventory = 0, u.id, 0), IF(u.hide_inventory = 0, u.username, '')
-		FROM shop_special_copies sc JOIN crate c ON c.id = sc.crate_id JOIN users u ON u.id = c.uid
-		WHERE sc.item_id = ? AND sc.listing_price > 0
-		ORDER BY sc.listing_price, sc.serial LIMIT ? OFFSET ?`, itemID, limit, offset)
+				IF(u.hide_inventory = 0, u.id, 0), IF(u.hide_inventory = 0, u.username, ''), c.uid = ?
+				FROM shop_special_copies sc JOIN crate c ON c.id = sc.crate_id JOIN users u ON u.id = c.uid
+				WHERE sc.item_id = ? AND sc.listing_price > 0
+				ORDER BY sc.listing_price, sc.serial LIMIT ? OFFSET ?`, viewerID, itemID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +139,7 @@ func (r *ShopRepository) GetSpecialListings(itemID, limit, offset int) ([]models
 	var listings []models.SpecialListing
 	for rows.Next() {
 		var listing models.SpecialListing
-		if err := rows.Scan(&listing.Serial, &listing.Price, &listing.Version, &listing.SellerID, &listing.SellerName); err != nil {
+		if err := rows.Scan(&listing.Serial, &listing.Price, &listing.Version, &listing.SellerID, &listing.SellerName, &listing.IsOwnListing); err != nil {
 			return nil, err
 		}
 		listings = append(listings, listing)
@@ -141,7 +150,7 @@ func (r *ShopRepository) GetSpecialListings(itemID, limit, offset int) ([]models
 func lockResaleItem(tx *sql.Tx, itemID int) (*models.ShopItem, error) {
 	item := &models.ShopItem{ID: itemID}
 	err := tx.QueryRow(`SELECT special, stock, original_stock, deleted, approval_state, offsale, type
-		FROM shopitem WHERE id = ? FOR UPDATE`, itemID).
+	FROM shopitem WHERE id = ? FOR UPDATE`, itemID).
 		Scan(&item.Special, &item.Stock, &item.OriginalStock, &item.Deleted, &item.ApprovalState, &item.OffSale, &item.Type)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, models.ErrSpecialNotResellable
@@ -157,8 +166,8 @@ func lockResaleItem(tx *sql.Tx, itemID int) (*models.ShopItem, error) {
 
 func lockSpecialCopy(tx *sql.Tx, itemID, serial int) (crateID, ownerID, price int, version int64, err error) {
 	err = tx.QueryRow(`SELECT sc.crate_id, c.uid, sc.listing_price, sc.listing_version
-		FROM shop_special_copies sc JOIN crate c ON c.id = sc.crate_id
-		WHERE sc.item_id = ? AND sc.serial = ? FOR UPDATE`, itemID, serial).Scan(&crateID, &ownerID, &price, &version)
+	FROM shop_special_copies sc JOIN crate c ON c.id = sc.crate_id
+	WHERE sc.item_id = ? AND sc.serial = ? FOR UPDATE`, itemID, serial).Scan(&crateID, &ownerID, &price, &version)
 	return
 }
 
@@ -227,13 +236,6 @@ func (r *ShopRepository) BuySpecialListing(buyerID, itemID, serial int, version 
 	if buyerID == highID {
 		buyerBalance = highBalance
 	}
-	var owned bool
-	if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM crate WHERE uid = ? AND iid = ?)`, buyerID, itemID).Scan(&owned); err != nil {
-		return 0, err
-	}
-	if owned {
-		return 0, models.ErrSpecialAlreadyOwned
-	}
 	if buyerBalance < price {
 		return 0, models.ErrSpecialInsufficientFunds
 	}
@@ -251,11 +253,19 @@ func (r *ShopRepository) BuySpecialListing(buyerID, itemID, serial int, version 
 		WHERE crate_id = ?`, crateID); err != nil {
 		return 0, err
 	}
-	if err := unequipAvatarItem(tx, sellerID, item.Type, itemID); err != nil {
+	if _, err := unequipTransferredItem(context.Background(), tx, sellerID, item.Type, itemID); err != nil {
 		return 0, err
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
 	return sellerID, nil
+}
+
+func unequipTransferredItem(ctx context.Context, tx *sql.Tx, ownerID int, itemType string, itemID int) (bool, error) {
+	owned, err := hasCrateCopy(ctx, tx, ownerID, itemID)
+	if err != nil || owned {
+		return false, err
+	}
+	return true, unequipAvatarItem(tx, ownerID, itemType, itemID)
 }

@@ -7,8 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
+
+var ErrClanBannerChanged = errors.New("the clan banner changed, refresh the page and try again")
 
 type ClanRepository struct {
 	db *sql.DB
@@ -19,15 +21,15 @@ func NewClanRepository(db *sql.DB) *ClanRepository {
 }
 
 const clanViewerSelect = `SELECT c.id, c.name, c.slug, COALESCE(c.description, ''), c.category, c.approval_only, c.icon, c.banner, c.icon_pending, c.banner_pending, c.color,
-	COALESCE(c.tag, ''), c.tag_color, c.owner_id,
-	COALESCE(NULLIF(u.username, ''), 'VERTEXIA'),
-	c.created_at,
-	(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id = c.id) AS member_count,
-	(SELECT COUNT(*) FROM shopitem si WHERE si.creator_type = 'clan' AND si.cid = c.id AND si.deleted = 0 AND si.approval_state = 'approved') AS item_count,
-	EXISTS(SELECT 1 FROM clan_members vm WHERE vm.clan_id = c.id AND vm.user_id = ?) AS joined,
-	EXISTS(SELECT 1 FROM clan_join_requests vr WHERE vr.clan_id = c.id AND vr.user_id = ?) AS pending
-	FROM clans c
-	LEFT JOIN users u ON c.owner_id = u.id`
+COALESCE(c.tag, ''), c.tag_color, c.owner_id,
+COALESCE(NULLIF(u.username, ''), 'WEMPOTEXIA'),
+c.created_at,
+(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id = c.id) AS member_count,
+(SELECT COUNT(*) FROM shopitem si WHERE si.creator_type = 'clan' AND si.cid = c.id AND si.deleted = 0 AND si.approval_state = 'approved') AS item_count,
+EXISTS(SELECT 1 FROM clan_members vm WHERE vm.clan_id = c.id AND vm.user_id = ?) AS joined,
+EXISTS(SELECT 1 FROM clan_join_requests vr WHERE vr.clan_id = c.id AND vr.user_id = ?) AS pending
+FROM clans c
+LEFT JOIN users u ON c.owner_id = u.id`
 
 func scanClan(scanner interface{ Scan(dest ...any) error }, extra ...any) (*models.Clan, error) {
 	clan := &models.Clan{}
@@ -163,9 +165,9 @@ func (r *ClanRepository) GetJoinedClans(userID int) ([]*models.Clan, error) {
 		return []*models.Clan{}, nil
 	}
 	query := strings.Replace(clanViewerSelect, "FROM clans c", ", jr.name FROM clans c", 1) + ` JOIN clan_members jm ON jm.clan_id = c.id AND jm.user_id = ?
-		JOIN clan_roles jr ON jr.id = jm.role_id AND jr.clan_id = c.id
-		WHERE 1 = 1
-		ORDER BY jm.joined_at DESC, c.name ASC`
+	JOIN clan_roles jr ON jr.id = jm.role_id AND jr.clan_id = c.id
+	WHERE 1 = 1
+	ORDER BY jm.joined_at DESC, c.name ASC`
 	rows, err := r.db.Query(query, userID, userID, userID)
 	if err != nil {
 		return nil, err
@@ -293,14 +295,28 @@ func (r *ClanRepository) CreateClan(clan *models.Clan, ownerID int, cost int) (i
 	return clanID, nil
 }
 
-func (r *ClanRepository) UpdateClanProfile(id int, name, slug, description, category, color, tag, tagColor string, approvalOnly bool) error {
+func (r *ClanRepository) UpdateClanProfile(id int, name, slug, description, category, color, tag, tagColor string, approvalOnly bool, banner *models.ClanBannerEdit) error {
 	if r.db == nil {
 		return errors.New("database connection is offline")
 	}
-	_, err := r.db.Exec(
-		"UPDATE clans SET name = ?, slug = ?, description = ?, category = ?, color = ?, tag = ?, tag_color = ?, approval_only = ? WHERE id = ?",
-		name, slug, description, category, color, nullableClanTag(tag), tagColor, approvalOnly, id,
-	)
+	query := "UPDATE clans SET name = ?, slug = ?, description = ?, category = ?, color = ?, tag = ?, tag_color = ?, approval_only = ?"
+	args := []any{name, slug, description, category, color, nullableClanTag(tag), tagColor, approvalOnly}
+	if banner == nil {
+		_, err := r.db.Exec(query+" WHERE id = ?", append(args, id)...)
+		return err
+	}
+	if banner.UploadURL == "" {
+		query += ", banner = ''"
+	}
+	query += ", banner_pending = ? WHERE id = ? AND COALESCE(banner, '') = ? AND COALESCE(banner_pending, '') = ?"
+	result, err := r.db.Exec(query, append(args, banner.UploadURL, id, banner.CurrentURL, banner.PendingURL)...)
+	if err != nil {
+		return err
+	}
+	affected, err := result.RowsAffected()
+	if err == nil && affected == 0 {
+		return ErrClanBannerChanged
+	}
 	return err
 }
 
@@ -347,7 +363,7 @@ func clanMediaColumns(kind string) (string, string) {
 	}
 }
 
-func (r *ClanRepository) ApproveClanMedia(id int, kind string) (string, error) {
+func (r *ClanRepository) ReviewClanMedia(id int, kind, expected string, approve bool) (string, error) {
 	if r.db == nil {
 		return "", errors.New("database connection is offline")
 	}
@@ -364,37 +380,38 @@ func (r *ClanRepository) ApproveClanMedia(id int, kind string) (string, error) {
 		return "", err
 	}
 	if strings.TrimSpace(queued) == "" {
-		return "", errors.New("there is nothing awaiting review for this clan")
-	}
-	if _, err := r.db.Exec("UPDATE clans SET "+live+" = "+pending+", "+pending+" = '' WHERE id = ?", id); err != nil {
-		return "", err
-	}
-	return current, nil
-}
-
-func (r *ClanRepository) RejectClanMedia(id int, kind string) (string, error) {
-	if r.db == nil {
-		return "", errors.New("database connection is offline")
-	}
-	_, pending := clanMediaColumns(kind)
-	if pending == "" {
-		return "", errors.New("unknown media type")
-	}
-	var queued string
-	row := r.db.QueryRow("SELECT COALESCE("+pending+", '') FROM clans WHERE id = ?", id)
-	if err := row.Scan(&queued); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", errors.New("clan not found")
+		if expected != "" {
+			return "", ErrClanBannerChanged
 		}
-		return "", err
-	}
-	if strings.TrimSpace(queued) == "" {
 		return "", errors.New("there is nothing awaiting review for this clan")
 	}
-	if _, err := r.db.Exec("UPDATE clans SET "+pending+" = '' WHERE id = ?", id); err != nil {
+	if expected != "" && expected != queued {
+		return "", ErrClanBannerChanged
+	}
+	assignments := pending + " = ''"
+	removed := queued
+	if approve {
+		assignments = live + " = " + pending + ", " + assignments
+		removed = current
+	}
+	result, err := r.db.Exec("UPDATE clans SET "+assignments+" WHERE id = ? AND "+pending+" = ? AND COALESCE("+live+", '') = ?", id, queued, current)
+	if err != nil {
 		return "", err
 	}
-	return queued, nil
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return "", err
+	}
+	if affected == 0 {
+		if kind == "banner" {
+			return "", ErrClanBannerChanged
+		}
+		return "", fmt.Errorf("the clan %s changed, refresh the page and try again", kind)
+	}
+	if current == queued {
+		return "", nil
+	}
+	return removed, nil
 }
 
 func (r *ClanRepository) GetPendingMediaClans(limit, offset int) ([]*models.Clan, int, error) {
@@ -462,9 +479,9 @@ func (r *ClanRepository) GetWornClan(userID int) (*models.Clan, error) {
 }
 
 const wornClanSelect = `SELECT c.id, c.name, c.slug, COALESCE(c.description, ''), c.category, c.approval_only, c.icon, c.banner, c.icon_pending, c.banner_pending, c.color,
-	COALESCE(c.tag, ''), c.tag_color, c.owner_id, '', c.created_at, 0, 0, TRUE, FALSE
-	FROM users wu JOIN clans c ON c.id = wu.primary_clan
-	WHERE wu.id = ? LIMIT 1`
+COALESCE(c.tag, ''), c.tag_color, c.owner_id, '', c.created_at, 0, 0, TRUE, FALSE
+FROM users wu JOIN clans c ON c.id = wu.primary_clan
+WHERE wu.id = ? LIMIT 1`
 
 func (r *ClanRepository) GetPrimaryClan(userID int) (int, error) {
 	if r.db == nil || userID <= 0 {
@@ -487,10 +504,10 @@ func (r *ClanRepository) SetPrimaryClan(userID, clanID int) error {
 }
 
 const clanMemberSelect = `SELECT m.id, m.clan_id, m.user_id, u.username, u.displayname, m.role_id, r.name, r.color,
-	r.role_rank, r.permissions, r.is_owner, m.joined_at, u.last_online
-	FROM clan_members m
-	JOIN users u ON u.id = m.user_id
-	JOIN clan_roles r ON r.id = m.role_id`
+r.role_rank, r.permissions, r.is_owner, m.joined_at, u.last_online
+FROM clan_members m
+JOIN users u ON u.id = m.user_id
+JOIN clan_roles r ON r.id = m.role_id`
 
 func scanClanMember(scanner interface{ Scan(dest ...any) error }) (*models.ClanMember, error) {
 	member := &models.ClanMember{}
@@ -632,11 +649,11 @@ func (r *ClanRepository) GetRoles(clanID int) ([]*models.ClanRole, error) {
 		return []*models.ClanRole{}, nil
 	}
 	rows, err := r.db.Query(`
-		SELECT r.id, r.clan_id, r.name, r.color, r.permissions, r.role_rank, r.is_owner, r.is_default,
-		       (SELECT COUNT(*) FROM clan_members m WHERE m.role_id = r.id), r.created_at
-		FROM clan_roles r
-		WHERE r.clan_id = ?
-		ORDER BY r.role_rank DESC, r.id ASC`, clanID)
+	SELECT r.id, r.clan_id, r.name, r.color, r.permissions, r.role_rank, r.is_owner, r.is_default,
+	(SELECT COUNT(*) FROM clan_members m WHERE m.role_id = r.id), r.created_at
+	FROM clan_roles r
+	WHERE r.clan_id = ?
+	ORDER BY r.role_rank DESC, r.id ASC`, clanID)
 	if err != nil {
 		return nil, err
 	}
@@ -658,10 +675,10 @@ func (r *ClanRepository) GetRole(clanID, roleID int) (*models.ClanRole, error) {
 	}
 	role := &models.ClanRole{}
 	err := r.db.QueryRow(`
-		SELECT r.id, r.clan_id, r.name, r.color, r.permissions, r.role_rank, r.is_owner, r.is_default,
-		       (SELECT COUNT(*) FROM clan_members m WHERE m.role_id = r.id), r.created_at
-		FROM clan_roles r
-		WHERE r.clan_id = ? AND r.id = ? LIMIT 1`, clanID, roleID).Scan(
+	SELECT r.id, r.clan_id, r.name, r.color, r.permissions, r.role_rank, r.is_owner, r.is_default,
+	(SELECT COUNT(*) FROM clan_members m WHERE m.role_id = r.id), r.created_at
+	FROM clan_roles r
+	WHERE r.clan_id = ? AND r.id = ? LIMIT 1`, clanID, roleID).Scan(
 		&role.ID, &role.ClanID, &role.Name, &role.Color, &role.Permissions, &role.Rank,
 		&role.IsOwner, &role.IsDefault, &role.MemberCount, &role.CreatedAt,
 	)
@@ -680,10 +697,10 @@ func (r *ClanRepository) GetDefaultRole(clanID int) (*models.ClanRole, error) {
 	}
 	role := &models.ClanRole{}
 	err := r.db.QueryRow(`
-		SELECT r.id, r.clan_id, r.name, r.color, r.permissions, r.role_rank, r.is_owner, r.is_default,
-		       (SELECT COUNT(*) FROM clan_members m WHERE m.role_id = r.id), r.created_at
-		FROM clan_roles r
-		WHERE r.clan_id = ? AND r.is_default = 1 LIMIT 1`, clanID).Scan(
+	SELECT r.id, r.clan_id, r.name, r.color, r.permissions, r.role_rank, r.is_owner, r.is_default,
+	(SELECT COUNT(*) FROM clan_members m WHERE m.role_id = r.id), r.created_at
+	FROM clan_roles r
+	WHERE r.clan_id = ? AND r.is_default = 1 LIMIT 1`, clanID).Scan(
 		&role.ID, &role.ClanID, &role.Name, &role.Color, &role.Permissions, &role.Rank,
 		&role.IsOwner, &role.IsDefault, &role.MemberCount, &role.CreatedAt,
 	)
@@ -764,8 +781,8 @@ func (r *ClanRepository) DeleteRole(clanID, roleID int) error {
 }
 
 const clanRequestSelect = `SELECT r.id, r.clan_id, r.user_id, u.username, u.displayname, r.message, r.created_at
-	FROM clan_join_requests r
-	JOIN users u ON u.id = r.user_id`
+FROM clan_join_requests r
+JOIN users u ON u.id = r.user_id`
 
 func scanClanRequest(scanner interface{ Scan(dest ...any) error }) (*models.ClanJoinRequest, error) {
 	request := &models.ClanJoinRequest{}
@@ -785,7 +802,7 @@ func (r *ClanRepository) CreateJoinRequest(clanID, userID int, message string) e
 	}
 	_, err := r.db.Exec(
 		`INSERT INTO clan_join_requests (clan_id, user_id, message) VALUES (?, ?, ?)
-		 ON DUPLICATE KEY UPDATE message = VALUES(message), created_at = CURRENT_TIMESTAMP`,
+	ON DUPLICATE KEY UPDATE message = VALUES(message), created_at = CURRENT_TIMESTAMP`,
 		clanID, userID, message,
 	)
 	return err
@@ -897,13 +914,13 @@ func (r *ClanRepository) ApproveJoinRequest(clanID int, requestID int64, roleID 
 }
 
 const clanWallSelect = `SELECT p.id, p.clan_id, p.user_id, u.username, u.displayname,
-	COALESCE(r.name, ''), COALESCE(r.color, ''), p.body, p.created_at,
-	(SELECT COUNT(*) FROM clan_wall_reactions wr WHERE wr.post_id = p.id),
-	EXISTS(SELECT 1 FROM clan_wall_reactions wr WHERE wr.post_id = p.id AND wr.user_id = ?)
-	FROM clan_wall_posts p
-	JOIN users u ON u.id = p.user_id
-	LEFT JOIN clan_members m ON m.clan_id = p.clan_id AND m.user_id = p.user_id
-	LEFT JOIN clan_roles r ON r.id = m.role_id`
+COALESCE(r.name, ''), COALESCE(r.color, ''), p.body, p.created_at,
+(SELECT COUNT(*) FROM clan_wall_reactions wr WHERE wr.post_id = p.id),
+EXISTS(SELECT 1 FROM clan_wall_reactions wr WHERE wr.post_id = p.id AND wr.user_id = ?)
+FROM clan_wall_posts p
+JOIN users u ON u.id = p.user_id
+LEFT JOIN clan_members m ON m.clan_id = p.clan_id AND m.user_id = p.user_id
+LEFT JOIN clan_roles r ON r.id = m.role_id`
 
 func scanClanWallPost(scanner interface{ Scan(dest ...any) error }) (*models.ClanWallPost, error) {
 	post := &models.ClanWallPost{}
@@ -1001,11 +1018,11 @@ func (r *ClanRepository) CountWallReactions(postID int64) (int, error) {
 }
 
 const clanAnnouncementSelect = `SELECT a.id, a.clan_id, a.user_id, u.username, u.displayname,
-	COALESCE(r.name, ''), COALESCE(r.color, ''), a.title, a.body, a.created_at
-	FROM clan_announcements a
-	JOIN users u ON u.id = a.user_id
-	LEFT JOIN clan_members m ON m.clan_id = a.clan_id AND m.user_id = a.user_id
-	LEFT JOIN clan_roles r ON r.id = m.role_id`
+COALESCE(r.name, ''), COALESCE(r.color, ''), a.title, a.body, a.created_at
+FROM clan_announcements a
+JOIN users u ON u.id = a.user_id
+LEFT JOIN clan_members m ON m.clan_id = a.clan_id AND m.user_id = a.user_id
+LEFT JOIN clan_roles r ON r.id = m.role_id`
 
 func scanClanAnnouncement(scanner interface{ Scan(dest ...any) error }) (*models.ClanAnnouncement, error) {
 	announcement := &models.ClanAnnouncement{}
@@ -1083,15 +1100,15 @@ func (r *ClanRepository) GetClanItems(clanID int) ([]*models.ShopItem, error) {
 		return []*models.ShopItem{}, nil
 	}
 	rows, err := r.db.Query(`
-		SELECT s.id, s.cid, s.creator_type, COALESCE(NULLIF(c.name, ''), 'Clan') AS creator_name,
-		       s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
-		       s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
-		       s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform
-		FROM shopitem s
-		LEFT JOIN clans c ON s.cid = c.id AND s.creator_type = 'clan'
-		WHERE s.cid = ? AND s.creator_type = 'clan' AND s.deleted = 0 AND s.approval_state = 'approved'
-		ORDER BY s.createdat DESC, s.id DESC
-		LIMIT 24`, clanID)
+	SELECT s.id, s.cid, s.creator_type, COALESCE(NULLIF(c.name, ''), 'Clan') AS creator_name,
+				s.name, COALESCE(s.description, '') AS description, s.type, s.bucks, s.bits, s.special,
+				s.stock, s.deleted, s.ugc, s.approval_state, s.onsale, s.originaltitle, s.originaldescription,
+			 s.createdat, s.updatedat, s.original_stock, s.rap, s.offsale, s.transform, s.media_revision
+			 FROM shopitem s
+			 LEFT JOIN clans c ON s.cid = c.id AND s.creator_type = 'clan'
+	WHERE s.cid = ? AND s.creator_type = 'clan' AND s.deleted = 0 AND s.approval_state = 'approved'
+	ORDER BY s.createdat DESC, s.id DESC
+	LIMIT 24`, clanID)
 	if err != nil {
 		return nil, err
 	}

@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type FriendRepository struct {

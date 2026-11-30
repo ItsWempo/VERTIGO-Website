@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/database"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/database"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func redeemLogin(c fiber.Ctx) error {
@@ -57,7 +57,7 @@ func RedeemPost(c fiber.Ctx) error {
 
 func renderRedeem(c fiber.Ctx, code, message string, reward *models.PromoCode) error {
 	return Render(c, "pages/redeem", fiber.Map{
-		"Title":   "Redeem - VERTEXIA",
+		"Title":   "Redeem - WEMPOTEXIA",
 		"Partial": c.Get("HX-Request") == "true",
 		"Code":    code,
 		"Error":   message,

@@ -39,6 +39,8 @@ type Avatar struct {
 	TShirt     int    `json:"tshirt"`
 	Pants      int    `json:"pants"`
 	Face       int    `json:"face"`
+
+	ShopMediaRevisions map[int]string `json:"-"`
 }
 
 type InventoryItem struct {

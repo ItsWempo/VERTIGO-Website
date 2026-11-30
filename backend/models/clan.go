@@ -55,7 +55,7 @@ var ClanPermissions = []ClanPermission{
 	{ClanPermissionManageMembers, "manage_members", "Manage members", "Approve join requests and assign roles", "fa-solid fa-users-gear"},
 	{ClanPermissionKickMembers, "kick_members", "Kick members", "Remove members from the clan", "fa-solid fa-user-slash"},
 	{ClanPermissionManageRoles, "manage_roles", "Manage roles", "Create, edit and delete roles below your own", "fa-solid fa-shield-halved"},
-	{ClanPermissionEditClan, "edit_clan", "Edit clan", "Change the clan's name, icon and details", "fa-solid fa-pen"},
+	{ClanPermissionEditClan, "edit_clan", "Edit clan", "Change the clan's name, icon, banner and details", "fa-solid fa-pen"},
 	{ClanPermissionPostAnnouncements, "post_announcements", "Post announcements", "Write updates on the clan home page", "fa-solid fa-bullhorn"},
 	{ClanPermissionManageWall, "manage_wall", "Manage wall", "Remove any post from the clan wall", "fa-solid fa-comment-slash"},
 }
@@ -92,6 +92,12 @@ func ClanPermissionKeys(mask uint64) []string {
 type ClanPermissionState struct {
 	ClanPermission
 	Checked bool
+}
+
+type ClanBannerEdit struct {
+	CurrentURL string
+	PendingURL string
+	UploadURL  string
 }
 
 type Clan struct {

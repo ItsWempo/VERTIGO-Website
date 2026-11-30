@@ -14,12 +14,12 @@ import (
 	recoverer "github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/template/html/v3"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/database"
-	"vertexia-frontend/backend/handlers"
-	"vertexia-frontend/backend/renderer"
-	"vertexia-frontend/backend/routes"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/database"
+	"wempotexia-frontend/backend/handlers"
+	"wempotexia-frontend/backend/renderer"
+	"wempotexia-frontend/backend/routes"
+	"wempotexia-frontend/backend/service"
 )
 
 //go:embed TOS.md
@@ -85,7 +85,7 @@ func main() {
 		c.Set("X-Content-Type-Options", "nosniff")
 		c.Set("X-XSS-Protection", "1; mode=block")
 		c.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		c.Set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: http: data: blob: ws: wss:; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: http:; style-src 'self' 'unsafe-inline' https: http:; img-src 'self' https: http: data: blob:; font-src 'self' https: http: data:; connect-src 'self' https: http: ws: wss: data: blob:; frame-src 'self' vertexia-client:; frame-ancestors 'self';")
+		c.Set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: http: data: blob: ws: wss:; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: http:; style-src 'self' 'unsafe-inline' https: http:; img-src 'self' https: http: data: blob:; font-src 'self' https: http: data:; connect-src 'self' https: http: ws: wss: data: blob:; frame-src 'self' wempotexia-client:; frame-ancestors 'self';")
 		return c.Next()
 	})
 

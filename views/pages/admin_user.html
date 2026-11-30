@@ -31,7 +31,7 @@
                         </h1>
                         <span class="prfun">@{{.TargetUser.Username}} #{{.TargetUser.ID}}</span>
                         <div class="prfsts">
-                            <span class="adm-badge adm-badge-{{if eq .TargetUser.RoleName "head manager"}}head-manager{{else if eq .TargetUser.RoleName "vertexia-team"}}vertexia-team{{else}}{{.TargetUser.RoleName}}{{end}}">{{.TargetUser.RoleDisplay}}</span>
+                            <span class="adm-badge adm-badge-{{if eq .TargetUser.RoleName "head manager"}}head-manager{{else if eq .TargetUser.RoleName "wempotexia-team"}}wempotexia-team{{else}}{{.TargetUser.RoleName}}{{end}}">{{.TargetUser.RoleDisplay}}</span>
                             <span class="prfst">Power <strong>{{.TargetUser.Power}}</strong></span>
                             {{if .IsBanned}}<span class="adm-stat"><span class="adm-ind adm-ind-offline"></span>Banned</span>{{end}}
                         </div>

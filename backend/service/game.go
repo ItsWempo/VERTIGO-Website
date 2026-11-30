@@ -4,8 +4,8 @@ import (
 	"errors"
 	"strings"
 
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 type GameService struct {

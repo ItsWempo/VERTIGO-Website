@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"errors"
 
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
 )
 
 var (

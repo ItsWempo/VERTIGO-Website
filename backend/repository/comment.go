@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type CommentRepository struct {

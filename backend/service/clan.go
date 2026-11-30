@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 const (
@@ -32,6 +32,7 @@ var (
 	ErrClanNotFound       = errors.New("clan not found")
 	ErrClanPermission     = errors.New("you don't have permission to do that")
 	ErrClanOwnerProtected = errors.New("the clan owner can't be changed")
+	ErrClanBannerChanged  = repository.ErrClanBannerChanged
 	clanHexColorPattern   = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	clanTagPattern        = regexp.MustCompile(`^[A-Z0-9]{2,5}$`)
 )
@@ -112,6 +113,7 @@ type ClanInput struct {
 	Tag          string
 	TagColor     string
 	ApprovalOnly bool
+	Banner       *models.ClanBannerEdit
 }
 
 func (s *ClanService) GetPublicClans(viewerID int, search, category, sortBy string) ([]*models.Clan, error) {
@@ -493,29 +495,28 @@ func (s *ClanService) UpdateClan(clanID, actorID int, isAdmin bool, input ClanIn
 	if err := moderateText(name, description, tag); err != nil {
 		return nil, err
 	}
-	if err := s.clanRepo.UpdateClanProfile(clan.ID, name, slug, description, category, color, tag, tagColor, input.ApprovalOnly); err != nil {
+	if err := s.clanRepo.UpdateClanProfile(clan.ID, name, slug, description, category, color, tag, tagColor, input.ApprovalOnly, input.Banner); err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
 			return nil, errors.New("that clan name is already taken")
 		}
 		return nil, err
 	}
 
-	updated, err := s.clanRepo.GetByID(clan.ID, actorID)
-	if err != nil {
-		return nil, err
+	clan.Name = name
+	clan.Slug = slug
+	clan.Description = description
+	clan.Category = category
+	clan.Color = color
+	clan.Tag = tag
+	clan.TagColor = tagColor
+	clan.ApprovalOnly = input.ApprovalOnly
+	if input.Banner != nil {
+		clan.BannerPending = input.Banner.UploadURL
+		if input.Banner.UploadURL == "" {
+			clan.Banner = ""
+		}
 	}
-	if updated == nil {
-		updated = clan
-		updated.Name = name
-		updated.Slug = slug
-		updated.Description = description
-		updated.Category = category
-		updated.Color = color
-		updated.Tag = tag
-		updated.TagColor = tagColor
-		updated.ApprovalOnly = input.ApprovalOnly
-	}
-	return updated, nil
+	return clan, nil
 }
 
 func (s *ClanService) SetClanIcon(clanID, actorID int, isAdmin bool, icon string) error {
@@ -542,18 +543,11 @@ func (s *ClanService) SetClanPendingBanner(clanID, actorID int, isAdmin bool, ba
 	return s.clanRepo.SetClanPendingBanner(clanID, strings.TrimSpace(banner))
 }
 
-func (s *ClanService) ApproveClanMedia(clanID int, kind string) (string, error) {
+func (s *ClanService) ReviewClanMedia(clanID int, kind, expected string, approve bool) (string, error) {
 	if s.clanRepo == nil {
 		return "", errors.New("clan service unavailable")
 	}
-	return s.clanRepo.ApproveClanMedia(clanID, kind)
-}
-
-func (s *ClanService) RejectClanMedia(clanID int, kind string) (string, error) {
-	if s.clanRepo == nil {
-		return "", errors.New("clan service unavailable")
-	}
-	return s.clanRepo.RejectClanMedia(clanID, kind)
+	return s.clanRepo.ReviewClanMedia(clanID, kind, expected, approve)
 }
 
 func (s *ClanService) GetPendingMediaClans(page, limit int) ([]*models.Clan, int, error) {

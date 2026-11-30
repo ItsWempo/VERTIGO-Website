@@ -4,9 +4,9 @@ import (
 	"log"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 const gamesPreviewTitle = "RaveEngine is almost here"
@@ -30,7 +30,7 @@ func GamesPreviewPage(c fiber.Ctx) error {
 	c.Set("Cache-Control", "no-store")
 	c.Vary("HX-Request")
 	return Render(c, "pages/games_preview", fiber.Map{
-		"Title":        gamesPreviewTitle + " - VERTEXIA",
+		"Title":        gamesPreviewTitle + " - WEMPOTEXIA",
 		"Heading":      gamesPreviewTitle,
 		"Partial":      c.Get("HX-Request") == "true",
 		"Games":        games,

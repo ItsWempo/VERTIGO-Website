@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type MusicService struct {

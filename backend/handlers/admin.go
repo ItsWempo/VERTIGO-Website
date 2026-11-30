@@ -13,11 +13,11 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/mem"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/database"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/database"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/service"
 )
 
 var startTime = time.Now()
@@ -50,7 +50,7 @@ type AdminRoleOption struct {
 
 var adminRoleOptions = func() []AdminRoleOption {
 	powers := []int{models.PowerMember, models.PowerAssetCreator, models.PowerTrainee, models.PowerModerator,
-		models.PowerHeadManager, models.PowerVertexiaTeam, models.PowerOwner}
+		models.PowerHeadManager, models.PowerWempotexiaTeam, models.PowerOwner}
 	options := make([]AdminRoleOption, 0, len(powers))
 	for _, power := range powers {
 		options = append(options, AdminRoleOption{Power: power, Label: models.RoleDisplayName(power)})
@@ -316,7 +316,7 @@ func formatUserForAdmin(u *models.User, adminPower int) AdminUserView {
 		view.LastOnline = "---"
 	}
 
-	if adminPower >= models.PowerVertexiaTeam {
+	if adminPower >= models.PowerWempotexiaTeam {
 		view.Unikey = u.Unikey
 	} else {
 		view.Unikey = "[Protected]"
@@ -519,7 +519,7 @@ func renderAdminIndex(c fiber.Ctx, promoForm *adminPromoForm) error {
 
 	filterEnabled, filterSettingsErr := service.SubmissionFilterEnabled(c.Context())
 	return Render(c, "pages/admin", fiber.Map{
-		"Title":               "Admin - VERTEXIA",
+		"Title":               "Admin - WEMPOTEXIA",
 		"AdminUser":           user,
 		"RoleName":            user.RoleName(),
 		"RoleDisplayName":     user.RoleDisplayName(),
@@ -631,7 +631,7 @@ func renderAdminUser(c fiber.Ctx, banForm *adminBanForm) error {
 	}
 
 	return Render(c, "pages/admin_user", fiber.Map{
-		"Title":           fmt.Sprintf("Admin - User #%d - VERTEXIA", targetUser.ID),
+		"Title":           fmt.Sprintf("Admin - User #%d - WEMPOTEXIA", targetUser.ID),
 		"AdminUser":       adminUser,
 		"TargetUser":      userView,
 		"ModHistory":      historyViews,

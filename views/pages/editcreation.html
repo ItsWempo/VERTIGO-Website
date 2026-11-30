@@ -42,7 +42,7 @@
                                     </div>
                                     {{if .FileAccept}}
                                     <div class="crtfld">
-                                        <label class="crtlbl" for="creationEditFile">Asset File</label>
+                                        <label class="crtlbl" for="creationEditFile">{{.FileLabel}}</label>
                                         <label class="crtupload">
                                             <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
                                             <span class="crtupmsg">Choose a replacement file</span>
@@ -53,7 +53,7 @@
                                     </div>
                                     {{if .TextureAccept}}
                                     <div class="crtfld">
-                                        <label class="crtlbl" for="creationEditTexture">Mesh Texture</label>
+                                        <label class="crtlbl" for="creationEditTexture">{{.TextureLabel}}</label>
                                         <label class="crtupload">
                                             <i class="fa-solid fa-image" aria-hidden="true"></i>
                                             <span class="crtupmsg">Choose a new texture</span>
@@ -69,8 +69,9 @@
                                         {{end}}
                                     </div>
                                     {{end}}
-                                    <small class="shpitm-price-note" id="creationEditFileNote">Changing a file sends this asset back for approval.</small>
-                                    {{else if .ViewPath}}
+                                    <small class="shpitm-price-note" id="creationEditFileNote">{{if .ViewPath}}Changing a file takes this item off sale until it’s approved again.{{else}}Changing a file sends this asset back for approval.{{end}}</small>
+                                    {{end}}
+                                    {{if .ViewPath}}
                                     <div class="crtfld">
                                         <label class="crtlbl" for="creationEditVertices">Price in Vertices</label>
                                         <div class="setinbox">

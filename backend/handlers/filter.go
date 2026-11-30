@@ -9,9 +9,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
-	filtersvc "vertexia-frontend/backend/service/filter"
+	"wempotexia-frontend/backend/models"
+	filtersvc "wempotexia-frontend/backend/service/filter"
+	"wempotexiav-frontend/backend/service"
 )
 
 const filterTestMaxContent = filtersvc.MaxContentRunes

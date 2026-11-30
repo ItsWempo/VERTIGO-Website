@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type BannerRepository struct {

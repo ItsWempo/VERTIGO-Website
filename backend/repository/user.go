@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/models"
 )
 
 var ErrRegistrationIPLimit = errors.New("registration IP limit reached")
@@ -458,8 +458,8 @@ func (r *UserRepository) GetForumActivityCounts(userID int) (threads, replies in
 		return 0, 0, errors.New("database connection or user unavailable")
 	}
 	err = r.db.QueryRow(`SELECT
-		(SELECT COUNT(*) FROM forum_threads WHERE user_id = ?),
-		(SELECT COUNT(*) FROM forum_replies WHERE user_id = ?)`,
+	(SELECT COUNT(*) FROM forum_threads WHERE user_id = ?),
+			    (SELECT COUNT(*) FROM forum_replies WHERE user_id = ?)`,
 		userID, userID).Scan(&threads, &replies)
 	return threads, replies, err
 }
@@ -503,12 +503,12 @@ func (r *UserRepository) GetFollowList(userID int, followers bool) ([]*models.Fr
 		return nil, errors.New("database connection is offline")
 	}
 	query := `SELECT u.id, u.username, COALESCE(NULLIF(u.displayname, ''), u.username)
-		FROM followers f JOIN users u ON u.id = f.following_id
-		WHERE f.follower_id = ? ORDER BY u.username ASC, u.id ASC`
+	FROM followers f JOIN users u ON u.id = f.following_id
+	WHERE f.follower_id = ? ORDER BY u.username ASC, u.id ASC`
 	if followers {
 		query = `SELECT u.id, u.username, COALESCE(NULLIF(u.displayname, ''), u.username)
-			FROM followers f JOIN users u ON u.id = f.follower_id
-			WHERE f.following_id = ? ORDER BY u.username ASC, u.id ASC`
+		FROM followers f JOIN users u ON u.id = f.follower_id
+		WHERE f.following_id = ? ORDER BY u.username ASC, u.id ASC`
 	}
 	rows, err := r.db.Query(query, userID)
 	if err != nil {
@@ -558,41 +558,47 @@ func (r *UserRepository) ChangeUsername(userID int, oldUsername, newUsername str
 	if err != nil {
 		return err
 	}
-	var uID, bucks int
-	err = tx.QueryRow("SELECT id, bucks FROM users WHERE username = ? FOR UPDATE", oldUsername).Scan(&uID, &bucks)
-	if err != nil {
-		tx.Rollback()
+	defer tx.Rollback()
+	var bucks int
+	err = tx.QueryRow("SELECT bucks FROM users WHERE id = ? AND username = ? FOR UPDATE", userID, oldUsername).Scan(&bucks)
+	if errors.Is(err, sql.ErrNoRows) {
 		return errors.New("User not found")
 	}
+	if err != nil {
+		return err
+	}
 	if bucks < cost {
-		tx.Rollback()
 		return errors.New("You do not have enough Vertices (requires 100)")
 	}
 	var exists bool
-	_ = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", newUsername).Scan(&exists)
-	if exists {
-		tx.Rollback()
-		return errors.New("Username is already taken")
+	if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)
+		OR EXISTS(SELECT 1 FROM oldusernames WHERE ousername = ? AND uid != ?)`, newUsername, newUsername, userID).Scan(&exists); err != nil {
+		return err
 	}
-	_ = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM oldusernames WHERE ousername = ?)", newUsername).Scan(&exists)
 	if exists {
-		tx.Rollback()
 		return errors.New("Username is already taken")
 	}
 	if !config.RateLimitsDisabled() {
 		var rateLimitCount int
-		_ = tx.QueryRow("SELECT COUNT(*) FROM oldusernames WHERE uid = ? AND creation_date > NOW() - INTERVAL 3 DAY", uID).Scan(&rateLimitCount)
+		if err := tx.QueryRow("SELECT COUNT(*) FROM oldusernames WHERE uid = ? AND creation_date > NOW() - INTERVAL 3 DAY", userID).Scan(&rateLimitCount); err != nil {
+			return err
+		}
 		if rateLimitCount >= 2 {
-			tx.Rollback()
 			return errors.New("You can only change your username 2 times every 3 days")
 		}
 	}
-	if _, err := tx.Exec("UPDATE users SET username = ?, bucks = bucks - ? WHERE id = ?", newUsername, cost, uID); err != nil {
-		tx.Rollback()
+	if _, err := tx.Exec("UPDATE users SET username = ?, bucks = bucks - ? WHERE id = ?", newUsername, cost, userID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec("INSERT INTO oldusernames (uid, ousername) VALUES (?, ?)", uID, oldUsername); err != nil {
-		tx.Rollback()
+	if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM oldusernames WHERE ousername = ? AND uid = ?)", oldUsername, userID).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		_, err = tx.Exec("UPDATE oldusernames SET creation_date = NOW() WHERE uid = ? AND ousername = ?", userID, oldUsername)
+	} else {
+		_, err = tx.Exec("INSERT INTO oldusernames (uid, ousername) VALUES (?, ?)", userID, oldUsername)
+	}
+	if err != nil {
 		return err
 	}
 	return tx.Commit()

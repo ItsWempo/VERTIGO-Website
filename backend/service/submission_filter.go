@@ -9,9 +9,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/repository"
-	filtersvc "vertexia-frontend/backend/service/filter"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/repository"
+	filtersvc "wempotexia-frontend/backend/service/filter"
 )
 
 var (

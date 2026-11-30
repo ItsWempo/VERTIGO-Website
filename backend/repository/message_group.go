@@ -6,7 +6,7 @@ import (
 	"errors"
 	"slices"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func (r *MessageRepository) groupSummaries(ctx context.Context, viewer int) ([]models.MessageGroupSummary, error) {

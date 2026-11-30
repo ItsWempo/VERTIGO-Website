@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 type AvatarService struct {
@@ -33,9 +33,18 @@ func AvatarHeadPath(userID int) string {
 	return filepath.Join("uploads", "av", strconv.Itoa(userID)+"_head.png")
 }
 
+func AvatarRevisionCacheDir(userID int) string {
+	return filepath.Join("uploads", "av", "revisions", strconv.Itoa(userID))
+}
+
+func OutfitRevisionCacheDir(outfitID int) string {
+	return filepath.Join("static", "renders", "outfits", "revisions", strconv.Itoa(outfitID))
+}
+
 func (s *AvatarService) InvalidateRenderCache(userID int) {
 	_ = os.Remove(AvatarFullPath(userID))
 	_ = os.Remove(AvatarHeadPath(userID))
+	_ = os.RemoveAll(AvatarRevisionCacheDir(userID))
 }
 
 func (s *AvatarService) GetAvatar(userID int) (*models.Avatar, error) {
@@ -137,6 +146,7 @@ func (s *AvatarService) DeleteOutfit(userID, outfitID int) error {
 	}
 	err := s.avatarRepo.DeleteOutfit(userID, outfitID)
 	if err == nil {
+		_ = os.RemoveAll(OutfitRevisionCacheDir(outfitID))
 		_ = os.Remove(filepath.Join("static", "renders", "outfits", fmt.Sprintf("%d.png", outfitID)))
 	}
 	return err

@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/service"
 )
 
 func extractGameFilter(c fiber.Ctx) *models.GameFilter {
@@ -100,7 +100,7 @@ func PlayGet(c fiber.Ctx) error {
 	browsing := filter.Search != "" || normGenre != "all" || filter.Creator != "" || filter.Sort != "popular"
 
 	return Render(c, "pages/play", fiber.Map{
-		"Title":         "Play - VERTEXIA",
+		"Title":         "Play - WEMPOTEXIA",
 		"Popular":       popular,
 		"TopPlaying":    topPlaying,
 		"Newest":        newest,
@@ -159,7 +159,7 @@ func GameDetailGet(c fiber.Ctx) error {
 		viewerRating, _ = service.Game.GetUserRating(viewerID, gameID)
 	}
 	return Render(c, "pages/game", fiber.Map{
-		"Title":        game.Name + " - VERTEXIA",
+		"Title":        game.Name + " - WEMPOTEXIA",
 		"Game":         game,
 		"Related":      related,
 		"CreatorID":    creatorID,

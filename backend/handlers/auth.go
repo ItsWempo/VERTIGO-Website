@@ -9,8 +9,8 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
-	"vertexia-frontend/backend/config"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/config"
+	"wempotexia-frontend/backend/service"
 )
 
 func registerErrorField(msg string) string {
@@ -53,7 +53,7 @@ func SetHashedCookie(c fiber.Ctx, userID int) {
 	}
 
 	cookie := &fiber.Cookie{
-		Name:     "vertexia_remember",
+		Name:     "wempotexia_remember",
 		Value:    encodedToken,
 		Expires:  time.Now().Add(30 * 24 * time.Hour),
 		HTTPOnly: true,
@@ -87,7 +87,7 @@ func LoginGet(c fiber.Ctx) error {
 		return c.Redirect().To("/")
 	}
 	return Render(c, "pages/login", fiber.Map{
-		"Title": "Log In - VERTEXIA",
+		"Title": "Log In - WEMPOTEXIA",
 		"Next":  c.Query("next"),
 	}, "layouts/main")
 }
@@ -120,7 +120,7 @@ func LoginPost(c fiber.Ctx) error {
 	altchaPayload := c.FormValue("altcha")
 	if err := service.Auth.VerifyAltcha(altchaPayload); err != nil {
 		return Render(c, "pages/login", fiber.Map{
-			"Title":      "Log In - VERTEXIA",
+			"Title":      "Log In - WEMPOTEXIA",
 			"Error":      err.Error(),
 			"ErrorField": loginErrorField(err.Error()),
 		}, "layouts/main")
@@ -135,7 +135,7 @@ func LoginPost(c fiber.Ctx) error {
 
 	if identifier == "" || password == "" {
 		return Render(c, "pages/login", fiber.Map{
-			"Title":      "Log In - VERTEXIA",
+			"Title":      "Log In - WEMPOTEXIA",
 			"Error":      "Username/Email and Password are required",
 			"ErrorField": "credentials",
 			"Next":       next,
@@ -145,7 +145,7 @@ func LoginPost(c fiber.Ctx) error {
 	user, ban, err := service.Auth.AuthenticateUser(identifier, password)
 	if err != nil {
 		return Render(c, "pages/login", fiber.Map{
-			"Title":      "Log In - VERTEXIA",
+			"Title":      "Log In - WEMPOTEXIA",
 			"Error":      err.Error(),
 			"ErrorField": loginErrorField(err.Error()),
 			"Next":       next,
@@ -181,7 +181,7 @@ func RegisterGet(c fiber.Ctx) error {
 		userCount, _ = service.User.GetUserCount()
 	}
 	return Render(c, "pages/register", fiber.Map{
-		"Title":     "Register - VERTEXIA",
+		"Title":     "Register - WEMPOTEXIA",
 		"UserCount": userCount,
 		"Next":      c.Query("next"),
 	}, "layouts/main")
@@ -210,7 +210,7 @@ func RegisterPost(c fiber.Ctx) error {
 	ageConfirmed := c.FormValue("age_confirmed") == "1"
 	termsAccepted := c.FormValue("terms_accepted") == "1"
 	data := fiber.Map{
-		"Title":         "Register - VERTEXIA",
+		"Title":         "Register - WEMPOTEXIA",
 		"UserCount":     userCount,
 		"Next":          next,
 		"AgeConfirmed":  ageConfirmed,
@@ -267,13 +267,13 @@ func Logout(c fiber.Ctx) error {
 		_ = sess.Destroy()
 	}
 
-	cookieVal := c.Cookies("vertexia_remember")
+	cookieVal := c.Cookies("wempotexia_remember")
 	if cookieVal != "" && service.Auth != nil {
 		service.Auth.RevokeRememberToken(cookieVal)
 	}
 
 	cookie := &fiber.Cookie{
-		Name:     "vertexia_remember",
+		Name:     "wempotexia_remember",
 		Value:    "",
 		Expires:  time.Now().Add(-24 * time.Hour),
 		HTTPOnly: true,

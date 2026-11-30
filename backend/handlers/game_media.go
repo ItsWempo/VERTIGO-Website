@@ -11,7 +11,7 @@ import (
 	"sync"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/service"
 )
 
 var gameMediaPendingDir = "./uploads/game_media_pending"

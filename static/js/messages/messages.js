@@ -1,6 +1,6 @@
 (function () {
-    if (window.vertexiaMessagesLoaded) return;
-    window.vertexiaMessagesLoaded = true;
+    if (window.wempotexiaMessagesLoaded) return;
+    window.wempotexiaMessagesLoaded = true;
 
     const api = '/api/v1/messages';
     const avatarFallback = '/static/useful/temp/pfp.png';
@@ -262,7 +262,7 @@
             socket.addEventListener('message', event => {
                 if (event.data === 'update') {
                     refreshCounts();
-                    document.dispatchEvent(new Event('vertexia:messages-update'));
+                    document.dispatchEvent(new Event('wempotexia:messages-update'));
                 } else {
                     showNotification(live, event.data);
                 }
@@ -1001,7 +1001,7 @@
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) sync();
         }, {signal});
-        document.addEventListener('vertexia:messages-update', sync, {signal});
+        document.addEventListener('wempotexia:messages-update', sync, {signal});
 
         const poll = setInterval(() => {
             if (!document.hidden && (liveNavbar?.socket.readyState !== WebSocket.OPEN || Date.now() - syncedAt > 20000)) sync();

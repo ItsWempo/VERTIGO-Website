@@ -14,7 +14,6 @@ var (
 	ErrTradeTerms       = errors.New("Choose up to six Specials per side and enter whole amounts of Vertices.")
 	ErrTradeEmpty       = errors.New("Choose a Special or add Vertices to the offer.")
 	ErrTradeCopy        = errors.New("One or more Specials in this offer are no longer available.")
-	ErrTradeDuplicate   = errors.New("One side already owns a Special it would receive.")
 	ErrTradeFunds       = errors.New("One side does not have enough Vertices for this offer.")
 	ErrTradeBalance     = errors.New("This trade would exceed one side's Vertices balance limit.")
 	ErrTradeClosed      = errors.New("This offer is no longer open.")

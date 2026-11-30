@@ -11,10 +11,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/database"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/database"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/service"
 )
 
 type reportReason struct{ Value, Label string }

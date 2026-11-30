@@ -10,7 +10,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/template/html/v3"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 func TestCollectionsTemplate(t *testing.T) {
@@ -89,7 +89,10 @@ func TestCreationEditFileFields(t *testing.T) {
 		{"image", creationEdit{FileAccept: ".png"}, []string{`name="file"`}},
 		{"mesh", creationEdit{FileAccept: ".obj", TextureAccept: ".png", HasTexture: true},
 			[]string{`name="file"`, `name="texture"`, `name="remove_texture"`}},
-		{"shop item", creationEdit{ViewPath: "/shop/item/1"}, nil},
+		{"shop clothing", creationEdit{ViewPath: "/shop/item/1", FileAccept: "image/png,image/jpeg"},
+			[]string{`name="file"`, `name="bucks"`, `name="bits"`}},
+		{"shop hat", creationEdit{ViewPath: "/shop/item/1", FileAccept: ".obj", TextureAccept: "image/png,image/jpeg"},
+			[]string{`name="file"`, `name="texture"`, `name="bucks"`, `name="bits"`}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out bytes.Buffer
@@ -100,7 +103,7 @@ func TestCreationEditFileFields(t *testing.T) {
 			if got := strings.Contains(rendered, `enctype="multipart/form-data"`); got != (len(tc.want) > 0) {
 				t.Errorf("multipart form = %t, want %t", got, len(tc.want) > 0)
 			}
-			for _, field := range []string{`name="file"`, `name="texture"`, `name="remove_texture"`} {
+			for _, field := range []string{`name="file"`, `name="texture"`, `name="remove_texture"`, `name="bucks"`, `name="bits"`} {
 				want := slices.Contains(tc.want, field)
 				if got := strings.Contains(rendered, field); got != want {
 					t.Errorf("%s present = %t, want %t", field, got, want)

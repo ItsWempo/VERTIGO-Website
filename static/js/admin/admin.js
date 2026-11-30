@@ -27,11 +27,11 @@ if (typeof window.escapeHTML !== 'function') {
     window.escapeHTML = function(str) {
         if (!str) return '';
         return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
     };
 }
 
@@ -138,16 +138,16 @@ class AdminMeshViewer {
         this.spinner.style.zIndex = '10';
         this.spinner.style.pointerEvents = 'none';
         this.spinner.innerHTML = `
-            <svg class="dmspn" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                <rect class="sq sq-1" x="43" y="7" width="14" height="14"/>
-                <rect class="sq sq-2" x="25" y="25" width="14" height="14"/>
-                <rect class="sq sq-3" x="7" y="43" width="14" height="14"/>
-                <rect class="sq sq-4" x="25" y="61" width="14" height="14"/>
-                <rect class="sq sq-5" x="43" y="79" width="14" height="14"/>
-                <rect class="sq sq-6" x="61" y="61" width="14" height="14"/>
-                <rect class="sq sq-7" x="79" y="43" width="14" height="14"/>
-                <rect class="sq sq-8" x="61" y="25" width="14" height="14"/>
-            </svg>
+        <svg class="dmspn" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect class="sq sq-1" x="43" y="7" width="14" height="14"/>
+        <rect class="sq sq-2" x="25" y="25" width="14" height="14"/>
+        <rect class="sq sq-3" x="7" y="43" width="14" height="14"/>
+        <rect class="sq sq-4" x="25" y="61" width="14" height="14"/>
+        <rect class="sq sq-5" x="43" y="79" width="14" height="14"/>
+        <rect class="sq sq-6" x="61" y="61" width="14" height="14"/>
+        <rect class="sq sq-7" x="79" y="43" width="14" height="14"/>
+        <rect class="sq sq-8" x="61" y="25" width="14" height="14"/>
+        </svg>
         `;
         this.container.appendChild(this.spinner);
     }
@@ -174,7 +174,7 @@ class AdminMeshViewer {
         if (this.isDestroyed) return;
 
         const isGLB = this.filePath.toLowerCase().endsWith('.glb') ||
-            (arrayBuffer.byteLength >= 4 && new Uint32Array(arrayBuffer.slice(0, 4))[0] === 0x46546C67);
+        (arrayBuffer.byteLength >= 4 && new Uint32Array(arrayBuffer.slice(0, 4))[0] === 0x46546C67);
 
         let model;
         if (isGLB) {
@@ -466,7 +466,7 @@ window.updateAdminUrl = function(tabName, after) {
 };
 
 const isAdminTabClick = event => event.button === 0 &&
-    !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 
 const loadAdminImageQueue = async (panel, href) => {
     const queue = panel.querySelector('[data-admin-image-queue]');
@@ -622,28 +622,28 @@ const updateLiveUptime = () => {
 
 const pollAdminStatus = () => {
     fetch('/api/v1/admin/status')
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            const cpuEl = document.getElementById('admCpuUsage');
-            if (cpuEl) cpuEl.textContent = data.cpu_usage;
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        const cpuEl = document.getElementById('admCpuUsage');
+        if (cpuEl) cpuEl.textContent = data.cpu_usage;
 
-            const allocEl = document.getElementById('admMemAlloc');
-            if (allocEl) allocEl.textContent = data.mem_alloc;
+        const allocEl = document.getElementById('admMemAlloc');
+        if (allocEl) allocEl.textContent = data.mem_alloc;
 
-            const sysEl = document.getElementById('admMemSys');
-            if (sysEl) sysEl.textContent = data.mem_sys;
+        const sysEl = document.getElementById('admMemSys');
+        if (sysEl) sysEl.textContent = data.mem_sys;
 
-            const hostEl = document.getElementById('admHostMem');
-            if (hostEl) hostEl.textContent = `${data.sys_mem_used} / ${data.sys_mem_total} (${data.sys_mem_pct})`;
+        const hostEl = document.getElementById('admHostMem');
+        if (hostEl) hostEl.textContent = `${data.sys_mem_used} / ${data.sys_mem_total} (${data.sys_mem_pct})`;
 
-            const goEl = document.getElementById('admGoroutines');
-            if (goEl) goEl.textContent = data.goroutines;
+        const goEl = document.getElementById('admGoroutines');
+        if (goEl) goEl.textContent = data.goroutines;
 
-            const gcEl = document.getElementById('admGcCycles');
-            if (gcEl) gcEl.textContent = data.gc_cycles;
-        })
-        .catch(() => {});
+        const gcEl = document.getElementById('admGcCycles');
+        if (gcEl) gcEl.textContent = data.gc_cycles;
+    })
+    .catch(() => {});
     const serversTab = document.getElementById('tab-servers');
     if (serversTab && serversTab.classList.contains('active') && window.fetchAdminGServers) {
         window.fetchAdminGServers();
@@ -661,12 +661,12 @@ window.fetchAdminUsers = function(page = 1) {
     if (!grid) return;
 
     fetch(`/api/v1/admin/users?q=${encodeURIComponent(q)}&role=${role}&page=${page}&limit=15`)
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminUserTable(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminUserTable(data);
+    })
+    .catch(() => {});
 };
 
 window.renderAdminUserTable = function(data) {
@@ -692,47 +692,47 @@ window.renderAdminUserTable = function(data) {
     let html = '';
     const csrf = window.escapeHTML(grid.dataset.csrf || '');
     data.users.forEach(u => {
-        const roleClass = u.role_name === 'head manager' ? 'head-manager' : (u.role_name === 'vertexia-team' ? 'vertexia-team' : u.role_name);
+        const roleClass = u.role_name === 'head manager' ? 'head-manager' : (u.role_name === 'wempotexia-team' ? 'wempotexia-team' : u.role_name);
         const safeUsername = window.escapeHTML(u.username);
         const safeDisplayName = window.escapeHTML(u.display_name);
         const options = u.promotion_roles?.map(role =>
-            `<option value="${Number(role.power)}">${window.escapeHTML(role.label)}</option>`).join('');
+        `<option value="${Number(role.power)}">${window.escapeHTML(role.label)}</option>`).join('');
 
         html += `
-            <div class="frncrd">
-                <div class="frntop">
-                    <a href="/user/${u.id}" hx-get="/user/${u.id}" hx-target="body" hx-push-url="true" class="frnavt">
-                        <img src="/api/v1/avatar/headshot/${u.id}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="${safeUsername}">
-                    </a>
-                    <div class="frndtl">
-                        <a href="/user/${u.id}" hx-get="/user/${u.id}" hx-target="body" hx-push-url="true" class="frndn">${safeDisplayName}</a>
-                        <span class="frnun">@${safeUsername} • #${u.id}</span>
-                    </div>
-                </div>
-                <div class="adm-crdmeta">
-                    <span class="adm-badge adm-badge-${roleClass}">${window.escapeHTML(u.role_display)}</span>
-                    <span>Joined ${u.creation_date}</span>
-                </div>
-                <div class="frnact">
-                    <button type="button" class="primary hpyprim hpyinl hpysm" onclick="window.viewAdminUser(${u.id})">
-                        <span>View User</span>
-                    </button>
-                </div>
-                ${options && csrf ? `
-                    <form class="frnact adm-promotion" method="post" action="/admin/users/${u.id}/promote" hx-boost="false"
-                        data-username="${safeUsername}" onsubmit="return confirm('Promote @' + this.dataset.username + ' to ' + this.elements.role.selectedOptions[0].textContent + '?')">
-                        <input type="hidden" name="csrf" value="${csrf}">
-                        <select name="role" class="adm-select" aria-label="Role for @${safeUsername}" required>
-                            <option value="" selected disabled>Select role</option>
-                            ${options}
-                        </select>
-                        <button type="submit" class="primary hpywrn hpyinl hpysm" aria-label="Promote @${safeUsername}">
-                            <span>Promote</span>
-                        </button>
-                    </form>
-                ` : ''}
+        <div class="frncrd">
+        <div class="frntop">
+        <a href="/user/${u.id}" hx-get="/user/${u.id}" hx-target="body" hx-push-url="true" class="frnavt">
+        <img src="/api/v1/avatar/headshot/${u.id}.png" onerror="this.src='/static/useful/temp/pfp.png';" alt="${safeUsername}">
+        </a>
+        <div class="frndtl">
+        <a href="/user/${u.id}" hx-get="/user/${u.id}" hx-target="body" hx-push-url="true" class="frndn">${safeDisplayName}</a>
+        <span class="frnun">@${safeUsername} • #${u.id}</span>
+        </div>
+        </div>
+        <div class="adm-crdmeta">
+        <span class="adm-badge adm-badge-${roleClass}">${window.escapeHTML(u.role_display)}</span>
+        <span>Joined ${u.creation_date}</span>
+        </div>
+        <div class="frnact">
+        <button type="button" class="primary hpyprim hpyinl hpysm" onclick="window.viewAdminUser(${u.id})">
+        <span>View User</span>
+        </button>
+        </div>
+        ${options && csrf ? `
+            <form class="frnact adm-promotion" method="post" action="/admin/users/${u.id}/promote" hx-boost="false"
+            data-username="${safeUsername}" onsubmit="return confirm('Promote @' + this.dataset.username + ' to ' + this.elements.role.selectedOptions[0].textContent + '?')">
+            <input type="hidden" name="csrf" value="${csrf}">
+            <select name="role" class="adm-select" aria-label="Role for @${safeUsername}" required>
+            <option value="" selected disabled>Select role</option>
+            ${options}
+            </select>
+            <button type="submit" class="primary hpywrn hpyinl hpysm" aria-label="Promote @${safeUsername}">
+            <span>Promote</span>
+            </button>
+            </form>
+            ` : ''}
             </div>
-        `;
+            `;
     });
 
     grid.innerHTML = html;
@@ -763,12 +763,12 @@ window.fetchAdminLogs = function(page = 1) {
     if (!body) return;
 
     fetch(`/api/v1/admin/logs?page=${page}&limit=15`)
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminLogsTable(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminLogsTable(data);
+    })
+    .catch(() => {});
 };
 
 window.renderAdminLogsTable = function(data) {
@@ -794,19 +794,19 @@ window.renderAdminLogsTable = function(data) {
     let html = '';
     data.logs.forEach(log => {
         const statusHtml = log.status === 'active'
-            ? `<span class="adm-stat"><span class="adm-ind adm-ind-offline"></span>${window.escapeHTML(log.status_label)}</span>`
-            : `<span class="adm-stat"><span class="adm-ind adm-ind-online"></span>${window.escapeHTML(log.status_label)}</span>`;
+        ? `<span class="adm-stat"><span class="adm-ind adm-ind-offline"></span>${window.escapeHTML(log.status_label)}</span>`
+        : `<span class="adm-stat"><span class="adm-ind adm-ind-online"></span>${window.escapeHTML(log.status_label)}</span>`;
 
         html += `
-            <tr>
-                <td>#${log.id}</td>
-                <td>${window.escapeHTML(log.admin_name)}</td>
-                <td><strong class="adm-act">${window.escapeHTML(log.action_label)}</strong></td>
-                <td>@${window.escapeHTML(log.target_name)} #${log.target_id}</td>
-                <td>${window.escapeHTML(log.reason)}</td>
-                <td>${statusHtml}</td>
-                <td>${window.escapeHTML(log.date)}</td>
-            </tr>
+        <tr>
+        <td>#${log.id}</td>
+        <td>${window.escapeHTML(log.admin_name)}</td>
+        <td><strong class="adm-act">${window.escapeHTML(log.action_label)}</strong></td>
+        <td>@${window.escapeHTML(log.target_name)} #${log.target_id}</td>
+        <td>${window.escapeHTML(log.reason)}</td>
+        <td>${statusHtml}</td>
+        <td>${window.escapeHTML(log.date)}</td>
+        </tr>
         `;
     });
 
@@ -848,12 +848,12 @@ window.fetchAdminAssets = function(page = 1) {
     if (!grid) return;
 
     fetch(`/api/v1/admin/assets?category=${encodeURIComponent(category)}&page=${page}&limit=12`)
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminAssets(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminAssets(data);
+    })
+    .catch(() => {});
 };
 
 window.renderAdminAssets = function(data) {
@@ -901,47 +901,47 @@ window.renderAdminAssets = function(data) {
             preview = `<img src="/api/v1/assets/${asset.id}/file?revision=${revision}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">`;
         } else if (asset.type === 'sound') {
             preview = `
-                <div class="adm-audio-wrap">
-                    <i class="fa-solid fa-music adm-audio-ico"></i>
-                    <audio controls src="/api/v1/assets/${asset.id}/file?revision=${revision}" class="adm-audio-player"></audio>
-                </div>
+            <div class="adm-audio-wrap">
+            <i class="fa-solid fa-music adm-audio-ico"></i>
+            <audio controls src="/api/v1/assets/${asset.id}/file?revision=${revision}" class="adm-audio-player"></audio>
+            </div>
             `;
         } else {
             preview = `
-                <img src="/api/v1/assets/${asset.id}/render?revision=${revision}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
-                <button type="button" class="adm-3d-toggle-btn" data-filepath="${safeFilePath}" onclick="window.toggleAdminMesh3D(${asset.id}, this)" title="3D Preview">
-                    <i class="fa-solid fa-cube"></i>
-                    <span>3D</span>
-                </button>
+            <img src="/api/v1/assets/${asset.id}/render?revision=${revision}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
+            <button type="button" class="adm-3d-toggle-btn" data-filepath="${safeFilePath}" onclick="window.toggleAdminMesh3D(${asset.id}, this)" title="3D Preview">
+            <i class="fa-solid fa-cube"></i>
+            <span>3D</span>
+            </button>
             `;
         }
 
         html += `
-            <div class="adm-card" data-id="${asset.id}" data-revision="${revision}">
-                <div class="adm-cardhdr">
-                    <h3 class="adm-cardttl"><i class="fa-solid ${typeIcon}"></i><span>${safeName}</span></h3>
-                    <span class="adm-badge adm-badge-${asset.type}">${safeTypeName}</span>
-                </div>
-                <div class="adm-rendcrd">
-                    ${preview}
-                </div>
-                <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${asset.uid}" hx-get="/user/${asset.uid}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
-                    <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
-                    ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
-                </div>
-                <div class="adm-modbtns">
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminAsset(${asset.id}, this.closest('.adm-card').dataset.revision, 'approve')">
-                        <span>Approve</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" onclick="window.promptRejectAsset(${asset.id}, this.closest('.adm-card').dataset.revision, this.dataset.name)">
-                        <span>Reject</span>
-                    </button>
-                    <a href="/api/v1/assets/${asset.id}/file?revision=${revision}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
-                        <span>Download</span>
-                    </a>
-                </div>
-            </div>
+        <div class="adm-card" data-id="${asset.id}" data-revision="${revision}">
+        <div class="adm-cardhdr">
+        <h3 class="adm-cardttl"><i class="fa-solid ${typeIcon}"></i><span>${safeName}</span></h3>
+        <span class="adm-badge adm-badge-${asset.type}">${safeTypeName}</span>
+        </div>
+        <div class="adm-rendcrd">
+        ${preview}
+        </div>
+        <div class="adm-rowlst">
+        <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${asset.uid}" hx-get="/user/${asset.uid}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+        <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
+        ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
+        </div>
+        <div class="adm-modbtns">
+        <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminAsset(${asset.id}, this.closest('.adm-card').dataset.revision, 'approve')">
+        <span>Approve</span>
+        </button>
+        <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" onclick="window.promptRejectAsset(${asset.id}, this.closest('.adm-card').dataset.revision, this.dataset.name)">
+        <span>Reject</span>
+        </button>
+        <a href="/api/v1/assets/${asset.id}/file?revision=${revision}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
+        <span>Download</span>
+        </a>
+        </div>
+        </div>
         `;
     });
 
@@ -960,22 +960,22 @@ window.promptRejectAsset = function(id, revision, name) {
         window.showModal({
             title: 'Reject Asset',
             subtitle: `Asset #${id} (${safeName})`,
-            body: `
-                <form action="javascript:void(0);" data-revision="${window.escapeHTML(revision)}" onsubmit="window.confirmRejectAsset(${id}, this.dataset.revision, event)" style="display: flex; flex-direction: column; gap: 12px;">
-                    <label class="adm-lbl" style="color: #3D3D3D !important; font-weight: 500;">Rejection Reason (optional):</label>
-                    <div class="setinbox">
-                        <input type="text" id="admRejectModalNote" class="setin" placeholder="Reason for rejection" maxlength="500" autocomplete="off">
-                    </div>
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-                        <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
-                            <span>Cancel</span>
-                        </button>
-                        <button type="submit" class="primary hpydng hpyinl hpysm">
-                            <span>Reject</span>
-                        </button>
-                    </div>
-                </form>
-            `
+                         body: `
+                         <form action="javascript:void(0);" data-revision="${window.escapeHTML(revision)}" onsubmit="window.confirmRejectAsset(${id}, this.dataset.revision, event)" style="display: flex; flex-direction: column; gap: 12px;">
+                         <label class="adm-lbl" style="color: #3D3D3D !important; font-weight: 500;">Rejection Reason (optional):</label>
+                         <div class="setinbox">
+                         <input type="text" id="admRejectModalNote" class="setin" placeholder="Reason for rejection" maxlength="500" autocomplete="off">
+                         </div>
+                         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+                         <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
+                         <span>Cancel</span>
+                         </button>
+                         <button type="submit" class="primary hpydng hpyinl hpysm">
+                         <span>Reject</span>
+                         </button>
+                         </div>
+                         </form>
+                         `
         });
         setTimeout(() => {
             const input = document.getElementById('admRejectModalNote');
@@ -1030,12 +1030,12 @@ window.fetchAdminShopItems = function(page = 1) {
     if (!grid) return;
 
     fetch(`/api/v1/admin/shop?category=${encodeURIComponent(category)}&page=${page}&limit=12`)
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminShopItems(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminShopItems(data);
+    })
+    .catch(() => {});
 };
 
 window.adminShopItemPrice = function(item) {
@@ -1074,11 +1074,14 @@ window.renderAdminShopItems = function(data) {
         const safeOwner = window.escapeHTML(item.creator_name);
         const safeDesc = window.escapeHTML(item.description);
         const safeTypeName = window.escapeHTML(adminShopItemTypeNames[item.type] || item.type);
-        const typeIcon = item.type === 'faces' ? 'fa-face-smile' : ((item.type === 'shirts' || item.type === 'tshirts' || item.type === 'pants') ? 'fa-shirt' : 'fa-cube');
+        const revision = item.media_revision || '';
+        const isClothing = ['shirts', 'tshirts', 'pants'].includes(item.type);
+        const typeIcon = item.type === 'faces' ? 'fa-face-smile' : (isClothing ? 'fa-shirt' : 'fa-cube');
 
         let dateStr = '';
-        if (item.createdat) {
-            const created = new Date(item.createdat);
+        const submitted = revision ? item.updatedat : item.createdat;
+        if (submitted) {
+            const created = new Date(submitted);
             dateStr = created.toLocaleString('en-US', {
                 month: 'short', day: '2-digit', year: 'numeric',
                 hour: '2-digit', minute: '2-digit', hour12: true
@@ -1086,33 +1089,39 @@ window.renderAdminShopItems = function(data) {
         }
 
         html += `
-            <div class="adm-card" data-id="${item.id}">
-                <div class="adm-cardhdr">
-                    <h3 class="adm-cardttl"><i class="fa-solid ${typeIcon}"></i><span>${safeName}</span></h3>
-                    <span class="adm-badge adm-badge-${item.type}">${safeTypeName}</span>
-                </div>
-                <div class="adm-rendcrd">
-                    <img src="/avatar/shop/${item.type}/${item.id}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.src='/static/useful/temp/pfp.png';">
-                </div>
-                <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${item.cid}" hx-get="/user/${item.cid}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
-                    <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
-                    <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">${window.escapeHTML(window.adminShopItemPrice(item))}</span></div>
-                    ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
-                </div>
-                <div class="adm-modbtns">
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminShopItem(${item.id}, 'approve')">
-                        <span>Approve</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(${item.id}, '${safeName}')">
-                        <span>Reject</span>
-                    </button>
-                    <a href="/shop/item/${item.id}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
-                        <span>View</span>
-                    </a>
-                </div>
+        <div class="adm-card" data-id="${item.id}" data-revision="${window.escapeHTML(revision)}">
+        <div class="adm-cardhdr">
+        <h3 class="adm-cardttl"><i class="fa-solid ${typeIcon}"></i><span>${safeName}</span></h3>
+        <span class="adm-badge adm-badge-${item.type}">${safeTypeName}</span>
+        </div>
+        <div class="adm-rendcrd">
+        <img src="/avatar/shop/${item.type}/${item.id}?revision=${encodeURIComponent(revision)}" alt="${safeName}" class="adm-rendimg" loading="lazy" onerror="this.onerror=null;this.src='/static/useful/temp/pfp.png';">
+        </div>
+        <div class="adm-rowlst">
+        <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${item.cid}" hx-get="/user/${item.cid}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+        <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
+        <div class="adm-row"><span class="adm-lbl">Price</span><span class="adm-val">${window.escapeHTML(window.adminShopItemPrice(item))}</span></div>
+        ${safeDesc ? `<div class="adm-row"><span class="adm-lbl">Description</span><span class="adm-val">${safeDesc}</span></div>` : ''}
+        </div>
+        ${data.discord_announcements && !isClothing ? `
+            <label class="adm-discord-option">
+            <input type="checkbox" name="post_to_discord" checked>
+            Post to Discord
+            </label>
+            ` : ''}
+            <div class="adm-modbtns">
+            <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.approveAdminShopItem(this)">
+            <span>Approve</span>
+            </button>
+            <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectShopItem(this)">
+            <span>Reject</span>
+            </button>
+            <a href="/shop/item/${item.id}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
+            <span>View</span>
+            </a>
             </div>
-        `;
+            </div>
+            `;
     });
 
     grid.innerHTML = html;
@@ -1124,39 +1133,54 @@ window.renderAdminShopItems = function(data) {
     window.updateAdminViewportHeight();
 };
 
-window.promptRejectShopItem = function(id, name) {
+window.promptRejectShopItem = function(button) {
+    const card = button.closest('.adm-card');
+    const id = Number(card.dataset.id);
+    const revision = card.dataset.revision;
     if (window.showModal) {
+        const name = card.querySelector('.adm-cardttl span')?.textContent;
         const safeName = window.escapeHTML(name || 'this item');
         window.showModal({
             title: 'Reject Shop Item',
             subtitle: `Item #${id} (${safeName})`,
-            body: `
-                <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">Are you sure you want to reject this item? It will stay hidden from the shop.</p>
-                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
-                    <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
-                        <span>Cancel</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmRejectShopItem(${id}, event)">
-                        <span>Reject</span>
-                    </button>
-                </div>
-            `
+                         body: `
+                         <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">Are you sure you want to reject this item? It will stay hidden from the shop.</p>
+                         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                         <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
+                         <span>Cancel</span>
+                         </button>
+                         <button type="button" class="primary hpydng hpyinl hpysm" data-revision="${window.escapeHTML(revision)}" onclick="window.confirmRejectShopItem(${id}, this.dataset.revision)">
+                         <span>Reject</span>
+                         </button>
+                         </div>
+                         `
         });
     } else {
-        window.reviewAdminShopItem(id, 'reject');
+        window.reviewAdminShopItem(id, 'reject', revision);
     }
 };
 
-window.confirmRejectShopItem = function(id, event) {
-    if (event) event.preventDefault();
+window.confirmRejectShopItem = function(id, revision) {
     if (window.closeModal) window.closeModal();
-    window.reviewAdminShopItem(id, 'reject');
+    window.reviewAdminShopItem(id, 'reject', revision);
 };
 
-window.reviewAdminShopItem = function(id, action) {
-    const csrfInput = document.getElementById('admShopCsrf');
+window.approveAdminShopItem = function(button) {
+    const card = button.closest('.adm-card');
+    const discordOption = card.querySelector('input[name="post_to_discord"]');
+    window.reviewAdminShopItem(Number(card.dataset.id), 'approve', card.dataset.revision, discordOption?.checked);
+};
 
-    const body = new URLSearchParams();
+window.reviewAdminShopItem = function(id, action, revision, postToDiscord) {
+    const csrfInput = document.getElementById('admShopCsrf');
+    const status = document.getElementById('admShopReviewError');
+    if (status) {
+        status.textContent = '';
+        status.classList.remove('visible');
+    }
+
+    const body = new URLSearchParams({revision});
+    if (postToDiscord !== undefined) body.set('post_to_discord', String(postToDiscord));
     if (csrfInput) body.set('csrf', csrfInput.value);
 
     fetch(`/admin/shop/${id}/${action}`, {
@@ -1167,11 +1191,22 @@ window.reviewAdminShopItem = function(id, action) {
         },
         body: body.toString()
     })
-        .then(res => {
-            if (!res.ok) throw new Error('Review failed');
-            window.fetchAdminShopItems(currentAdminShopItemPage);
-        })
-        .catch(() => {});
+    .then(async res => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not save the review.');
+        if (status && data.warning) {
+            status.textContent = data.warning;
+            status.classList.add('visible');
+        }
+        window.fetchAdminShopItems(currentAdminShopItemPage);
+    })
+    .catch(err => {
+        if (status) {
+            status.textContent = err.message;
+            status.classList.add('visible');
+        }
+        window.fetchAdminShopItems(currentAdminShopItemPage);
+    });
 };
 
 window.fetchAdminBanners = function(page = 1) {
@@ -1181,12 +1216,12 @@ window.fetchAdminBanners = function(page = 1) {
     if (!grid) return;
 
     fetch(`/api/v1/admin/banners?page=${page}&limit=12`)
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminBanners(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminBanners(data);
+    })
+    .catch(() => {});
 };
 
 window.adminBannerStyle = function(banner) {
@@ -1234,28 +1269,28 @@ window.renderAdminBanners = function(data) {
         }
 
         html += `
-            <div class="adm-card" data-id="${banner.id}">
-                <div class="adm-cardhdr">
-                    <h3 class="adm-cardttl"><i class="fa-solid fa-image"></i><span>${typeName} Banner</span></h3>
-                    <span class="adm-badge adm-badge-image">${typeName}</span>
-                </div>
-                <div style="width:100%;aspect-ratio:16/5;border-radius:8px;border:1px solid #D4D4D4;background:#D4D4D4;box-sizing:border-box;${style}"></div>
-                <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${banner.user_id}" hx-get="/user/${banner.user_id}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
-                    <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
-                </div>
-                <div class="adm-modbtns">
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminBanner(${banner.id}, 'approve')">
-                        <span>Approve</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectBanner(${banner.id}, '${safeOwner}')">
-                        <span>Reject</span>
-                    </button>
-                    <a href="/user/${banner.user_id}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
-                        <span>View</span>
-                    </a>
-                </div>
-            </div>
+        <div class="adm-card" data-id="${banner.id}">
+        <div class="adm-cardhdr">
+        <h3 class="adm-cardttl"><i class="fa-solid fa-image"></i><span>${typeName} Banner</span></h3>
+        <span class="adm-badge adm-badge-image">${typeName}</span>
+        </div>
+        <div style="width:100%;aspect-ratio:16/5;border-radius:8px;border:1px solid #D4D4D4;background:#D4D4D4;box-sizing:border-box;${style}"></div>
+        <div class="adm-rowlst">
+        <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${banner.user_id}" hx-get="/user/${banner.user_id}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+        <div class="adm-row"><span class="adm-lbl">Submitted</span><span class="adm-val">${dateStr}</span></div>
+        </div>
+        <div class="adm-modbtns">
+        <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminBanner(${banner.id}, 'approve')">
+        <span>Approve</span>
+        </button>
+        <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptRejectBanner(${banner.id}, '${safeOwner}')">
+        <span>Reject</span>
+        </button>
+        <a href="/user/${banner.user_id}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
+        <span>View</span>
+        </a>
+        </div>
+        </div>
         `;
     });
 
@@ -1274,17 +1309,17 @@ window.promptRejectBanner = function(id, username) {
         window.showModal({
             title: 'Reject Profile Banner',
             subtitle: `Banner #${id} (@${safeOwner})`,
-            body: `
-                <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">Are you sure you want to reject this banner? The user's current banner stays.</p>
-                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
-                    <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
-                        <span>Cancel</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmRejectBanner(${id}, event)">
-                        <span>Reject</span>
-                    </button>
-                </div>
-            `
+                         body: `
+                         <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">Are you sure you want to reject this banner? The user's current banner stays.</p>
+                         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                         <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
+                         <span>Cancel</span>
+                         </button>
+                         <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmRejectBanner(${id}, event)">
+                         <span>Reject</span>
+                         </button>
+                         </div>
+                         `
         });
     } else {
         window.reviewAdminBanner(id, 'reject');
@@ -1311,11 +1346,11 @@ window.reviewAdminBanner = function(id, action) {
         },
         body: body.toString()
     })
-        .then(res => {
-            if (!res.ok) throw new Error('Review failed');
-            window.fetchAdminBanners(currentAdminBannerPage);
-        })
-        .catch(() => {});
+    .then(res => {
+        if (!res.ok) throw new Error('Review failed');
+        window.fetchAdminBanners(currentAdminBannerPage);
+    })
+    .catch(() => {});
 };
 
 window.fetchAdminClanMedia = function(page = 1) {
@@ -1325,12 +1360,12 @@ window.fetchAdminClanMedia = function(page = 1) {
     if (!grid) return;
 
     fetch(`/api/v1/admin/clanmedia?page=${page}&limit=12`)
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminClanMedia(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminClanMedia(data);
+    })
+    .catch(() => {});
 };
 
 window.renderAdminClanMedia = function(data) {
@@ -1357,10 +1392,11 @@ window.renderAdminClanMedia = function(data) {
     data.clans.forEach(clan => {
         const safeName = window.escapeHTML(clan.name || '');
         const safeOwner = window.escapeHTML(clan.owner_name || '');
+        const safeBanner = window.escapeHTML(clan.banner_pending || '');
 
         let previews = '';
         if (clan.banner_pending) {
-            previews += `<div class="adm-clnmedia-banner"><img src="${clan.banner_pending}" alt="Pending banner" loading="lazy"></div>`;
+            previews += `<div class="adm-clnmedia-banner"><img src="${safeBanner}" alt="Pending banner" loading="lazy"></div>`;
         }
         if (clan.icon_pending) {
             previews += `<div class="adm-clnmedia-icon"><img src="${clan.icon_pending}" alt="Pending icon" loading="lazy"></div>`;
@@ -1369,39 +1405,39 @@ window.renderAdminClanMedia = function(data) {
         let actions = '';
         if (clan.icon_pending) {
             actions += `
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminClanMedia(${clan.id}, 'icon', 'approve')">
-                        <span>Approve icon</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" onclick="window.promptRejectClanMedia(${clan.id}, 'icon', this.dataset.name)">
-                        <span>Reject icon</span>
-                    </button>`;
+            <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminClanMedia(${clan.id}, 'icon', 'approve')">
+            <span>Approve icon</span>
+            </button>
+            <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" onclick="window.promptRejectClanMedia(${clan.id}, 'icon', this.dataset.name)">
+            <span>Reject icon</span>
+            </button>`;
         }
         if (clan.banner_pending) {
             actions += `
-                    <button type="button" class="primary hpysuc hpyinl hpysm" onclick="window.reviewAdminClanMedia(${clan.id}, 'banner', 'approve')">
-                        <span>Approve banner</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" onclick="window.promptRejectClanMedia(${clan.id}, 'banner', this.dataset.name)">
-                        <span>Reject banner</span>
-                    </button>`;
+            <button type="button" class="primary hpysuc hpyinl hpysm" data-banner="${safeBanner}" onclick="window.reviewAdminClanMedia(${clan.id}, 'banner', 'approve', this.dataset.banner)">
+            <span>Approve banner</span>
+            </button>
+            <button type="button" class="primary hpydng hpyinl hpysm" data-name="${safeName}" data-banner="${safeBanner}" onclick="window.promptRejectClanMedia(${clan.id}, 'banner', this.dataset.name, this.dataset.banner)">
+            <span>Reject banner</span>
+            </button>`;
         }
         actions += `
-                    <a href="/clans/${clan.slug}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
-                        <span>View</span>
-                    </a>`;
+        <a href="/clans/${clan.slug}" target="_blank" rel="noopener" class="primary hpyinf hpyinl hpysm" style="text-decoration: none;">
+        <span>View</span>
+        </a>`;
 
         html += `
-            <div class="adm-card" data-id="${clan.id}">
-                <div class="adm-cardhdr">
-                    <h3 class="adm-cardttl"><i class="fa-solid fa-users"></i><span>${safeName}</span></h3>
-                </div>
-                ${previews}
-                <div class="adm-rowlst">
-                    <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${clan.owner_id}" hx-get="/user/${clan.owner_id}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
-                </div>
-                <div class="adm-modbtns">${actions}
-                </div>
-            </div>
+        <div class="adm-card" data-id="${clan.id}">
+        <div class="adm-cardhdr">
+        <h3 class="adm-cardttl"><i class="fa-solid fa-users"></i><span>${safeName}</span></h3>
+        </div>
+        ${previews}
+        <div class="adm-rowlst">
+        <div class="adm-row"><span class="adm-lbl">Owner</span><span class="adm-val"><a href="/user/${clan.owner_id}" hx-get="/user/${clan.owner_id}" hx-target="body" hx-push-url="true" class="adm-owner-link">@${safeOwner}</a></span></div>
+        </div>
+        <div class="adm-modbtns">${actions}
+        </div>
+        </div>
         `;
     });
 
@@ -1414,7 +1450,7 @@ window.renderAdminClanMedia = function(data) {
     window.updateAdminViewportHeight();
 };
 
-window.promptRejectClanMedia = function(id, kind, name) {
+window.promptRejectClanMedia = function(id, kind, name, banner) {
     if (window.showModal) {
         const safeName = window.escapeHTML(name || 'this clan');
         const label = kind === 'banner' ? 'banner' : 'icon';
@@ -1422,33 +1458,33 @@ window.promptRejectClanMedia = function(id, kind, name) {
             title: kind === 'banner' ? 'Reject Clan Banner' : 'Reject Clan Icon',
             subtitle: safeName,
             body: `
-                <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">Are you sure you want to reject this ${label}? The clan keeps whatever it has now.</p>
-                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
-                    <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
-                        <span>Cancel</span>
-                    </button>
-                    <button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmRejectClanMedia(${id}, '${kind}', event)">
-                        <span>Reject</span>
-                    </button>
-                </div>
+            <p style="font-family: 'Ubuntu', sans-serif; font-size: 14px; color: #3D3D3D; line-height: 1.5; margin: 0;">Are you sure you want to reject this ${label}? The clan keeps whatever it has now.</p>
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+            <button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()">
+            <span>Cancel</span>
+            </button>
+            <button type="button" class="primary hpydng hpyinl hpysm" data-banner="${window.escapeHTML(banner || '')}" onclick="window.confirmRejectClanMedia(${id}, '${kind}', this.dataset.banner)">
+            <span>Reject</span>
+            </button>
+            </div>
             `
         });
     } else {
-        window.reviewAdminClanMedia(id, kind, 'reject');
+        window.reviewAdminClanMedia(id, kind, 'reject', banner);
     }
 };
 
-window.confirmRejectClanMedia = function(id, kind, event) {
-    if (event) event.preventDefault();
+window.confirmRejectClanMedia = function(id, kind, banner) {
     if (window.closeModal) window.closeModal();
-    window.reviewAdminClanMedia(id, kind, 'reject');
+    window.reviewAdminClanMedia(id, kind, 'reject', banner);
 };
 
-window.reviewAdminClanMedia = function(id, kind, action) {
+window.reviewAdminClanMedia = function(id, kind, action, banner) {
     const csrfInput = document.getElementById('admClanMediaCsrf');
 
     const body = new URLSearchParams();
     if (csrfInput) body.set('csrf', csrfInput.value);
+    if (banner) body.set('pending_banner', banner);
 
     fetch(`/admin/clanmedia/${id}/${kind}/${action}`, {
         method: 'POST',
@@ -1458,11 +1494,11 @@ window.reviewAdminClanMedia = function(id, kind, action) {
         },
         body: body.toString()
     })
-        .then(res => {
-            if (!res.ok) throw new Error('Review failed');
-            window.fetchAdminClanMedia(currentAdminClanMediaPage);
-        })
-        .catch(() => {});
+    .then(res => {
+        if (!res.ok && res.status !== 409) throw new Error('Review failed');
+        window.fetchAdminClanMedia(currentAdminClanMediaPage);
+    })
+    .catch(() => {});
 };
 
 window.reviewAdminAsset = function(id, revision, action, customNote) {
@@ -1492,41 +1528,41 @@ window.reviewAdminAsset = function(id, revision, action, customNote) {
         },
         body: body.toString()
     })
-        .then(async res => {
-            if (res.status === 409) {
-                window.fetchAdminAssets(currentAdminAssetPage);
-                throw new Error(await res.text());
-            }
-            if (!res.ok) throw new Error('Review failed');
+    .then(async res => {
+        if (res.status === 409) {
             window.fetchAdminAssets(currentAdminAssetPage);
-            if (window.fetchAdminLogs) window.fetchAdminLogs(currentAdminLogsPage);
-        })
-        .catch(error => {
-            if (status) {
-                status.textContent = error.message;
-                status.classList.add('visible');
-                window.updateAdminViewportHeight();
-            }
-        });
+            throw new Error(await res.text());
+        }
+        if (!res.ok) throw new Error('Review failed');
+        window.fetchAdminAssets(currentAdminAssetPage);
+        if (window.fetchAdminLogs) window.fetchAdminLogs(currentAdminLogsPage);
+    })
+    .catch(error => {
+        if (status) {
+            status.textContent = error.message;
+            status.classList.add('visible');
+            window.updateAdminViewportHeight();
+        }
+    });
 };
 
 window.fetchAdminGServers = function() {
     const grid = document.getElementById('admGsGrid');
     if (!grid) return;
     fetch('/api/v1/admin/gs')
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminGServers(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminGServers(data);
+    })
+    .catch(() => {});
     fetch('/api/v1/admin/gs/health')
-        .then(res => res.json())
-        .then(data => {
-            if (!data || data.error) return;
-            window.renderAdminGSHealth(data);
-        })
-        .catch(() => {});
+    .then(res => res.json())
+    .then(data => {
+        if (!data || data.error) return;
+        window.renderAdminGSHealth(data);
+    })
+    .catch(() => {});
 };
 
 window.renderAdminGSHealth = function(data) {
@@ -1594,19 +1630,19 @@ window.renderAdminGServers = function(data) {
             age = formatUptimeJS(secs);
         }
         html +=
-            '<div class="adm-card" data-id="' + safeId + '">' +
-            '<div class="adm-cardhdr"><h3 class="adm-cardttl"><i class="fa-solid fa-server"></i><span>' + safeId + '</span></h3>' +
-            '<span class="adm-stat"><span class="adm-ind ' + ind + '"></span>' + stateLabel + '</span></div>' +
-            '<div class="adm-rowlst">' +
-            '<div class="adm-row"><span class="adm-lbl">Game</span><span class="adm-val"><a href="/play/' + s.game_id + '" hx-get="/play/' + s.game_id + '" hx-target="body" hx-push-url="true" class="adm-owner-link">#' + s.game_id + '</a></span></div>' +
-            '<div class="adm-row"><span class="adm-lbl">Address</span><span class="adm-val">' + window.escapeHTML(s.host || '') + ':' + s.port + '</span></div>' +
-            '<div class="adm-row"><span class="adm-lbl">Players</span><span class="adm-val">' + s.player_count + ' / ' + s.max_players + '</span></div>' +
-            (age ? '<div class="adm-row"><span class="adm-lbl">Uptime</span><span class="adm-val">' + window.escapeHTML(age) + '</span></div>' : '') +
-            '</div>' +
-            '<div class="adm-modbtns">' +
-            '<button type="button" class="primary hpywrn hpyinl hpysm" onclick="window.drainGameserver(\'' + safeId + '\')"><span>Drain</span></button>' +
-            '<button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptKillGameserver(\'' + safeId + '\')"><span>Kill</span></button>' +
-            '</div></div>';
+        '<div class="adm-card" data-id="' + safeId + '">' +
+        '<div class="adm-cardhdr"><h3 class="adm-cardttl"><i class="fa-solid fa-server"></i><span>' + safeId + '</span></h3>' +
+        '<span class="adm-stat"><span class="adm-ind ' + ind + '"></span>' + stateLabel + '</span></div>' +
+        '<div class="adm-rowlst">' +
+        '<div class="adm-row"><span class="adm-lbl">Game</span><span class="adm-val"><a href="/play/' + s.game_id + '" hx-get="/play/' + s.game_id + '" hx-target="body" hx-push-url="true" class="adm-owner-link">#' + s.game_id + '</a></span></div>' +
+        '<div class="adm-row"><span class="adm-lbl">Address</span><span class="adm-val">' + window.escapeHTML(s.host || '') + ':' + s.port + '</span></div>' +
+        '<div class="adm-row"><span class="adm-lbl">Players</span><span class="adm-val">' + s.player_count + ' / ' + s.max_players + '</span></div>' +
+        (age ? '<div class="adm-row"><span class="adm-lbl">Uptime</span><span class="adm-val">' + window.escapeHTML(age) + '</span></div>' : '') +
+        '</div>' +
+        '<div class="adm-modbtns">' +
+        '<button type="button" class="primary hpywrn hpyinl hpysm" onclick="window.drainGameserver(\'' + safeId + '\')"><span>Drain</span></button>' +
+        '<button type="button" class="primary hpydng hpyinl hpysm" onclick="window.promptKillGameserver(\'' + safeId + '\')"><span>Kill</span></button>' +
+        '</div></div>';
     });
     grid.innerHTML = html;
     window.updateAdminViewportHeight();
@@ -1614,8 +1650,8 @@ window.renderAdminGServers = function(data) {
 
 window.drainGameserver = function(id) {
     fetch('/api/v1/admin/gs/' + encodeURIComponent(id) + '/drain', {method: 'POST'})
-        .then(() => { window.fetchAdminGServers(); })
-        .catch(() => {});
+    .then(() => { window.fetchAdminGServers(); })
+    .catch(() => {});
 };
 
 window.promptKillGameserver = function(id) {
@@ -1624,11 +1660,11 @@ window.promptKillGameserver = function(id) {
             title: 'Kill Gameserver?',
             subtitle: id,
             body:
-                '<p style="font-family:Ubuntu,sans-serif;font-size:14px;color:#3D3D3D;margin:0;">This winds the server down immediately and disconnects everyone on it. Empty servers shut down on their own; only kill servers that are stuck or misbehaving.</p>' +
-                '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">' +
-                '<button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()"><span>Cancel</span></button>' +
-                '<button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmKillGameserver(\'' + window.escapeHTML(id) + '\')"><span>Kill</span></button>' +
-                '</div>'
+            '<p style="font-family:Ubuntu,sans-serif;font-size:14px;color:#3D3D3D;margin:0;">This winds the server down immediately and disconnects everyone on it. Empty servers shut down on their own; only kill servers that are stuck or misbehaving.</p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">' +
+            '<button type="button" class="primary hpyinf hpyinl hpysm" onclick="window.closeModal()"><span>Cancel</span></button>' +
+            '<button type="button" class="primary hpydng hpyinl hpysm" onclick="window.confirmKillGameserver(\'' + window.escapeHTML(id) + '\')"><span>Kill</span></button>' +
+            '</div>'
         });
     } else {
         window.confirmKillGameserver(id);
@@ -1638,8 +1674,8 @@ window.promptKillGameserver = function(id) {
 window.confirmKillGameserver = function(id) {
     if (window.closeModal) window.closeModal();
     fetch('/api/v1/admin/gs/' + encodeURIComponent(id) + '/kill', {method: 'POST'})
-        .then(() => { window.fetchAdminGServers(); })
-        .catch(() => {});
+    .then(() => { window.fetchAdminGServers(); })
+    .catch(() => {});
 };
 
 const adminFilterCategories = ['profanity', 'sexual', 'discrimination', 'harassment', 'politics'];

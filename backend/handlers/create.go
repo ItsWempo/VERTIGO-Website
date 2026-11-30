@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/renderer"
-	"vertexia-frontend/backend/service"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/renderer"
+	"wempotexia-frontend/backend/service"
 )
 
 var createCategoryNames = map[string]string{
@@ -280,7 +280,7 @@ func CreateGet(c fiber.Ctx) error {
 	activeCat, activeCatName := normalizeCreateCategory(c.Query("cat", "hat"))
 
 	return Render(c, "pages/create", fiber.Map{
-		"Title":                 "Create - VERTEXIA",
+		"Title":                 "Create - WEMPOTEXIA",
 		"ActiveType":            activeType,
 		"ActiveCat":             activeCat,
 		"ActiveCatName":         activeCatName,
@@ -564,7 +564,7 @@ func GameEditPage(c fiber.Ctx) error {
 	}
 
 	return Render(c, "pages/editgame", fiber.Map{
-		"Title":      "Edit " + game.Name + " - VERTEXIA",
+		"Title":      "Edit " + game.Name + " - WEMPOTEXIA",
 		"Game":       game,
 		"TagsString": tags,
 		"Visibility": visibility,

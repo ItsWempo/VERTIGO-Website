@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type TradeRepository struct {

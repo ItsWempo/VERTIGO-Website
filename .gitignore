@@ -28,4 +28,4 @@ go.work.sum
 /static/uploads/*
 /assets/uploads/*
 /static/renders/*
-/backend/database/migrations/*
+/backend/database/migrations/

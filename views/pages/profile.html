@@ -92,10 +92,10 @@ window.switchProfileTab = function(tabName, event) {
                             <span>{{.ProfileUser.DisplayName}}</span>
                             {{if .ProfileUser.Pronouns}}<span class="prfprn">({{.ProfileUser.Pronouns}})</span>{{end}}
                             {{if ge .ProfileUser.Power 3}}
-                            <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_admin.png" alt="Administrator"><span class="ttptxt">This user is an official VERTEXIA administrator!</span></span>
+                            <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_admin.png" alt="Administrator"><span class="ttptxt">This user is an official WEMPOTEXIA administrator!</span></span>
                             {{end}}
                             {{if eq .ProfileUser.Power 2}}
-                            <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_mod.png" alt="Moderator"><span class="ttptxt">This user is a VERTEXIA moderator!</span></span>
+                            <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_mod.png" alt="Moderator"><span class="ttptxt">This user is a WEMPOTEXIA moderator!</span></span>
                             {{end}}
                             {{if ge .FriendsCount 20}}
                             <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_friendly.png" alt="Friendly"><span class="ttptxt">This user has more than 20 friends!</span></span>
@@ -104,7 +104,7 @@ window.switchProfileTab = function(tabName, event) {
                             <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_creator.png" alt="Certified Creator"><span class="ttptxt">This user is a certified item creator!</span></span>
                             {{end}}
                             {{if .ProfileUser.ContributorBadge}}
-                            <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_contributor.png" alt="Contributor"><span class="ttptxt">This user contributed to the official VERTEXIA repository!</span></span>
+                            <span class="ttpcnt prfbadge"><img src="/static/useful/icons/badge_contributor.png" alt="Contributor"><span class="ttptxt">This user contributed to the official WEMPOTEXIA repository!</span></span>
                             {{end}}
                         </h1>
                         <span class="prfun">@{{.ProfileUser.Username}}</span>
@@ -121,7 +121,7 @@ window.switchProfileTab = function(tabName, event) {
             </div>
             <div class="prfbody">
                 {{if .ProfileBanned}}
-                <p class="prfban">This user has been banned from VERTEXIA!</p>
+                <p class="prfban">This user has been banned from WEMPOTEXIA!</p>
                 {{end}}
                 <div class="prftabcnt">
                     <div class="prftablst">

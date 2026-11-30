@@ -5,12 +5,12 @@ import (
 	"database/sql"
 	"errors"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 const archivedMessageSender = `
 	COALESCE(m.sender_id, IF(m.is_system, 0, -1)),
-	COALESCE(NULLIF(u.displayname, ''), u.username, IF(m.is_system, 'Vertexia System', 'Deleted user'))`
+	COALESCE(NULLIF(u.displayname, ''), u.username, IF(m.is_system, 'Wempotexia System', 'Deleted user'))`
 
 func (r *MessageRepository) archivedThreads(ctx context.Context, viewer int) ([]models.ArchivedMessageThread, error) {
 	threads := []models.ArchivedMessageThread{}

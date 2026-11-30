@@ -61,7 +61,7 @@
         if (!itemId) return;
         currency = currency || '';
         const expectedPrice = currency === 'vertices' ? box.dataset.verticesPrice
-            : currency === 'tickets' ? box.dataset.ticketsPrice : '0';
+        : currency === 'tickets' ? box.dataset.ticketsPrice : '0';
         var doPurchase = function() {
             if (msg) { msg.textContent = 'Purchasing...'; msg.className = 'shpitm-wearmsg'; }
             var btns = box.querySelectorAll('button');
@@ -70,39 +70,39 @@
             if (currency) fd.append('currency', currency);
             fd.append('expected_price', expectedPrice);
             fetch('/api/v1/shop/purchase/' + encodeURIComponent(itemId), {method:'POST', body: fd, headers:{'HX-Request':'true'}})
-                .then(function(res){ return res.json().then(function(j){ return {ok:res.ok, status:res.status, body:j}; }); })
-                .then(async function(out){
-                    if (!out.ok) throw new Error((out.body && out.body.error) || 'Purchase failed');
-                    if (!box.isConnected) return;
-                    box.setAttribute('data-is-owned', 'true');
-                    box.innerHTML = '<button type="button" class="primary hpyprim hpyinl hpysm" onclick="window.toggleItemWear(true)"><span>Wear</span></button>';
-                    try {
-                        if (typeof out.body.bucks !== 'undefined') {
-                            var vEl = document.getElementById('userVerticesCount');
-                            if (vEl) vEl.textContent = out.body.bucks;
-                            document.querySelectorAll('.sbtnvrt .navtxt').forEach(function(el){ el.textContent = out.body.bucks; });
-                        }
-                        if (typeof out.body.bits !== 'undefined') {
-                            document.querySelectorAll('.sbtntix .navtxt').forEach(function(el){ el.textContent = out.body.bits; });
-                        }
-                    } catch(e){}
-                    var message = 'Purchased! You now own this item.';
-                    if (box.dataset.isSpecial === 'true') {
-                        try {
-                            msg = await updateSpecialItemDetails(box);
-                        } catch (error) {
-                            message = 'Purchased! Updated stock and serial details could not be loaded.';
-                        }
+            .then(function(res){ return res.json().then(function(j){ return {ok:res.ok, status:res.status, body:j}; }); })
+            .then(async function(out){
+                if (!out.ok) throw new Error((out.body && out.body.error) || 'Purchase failed');
+                if (!box.isConnected) return;
+                box.setAttribute('data-is-owned', 'true');
+                box.innerHTML = '<button type="button" class="primary hpyprim hpyinl hpysm" onclick="window.toggleItemWear(true)"><span>Wear</span></button>';
+                try {
+                    if (typeof out.body.bucks !== 'undefined') {
+                        var vEl = document.getElementById('userVerticesCount');
+                        if (vEl) vEl.textContent = out.body.bucks;
+                        document.querySelectorAll('.sbtnvrt .navtxt').forEach(function(el){ el.textContent = out.body.bucks; });
                     }
-                    if (msg) { msg.textContent = message; msg.className = 'shpitm-wearmsg ok'; }
-                    setTimeout(function(){ if(msg) msg.textContent=''; }, 3200);
-                })
-                .catch(function(err){
-                    if (msg) { msg.textContent = err.message || 'Purchase failed.'; msg.className = 'shpitm-wearmsg err'; }
-                    var btns2 = box.querySelectorAll('button');
-                    btns2.forEach(function(b){ b.disabled = false; b.style.opacity = ''; });
-                    setTimeout(function(){ if(msg && msg.classList.contains('err')) msg.textContent=''; }, 4200);
-                });
+                    if (typeof out.body.bits !== 'undefined') {
+                        document.querySelectorAll('.sbtntix .navtxt').forEach(function(el){ el.textContent = out.body.bits; });
+                    }
+                } catch(e){}
+                var message = 'Purchased! You now own this item.';
+                if (box.dataset.isSpecial === 'true') {
+                    try {
+                        msg = await updateSpecialItemDetails(box);
+                    } catch (error) {
+                        message = 'Purchased! Updated stock and serial details could not be loaded.';
+                    }
+                }
+                if (msg) { msg.textContent = message; msg.className = 'shpitm-wearmsg ok'; }
+                setTimeout(function(){ if(msg) msg.textContent=''; }, 3200);
+            })
+            .catch(function(err){
+                if (msg) { msg.textContent = err.message || 'Purchase failed.'; msg.className = 'shpitm-wearmsg err'; }
+                var btns2 = box.querySelectorAll('button');
+                btns2.forEach(function(b){ b.disabled = false; b.style.opacity = ''; });
+                setTimeout(function(){ if(msg && msg.classList.contains('err')) msg.textContent=''; }, 4200);
+            });
         };
         if (currency === 'vertices' || currency === 'tickets') {
             if (window.showModal) {
@@ -112,11 +112,11 @@
                 window.showModal({
                     title: 'Confirm Purchase',
                     body: '<div style="display:flex;flex-direction:column;gap:12px;">'
-                        + '<p style="font-family:Ubuntu,sans-serif;font-size:14px;color:#3D3D3D;margin:0;">Are you sure you want to buy this item for <strong style="display:inline-flex;align-items:center;gap:4px;"><img src="'+curIcon+'" style="width:14px;height:14px;"> '+esc(expectedPrice)+' '+curName+'</strong>?</p>'
-                        + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">'
-                        + '<button type="button" class="primary hpyerr hpyinl hpysm" onclick="window.closeModal()"><span>Cancel</span></button>'
-                        + '<button type="button" class="primary hpysuc hpyinl hpysm" id="confirmPurchaseBtn"><span>Confirm</span></button>'
-                        + '</div></div>'
+                    + '<p style="font-family:Ubuntu,sans-serif;font-size:14px;color:#3D3D3D;margin:0;">Are you sure you want to buy this item for <strong style="display:inline-flex;align-items:center;gap:4px;"><img src="'+curIcon+'" style="width:14px;height:14px;"> '+esc(expectedPrice)+' '+curName+'</strong>?</p>'
+                    + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">'
+                    + '<button type="button" class="primary hpyerr hpyinl hpysm" onclick="window.closeModal()"><span>Cancel</span></button>'
+                    + '<button type="button" class="primary hpysuc hpyinl hpysm" id="confirmPurchaseBtn"><span>Confirm</span></button>'
+                    + '</div></div>'
                 });
                 setTimeout(function(){
                     var cBtn = document.getElementById('confirmPurchaseBtn');
@@ -150,7 +150,7 @@
                 const response = await fetch(url, {
                     method: 'POST',
                     body: new FormData(form),
-                    headers: { Accept: 'application/json' }
+                                             headers: { Accept: 'application/json' }
                 });
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.error);
@@ -158,7 +158,7 @@
                 try {
                     const notice = await updateSpecialItemDetails(itemActions);
                     if (notice) {
-                        notice.textContent = form.dataset.serial ? 'Purchased! You now own this item.' : 'Listing updated.';
+                        notice.textContent = form.dataset.serial ? 'Purchased serial #' + form.dataset.serial + '.' : 'Listing updated.';
                         notice.className = 'shpitm-wearmsg ok';
                     }
                 } catch (error) {
@@ -176,9 +176,9 @@
         if (form.dataset.serial) {
             const body = document.createElement('div');
             body.innerHTML = '<p></p><div class="shpitm-market-fields">'
-                + '<button type="button" class="primary hpyinf hpyinl hpysm"><span>Cancel</span></button>'
-                + '<button type="button" class="primary hpysuc hpyinl hpysm"><span>Confirm Purchase</span></button>'
-                + '</div>';
+            + '<button type="button" class="primary hpyinf hpyinl hpysm"><span>Cancel</span></button>'
+            + '<button type="button" class="primary hpysuc hpyinl hpysm"><span>Confirm Purchase</span></button>'
+            + '</div>';
             body.querySelector('p').textContent = 'Buy serial #' + form.dataset.serial + ' for ' + form.dataset.price + ' Vertices?';
             const [cancel, confirm] = body.querySelectorAll('button');
             cancel.onclick = () => window.closeModal();
@@ -210,29 +210,29 @@
         fd.append('type', itemType);
         fd.append('id', itemId);
         fetch(url, {method:'POST', body: fd, headers:{'HX-Request':'true'}})
-            .then(function(res){ return res.json().then(function(j){ return {ok:res.ok, body:j}; }); })
-            .then(function(out){
-                if (!out.ok) throw new Error((out.body && out.body.error) || 'Failed');
-                if (!box.isConnected) return;
-                box.dataset.isEquipped = String(wear);
-                const button = box.querySelector('button');
-                if (button) {
-                    button.classList.toggle('hpydng', wear);
-                    button.classList.toggle('hpyprim', !wear);
-                    button.querySelector('span').textContent = wear ? 'Take Off' : 'Wear';
-                    button.onclick = () => window.toggleItemWear(!wear);
-                }
-                if (msg) {
-                    msg.textContent = wear ? 'Equipped!' : 'Unequipped!';
-                    msg.className = 'shpitm-wearmsg ok';
-                }
-            })
-            .catch(function(err){
-                if (msg) { msg.textContent = err.message || 'Failed to update.'; msg.className = 'shpitm-wearmsg err'; }
-            })
-            .finally(function(){
-                if (wearButton) wearButton.disabled = false;
-            });
+        .then(function(res){ return res.json().then(function(j){ return {ok:res.ok, body:j}; }); })
+        .then(function(out){
+            if (!out.ok) throw new Error((out.body && out.body.error) || 'Failed');
+            if (!box.isConnected) return;
+            box.dataset.isEquipped = String(wear);
+            const button = box.querySelector('button');
+            if (button) {
+                button.classList.toggle('hpydng', wear);
+                button.classList.toggle('hpyprim', !wear);
+                button.querySelector('span').textContent = wear ? 'Take Off' : 'Wear';
+                button.onclick = () => window.toggleItemWear(!wear);
+            }
+            if (msg) {
+                msg.textContent = wear ? 'Equipped!' : 'Unequipped!';
+                msg.className = 'shpitm-wearmsg ok';
+            }
+        })
+        .catch(function(err){
+            if (msg) { msg.textContent = err.message || 'Failed to update.'; msg.className = 'shpitm-wearmsg err'; }
+        })
+        .finally(function(){
+            if (wearButton) wearButton.disabled = false;
+        });
     };
 
     class ShopItemViewer {
@@ -331,16 +331,16 @@
             this.spinner.style.zIndex = '10';
             this.spinner.style.pointerEvents = 'none';
             this.spinner.innerHTML = '<svg class="dmspn" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'
-                + '<rect class="sq sq-1" x="43" y="7" width="14" height="14"/>'
-                + '<rect class="sq sq-2" x="25" y="25" width="14" height="14"/>'
-                + '<rect class="sq sq-3" x="7" y="43" width="14" height="14"/>'
-                + '<rect class="sq sq-4" x="25" y="61" width="14" height="14"/>'
-                + '<rect class="sq sq-5" x="43" y="79" width="14" height="14"/>'
-                + '<rect class="sq sq-6" x="61" y="61" width="14" height="14"/>'
-                + '<rect class="sq sq-7" x="79" y="43" width="14" height="14"/>'
-                + '<rect class="sq sq-8" x="61" y="25" width="14" height="14"/>'
-                + '</svg>';
-            this.container.appendChild(this.spinner);
+            + '<rect class="sq sq-1" x="43" y="7" width="14" height="14"/>'
+            + '<rect class="sq sq-2" x="25" y="25" width="14" height="14"/>'
+            + '<rect class="sq sq-3" x="7" y="43" width="14" height="14"/>'
+            + '<rect class="sq sq-4" x="25" y="61" width="14" height="14"/>'
+            + '<rect class="sq sq-5" x="43" y="79" width="14" height="14"/>'
+            + '<rect class="sq sq-6" x="61" y="61" width="14" height="14"/>'
+            + '<rect class="sq sq-7" x="79" y="43" width="14" height="14"/>'
+            + '<rect class="sq sq-8" x="61" y="25" width="14" height="14"/>'
+            + '</svg>';
+        this.container.appendChild(this.spinner);
         }
 
         hideLoading() {
@@ -382,10 +382,10 @@
             }
             const mat = new THREE.MeshStandardMaterial({
                 color: tex ? new THREE.Color(0xffffff) : new THREE.Color(0xd6d6d6),
-                map: tex || null,
-                roughness: 0.6,
-                metalness: 0.0,
-                transparent: true
+                                                       map: tex || null,
+                                                       roughness: 0.6,
+                                                       metalness: 0.0,
+                                                       transparent: true
             });
             model.traverse(function(child) {
                 if (child.isMesh) {

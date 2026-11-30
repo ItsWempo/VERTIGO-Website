@@ -10,14 +10,14 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
-	"vertexia-frontend/backend/models"
-	"vertexia-frontend/backend/repository"
+	"wempotexia-frontend/backend/models"
+	"wempotexia-frontend/backend/repository"
 )
 
 func TestLegacyAndTimedBans(t *testing.T) {
-	dsn := os.Getenv("VERTEXIA_ACCOUNT_TEST_DSN")
+	dsn := os.Getenv("WEMPOTEXIA_ACCOUNT_TEST_DSN")
 	if dsn == "" {
-		t.Skip("set VERTEXIA_ACCOUNT_TEST_DSN to use a disposable MariaDB server")
+		t.Skip("set WEMPOTEXIA_ACCOUNT_TEST_DSN to use a disposable MariaDB server")
 	}
 	cfg, err := mysql.ParseDSN(dsn)
 	if err != nil {
@@ -40,7 +40,7 @@ func TestLegacyAndTimedBans(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	name := fmt.Sprintf("vertexia_bans_test_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("wempotexia_bans_test_%d", time.Now().UnixNano())
 	legacy := name + "_legacy"
 	exec("CREATE DATABASE " + name)
 	defer db.Exec("DROP DATABASE " + name)

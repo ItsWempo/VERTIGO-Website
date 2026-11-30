@@ -172,7 +172,7 @@ func loadHats(req RenderRequest) (hatSet, error) {
 			}
 			hs.preview = m
 		} else if req.Hat1ID > 0 {
-			if m, err := fetchMesh("hat", req.Hat1ID); err == nil {
+			if m, err := fetchMesh("hat", req.Hat1ID, req.ShopMediaRevisions[req.Hat1ID]); err == nil {
 				hs.preview = m
 			}
 		}
@@ -190,14 +190,14 @@ func loadHats(req RenderRequest) (hatSet, error) {
 		if req.PreviewType == "hat" && hid == req.Hat1ID && hs.preview != nil {
 			mesh = hs.preview
 		} else {
-			m, err := fetchMesh("hat", hid)
+			m, err := fetchMesh("hat", hid, req.ShopMediaRevisions[hid])
 			if m == nil {
 				log.Printf("failed loading hat mesh %d: %v", hid, err)
 				continue
 			}
 			mesh = m
 		}
-		tex, err := fetchTexture("hat", hid, "")
+		tex, err := fetchTexture("hat", hid, "", req.ShopMediaRevisions[hid])
 		if err != nil {
 			log.Printf("failed loading hat texture %d: %v", hid, err)
 		}
@@ -223,11 +223,11 @@ func loadTool(req RenderRequest) (*fauxgl.Mesh, fauxgl.Texture, error) {
 		return m, nil, nil
 	}
 	if req.ToolID > 0 {
-		m, err := fetchMesh("gear", req.ToolID)
+		m, err := fetchMesh("gear", req.ToolID, req.ShopMediaRevisions[req.ToolID])
 		if err != nil {
 			return nil, nil, nil
 		}
-		tex, _ := fetchTexture("gear", req.ToolID, "")
+		tex, _ := fetchTexture("gear", req.ToolID, "", req.ShopMediaRevisions[req.ToolID])
 		return m, tex, nil
 	}
 	return nil, nil, nil
@@ -323,13 +323,13 @@ func loadBodyTextures(req RenderRequest) bodyTextures {
 	if (req.PreviewType == "face" || req.PreviewType == "faces") && req.PreviewTexture != "" {
 		textures.face, _ = loadTextureCached(req.PreviewTexture)
 	} else {
-		textures.face, _ = fetchTexture("faces", req.FaceID, FacePath+"def.png")
+		textures.face, _ = fetchTexture("faces", req.FaceID, FacePath+"def.png", req.ShopMediaRevisions[req.FaceID])
 	}
 	if (req.PreviewType == "shirt" || req.PreviewType == "shirts") && req.PreviewTexture != "" {
 		textures.shirt, _ = loadTextureCached(req.PreviewTexture)
 	} else if req.ShirtID > 0 {
 		var err error
-		textures.shirt, err = fetchTexture("shirts", req.ShirtID, "")
+		textures.shirt, err = fetchTexture("shirts", req.ShirtID, "", req.ShopMediaRevisions[req.ShirtID])
 		if err != nil {
 			log.Printf("failed loading shirt: %v", err)
 		}
@@ -338,7 +338,7 @@ func loadBodyTextures(req RenderRequest) bodyTextures {
 		textures.pants, _ = loadTextureCached(req.PreviewTexture)
 	} else if req.PantsID > 0 {
 		var err error
-		textures.pants, err = fetchTexture("pants", req.PantsID, "")
+		textures.pants, err = fetchTexture("pants", req.PantsID, "", req.ShopMediaRevisions[req.PantsID])
 		if err != nil {
 			log.Printf("failed loading pants: %v", err)
 		}
@@ -347,7 +347,7 @@ func loadBodyTextures(req RenderRequest) bodyTextures {
 		textures.tshirt, _ = loadTextureCached(req.PreviewTexture)
 	} else if req.TShirtID > 0 {
 		var err error
-		textures.tshirt, err = fetchTexture("tshirts", req.TShirtID, "")
+		textures.tshirt, err = fetchTexture("tshirts", req.TShirtID, "", req.ShopMediaRevisions[req.TShirtID])
 		if err != nil {
 			log.Printf("failed loading tshirt: %v", err)
 		}

@@ -5,7 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
-	"vertexia-frontend/backend/config"
+	"wempotexia-frontend/backend/config"
 )
 
 func IsSiteLockUnlocked(c fiber.Ctx) bool {
@@ -25,7 +25,7 @@ func SiteLockGet(c fiber.Ctx) error {
 		return c.Redirect().To("/")
 	}
 	return c.Render("pages/sitelock", fiber.Map{
-		"Title":  "VERTEXIA",
+		"Title":  "WEMPOTEXIA",
 		"AssetV": AssetVersion(),
 	}, "")
 }
@@ -40,7 +40,7 @@ func SiteLockPost(c fiber.Ctx) error {
 		subtle.ConstantTimeCompare([]byte(password), []byte(expected)) == 1
 	if !match {
 		return c.Render("pages/sitelock", fiber.Map{
-			"Title":  "VERTEXIA",
+			"Title":  "WEMPOTEXIA",
 			"AssetV": AssetVersion(),
 			"Error":  "Incorrect password",
 		}, "")

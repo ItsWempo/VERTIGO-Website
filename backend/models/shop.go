@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -109,6 +111,28 @@ type ShopItem struct {
 	RAP                 int            `json:"rap"`
 	OffSale             string         `json:"offsale"`
 	Transform           string         `json:"transform,omitempty"`
+	MediaRevision       string         `json:"media_revision"`
+}
+
+func IsShopModel(category string) bool {
+	return category == "hat" || category == "gear"
+}
+
+func ShopMediaRevisionDir(id int, revision string) string {
+	return filepath.Join("uploads", "shop", "revisions", strconv.Itoa(id), revision)
+}
+
+func ShopMediaRevisionPath(id int, revision, extension string) string {
+	return filepath.Join(ShopMediaRevisionDir(id, revision), "item"+extension)
+}
+func LegacyShopMediaPaths(category string, id int, extension string) []string {
+	name := strconv.Itoa(id) + extension
+	return []string{
+		filepath.Join("assets", "uploads", "shop", category, name),
+		filepath.Join("assets", "shop", category, name),
+		filepath.Join("static", "uploads", "shop", category, name),
+		filepath.Join("uploads", "shop", category, name),
+	}
 }
 
 type ShopFilter struct {
@@ -150,18 +174,19 @@ type SpecialOwner struct {
 
 type SpecialListing struct {
 	SpecialCopy
-	SellerID   int
-	SellerName string
+	SellerID     int
+	SellerName   string
+	IsOwnListing bool
 }
 
 var (
 	ErrShopPriceChanged         = errors.New("the price has changed. Refresh the page to see the current price")
+	ErrShopReviewChanged        = errors.New("this item has changed. Refresh the queue and review it again")
 	ErrSpecialUnavailable       = errors.New("special items are temporarily unavailable")
 	ErrSpecialNotResellable     = errors.New("resale is unavailable for this item")
 	ErrSpecialNotOwner          = errors.New("you do not own this serial")
 	ErrSpecialListingChanged    = errors.New("this listing has changed. Refresh the page to see the current listing")
 	ErrSpecialOwnListing        = errors.New("you cannot buy your own listing")
-	ErrSpecialAlreadyOwned      = errors.New("you already own a copy of this item")
 	ErrSpecialInsufficientFunds = errors.New("insufficient Vertices")
 )
 

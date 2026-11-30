@@ -88,7 +88,7 @@ window.toggleGameShelf = function(btn) {
 
 window.gameCardHTML = function(game) {
     const safeName = gameEsc(game.name);
-    const safeCreator = gameEsc(game.creator_name || 'VERTEXIA');
+    const safeCreator = gameEsc(game.creator_name || 'WEMPOTEXIA');
 
     let likeHtml = '';
     if (game.like_pct >= 0) {

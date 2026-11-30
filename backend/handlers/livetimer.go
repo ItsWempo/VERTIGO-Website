@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gofiber/fiber/v3"
-	"vertexia-frontend/backend/config"
+	"wempotexia-frontend/backend/config"
 )
 
 func calculateLiveTimerData() (fiber.Map, bool) {
@@ -58,7 +58,7 @@ func LiveTimerGet(c fiber.Ctx) error {
 	if !active {
 		return c.Redirect().To("/")
 	}
-	data["Title"] = "VERTEXIA - LiveTimer"
+	data["Title"] = "WEMPOTEXIA - LiveTimer"
 	data["AssetV"] = AssetVersion()
 	return c.Render("pages/livetimer", data, "")
 }

@@ -2,11 +2,11 @@
     window.clanEsc = function(str) {
         if (window.escapeHTML) return window.escapeHTML(String(str == null ? '' : str));
         return String(str == null ? '' : str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
     };
 
     window.clanCSRFToken = function() {
@@ -116,6 +116,7 @@
         else if (text.indexOf('name') !== -1) selector = 'input[name="name"]';
         else if (text.indexOf('rank') !== -1) selector = 'input[name="rank"]';
         else if (text.indexOf('title') !== -1) selector = 'input[name="title"]';
+        else if (text.indexOf('banner') !== -1) selector = 'input[name="banner"]';
         else if (text.indexOf('image') !== -1 || text.indexOf('icon') !== -1) selector = 'input[name="icon"]';
         else if (text.indexOf('announcement') !== -1 || text.indexOf('wall') !== -1 || text.indexOf('write something') !== -1) selector = 'textarea[name="body"]';
         else if (text.indexOf('permission') !== -1) selector = '.cln-perm-grid';
@@ -216,11 +217,11 @@
             if (typeof options.onConfirm === 'function') options.onConfirm();
         });
 
-        act.appendChild(cancel);
-        act.appendChild(confirm);
-        body.appendChild(msg);
-        body.appendChild(act);
-        window.showModal({ title: options.title || 'Are you sure?', subtitle: options.subtitle || '', body: body });
+            act.appendChild(cancel);
+            act.appendChild(confirm);
+            body.appendChild(msg);
+            body.appendChild(act);
+            window.showModal({ title: options.title || 'Are you sure?', subtitle: options.subtitle || '', body: body });
     };
 
     window.clanRefresh = function(url) {
@@ -353,66 +354,66 @@
         if (pop) pop.classList.remove('open');
     };
 
-    window.toggleWornClanTag = function(clanID, btn) {
-        (async function() {
-            try {
-                await window.clanPost('/clans/' + clanID + '/tag', { button: btn });
-                window.clanRefresh(document.getElementById('myClansPage') ? window.location.pathname + window.location.search : window.location.pathname);
-            } catch (err) {
-                window.clanHandleError(err, "Couldn't update your clan tag");
+        window.toggleWornClanTag = function(clanID, btn) {
+            (async function() {
+                try {
+                    await window.clanPost('/clans/' + clanID + '/tag', { button: btn });
+                    window.clanRefresh(document.getElementById('myClansPage') ? window.location.pathname + window.location.search : window.location.pathname);
+                } catch (err) {
+                    window.clanHandleError(err, "Couldn't update your clan tag");
+                }
+            })();
+        };
+
+        window.submitClanAnnouncement = function(event, clanID) {
+            if (event) event.preventDefault();
+            var form = event && event.target && event.target.closest ? event.target.closest('form') : null;
+            if (!form) return false;
+
+            window.clanClearMessages(form);
+
+            var body = form.querySelector('[name="body"]');
+            if (body && !body.value.trim()) {
+                window.clanFormError(form, 'Write something first.');
+                body.focus();
+                return false;
             }
-        })();
-    };
 
-    window.submitClanAnnouncement = function(event, clanID) {
-        if (event) event.preventDefault();
-        var form = event && event.target && event.target.closest ? event.target.closest('form') : null;
-        if (!form) return false;
-
-        window.clanClearMessages(form);
-
-        var body = form.querySelector('[name="body"]');
-        if (body && !body.value.trim()) {
-            window.clanFormError(form, 'Write something first.');
-            body.focus();
+            var btn = form.querySelector('button[type="submit"]');
+            (async function() {
+                try {
+                    await window.clanPost('/clans/' + clanID + '/announcements', { form: form, button: btn });
+                    window.clanRefresh(window.location.pathname);
+                } catch (err) {
+                    window.clanHandleError(err, "Couldn't post that announcement", form);
+                }
+            })();
             return false;
-        }
+        };
 
-        var btn = form.querySelector('button[type="submit"]');
-        (async function() {
-            try {
-                await window.clanPost('/clans/' + clanID + '/announcements', { form: form, button: btn });
-                window.clanRefresh(window.location.pathname);
-            } catch (err) {
-                window.clanHandleError(err, "Couldn't post that announcement", form);
-            }
-        })();
-        return false;
-    };
+        window.deleteClanAnnouncement = function(clanID, announcementID, btn) {
+            window.clanConfirm({
+                title: 'Delete this announcement?',
+                message: 'It will disappear from the clan home page for everyone.',
+                confirmLabel: 'Delete',
+                danger: true,
+                onConfirm: function() {
+                    (async function() {
+                        try {
+                            await window.clanPost('/clans/' + clanID + '/announcements/' + announcementID + '/delete', { button: btn });
+                            window.clanRefresh(window.location.pathname);
+                        } catch (err) {
+                            window.clanHandleError(err, "Couldn't delete that announcement");
+                        }
+                    })();
+                }
+            });
+        };
 
-    window.deleteClanAnnouncement = function(clanID, announcementID, btn) {
-        window.clanConfirm({
-            title: 'Delete this announcement?',
-            message: 'It will disappear from the clan home page for everyone.',
-            confirmLabel: 'Delete',
-            danger: true,
-            onConfirm: function() {
-                (async function() {
-                    try {
-                        await window.clanPost('/clans/' + clanID + '/announcements/' + announcementID + '/delete', { button: btn });
-                        window.clanRefresh(window.location.pathname);
-                    } catch (err) {
-                        window.clanHandleError(err, "Couldn't delete that announcement");
-                    }
-                })();
-            }
-        });
-    };
+        var clanInitMessages = function() {
+            if (document.querySelector('.frminsuc.visible')) clanScheduleDismiss();
+        };
 
-    var clanInitMessages = function() {
-        if (document.querySelector('.frminsuc.visible')) clanScheduleDismiss();
-    };
-
-    clanInitMessages();
-    document.addEventListener('htmx:afterSettle', clanInitMessages);
+            clanInitMessages();
+            document.addEventListener('htmx:afterSettle', clanInitMessages);
 })();

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"vertexia-frontend/backend/models"
+	"wempotexia-frontend/backend/models"
 )
 
 type FeedRepository struct {
