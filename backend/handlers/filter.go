@@ -11,7 +11,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"wempotexia-frontend/backend/models"
 	filtersvc "wempotexia-frontend/backend/service/filter"
-	"wempotexiav-frontend/backend/service"
+	"wempotexia-frontend/backend/service"
 )
 
 const filterTestMaxContent = filtersvc.MaxContentRunes
