@@ -9,7 +9,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/fiber/v3/middleware/static"
-	"wempoexia-frontend/backend/handlers"
+	"wempotexia-frontend/backend/handlers"
 	"wempotexia-frontend/backend/config"
 )
 
